@@ -5,10 +5,8 @@ const MotionAssets = (() => {
   const catalog = new Map(), bySubject = [], queue = [];
   const priority = ["idle", "run", "normal1", "hurt", "guard", "normal2", "normal3"];
   let active = 0;
-  for (const {pack,base,id} of Roster) {
-    const entries = [];
-    bySubject.push(entries);
-    if (!pack || !globalThis.CCMotion) continue;
+  function register({pack,base}, id, entries, fallbacks, standby = false) {
+    if (!pack || !globalThis.CCMotion) return;
     for (const group of [pack.characters[id],pack.fx,pack.stage]) {
       for (const [key, action] of Object.entries(group || {})) {
         if (!action.file || (action.character && action.character !== id)) continue;
@@ -20,9 +18,24 @@ const MotionAssets = (() => {
           entry = {action, url, cell:pack.cell, rank:rank<0 ? priority.length : rank};
           catalog.set(path,entry);
         } else if (entry.url !== url) throw Error("동작 파일 버전 충돌 " + path);
+        if (group === pack.characters[id]) {
+          // The arena still uses shared effects from the original pack.
+          // Only fetch its character sheets if the replacement fails.
+          if (standby) {
+            fallbacks.set(key, entry);
+            continue;
+          }
+          entry.fallback = fallbacks.get(key);
+        }
         entries.push(entry);
       }
     }
+  }
+  for (const subject of Roster) {
+    const entries = [], fallbacks = new Map();
+    bySubject.push(entries);
+    if (subject.legacy) register(subject.legacy, subject.id, entries, fallbacks, true);
+    register(subject, subject.id, entries, fallbacks);
   }
 
   async function decode(entry) {
@@ -42,6 +55,7 @@ const MotionAssets = (() => {
       await image.decode?.();
       entry.image = image;
     } catch (error) {
+      entry.failed = true;
       console.warn("[MOTION]", action.file, error.message);
     }
   }
@@ -50,7 +64,8 @@ const MotionAssets = (() => {
       const entry = queue.shift();
       active++;
       decode(entry).finally(() => {
-        entry.finish();
+        // Chain the backup promise without occupying a decoder while it waits.
+        entry.finish(entry.failed && entry.fallback ? request(entry.fallback) : undefined);
         active--;
         pump();
       });
@@ -80,5 +95,9 @@ const MotionAssets = (() => {
     }
     return entry.image || null;
   }
-  return {get,load};
+  function failed(file,base="assets/motion06/") {
+    const entry = catalog.get(base + file);
+    return !entry || !!entry.failed;
+  }
+  return {get,load,failed};
 })();

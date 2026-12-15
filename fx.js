@@ -754,7 +754,7 @@
     if (!g || !fx || !Number.isFinite(phase)) return;
     const p = clamp(phase),
       kind = fx.kind;
-    if (globalThis.MotionFX?.contact(g, fx, p)) return;
+    if (globalThis.MotionFX?.worldFX(g, fx) || globalThis.MotionFX?.contact(g, fx, p)) return;
     const timed = kind === "point" || kind === "hist" || kind === "columns";
     const early = kind === "land" ? 0.16 : 0.065,
       tail = 0.26;

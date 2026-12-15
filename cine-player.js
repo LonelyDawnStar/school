@@ -6,8 +6,12 @@ const Cinema = (() => {
     duration = count / fps;
   // One decoder and one preparation request per chosen subject, including
   // mirror matches. Loading artwork never holds up the game clock.
-  const media = Roster.map(({ cutRenderer }, k) => ({
-    cels: cutRenderer ? null : motionCels[k],
+  const media = Roster.map(({ cutRenderer, id }, k) => ({
+    // The original math archive remains available if the replacement art
+    // cannot be decoded. Never mix its actor cels with a loaded renderer.
+    get cels() {
+      return cutRenderer?.ready(id) ? null : motionCels[k];
+    },
     missing: false,
   }));
   function prepare(k) {
@@ -79,9 +83,9 @@ const Cinema = (() => {
   }
   function ready(k, f) {
     const { cutRenderer, id } = Roster[k];
-    if (cutRenderer) {
+    if (cutRenderer && !media[k].missing) {
       prepare(k);
-      return cutRenderer.ready(id) || media[k].missing;
+      return cutRenderer.ready(id);
     }
     prime(k, f, false);
     return cel(k, f)?.done ?? true;
@@ -106,11 +110,10 @@ const Cinema = (() => {
   }
   function drawStill(ctx, k, frame) {
     const { cutRenderer, id } = Roster[k];
-    if (cutRenderer) {
-      if (cutRenderer.draw(ctx, id, frame)) return true;
-    } else if (media[k].cels) {
+    if (cutRenderer?.draw(ctx, id, frame)) return true;
+    if (media[k].cels) {
       originalCine(ctx, k, frame);
-      return true;
+      return !cutRenderer || media[k].missing;
     }
     // Both the film and its frames may be missing. The model is optional too.
     const model = art["design" + k];
@@ -142,6 +145,13 @@ const Cinema = (() => {
     if (item) drawCel(ctx, k, frame, item);
     else drawStill(ctx, k, frame);
   };
+  function stopScore() {
+    if (!fallback) return;
+    fallback.onerror = fallback.oncanplay = null;
+    fallback.pause();
+    if (fallback.src.startsWith("blob:")) URL.revokeObjectURL(fallback.src);
+    fallback = null;
+  }
   function stop() {
     ++token;
     if (current) {
@@ -152,11 +162,9 @@ const Cinema = (() => {
         current.v.currentTime = 0;
       current = null;
     }
-    if (fallback) {
-      fallback.pause();
-      fallback = null;
-    }
+    stopScore();
   }
+  window.addEventListener("pagehide", stop);
   function start(k, offset = 0) {
     stop();
     prepare(k);
@@ -164,22 +172,48 @@ const Cinema = (() => {
       id = token;
     current = { k, v, stamp: performance.now() - offset * 1000, failed: false };
     v.muted = !sound;
+    async function playScore(file, backup) {
+      // A simple local HTTP server may ignore byte ranges. A small in-memory
+      // copy keeps the score seekable on gallery resume or a late video error.
+      let data;
+      if (window.location?.protocol?.startsWith("http") &&
+          performance.now() - current.stamp >= 1000 / fps) {
+        try {
+          const response = await fetch(file);
+          if (response.ok) data = await response.blob();
+        } catch { /* The media element can still try its own loader. */ }
+      }
+      if (id !== token || !current) return;
+      fallback = new Audio(data ? URL.createObjectURL(data) : file);
+      fallback.volume = 0.8;
+      fallback.muted = !sound;
+      fallback.onerror = () => {
+        if (id !== token) return;
+        stopScore();
+        if (backup) playScore(backup);
+      };
+      const position = () => Math.min(duration, (performance.now() - current.stamp) / 1000);
+      fallback.currentTime = position();
+      if (data) fallback.oncanplay = () => {
+        if (id !== token) return;
+        fallback.oncanplay = null;
+        fallback.currentTime = position();
+      };
+      fallback.play().catch(() => {});
+    }
     function alternate() {
       if (id !== token || !current || current.failed) return;
       current.failed = true;
-      prime(k, Math.max(first, Math.floor(offset * fps)), true);
       v.pause();
-      fallback = new Audio(Roster[k].score);
-      fallback.volume = 0.8;
-      fallback.muted = !sound;
-      fallback.currentTime = Math.min(
-        duration,
-        (performance.now() - current.stamp) / 1000,
-      );
-      fallback.play().catch(() => {});
+      const {cutRenderer, score, legacy} = Roster[k];
+      if (!cutRenderer || media[k].missing) {
+        prime(k, Math.max(first, Math.floor(offset * fps)), true);
+        playScore(legacy?.score || score);
+      } else playScore(score, legacy?.score);
     }
     v.onerror = alternate;
-    if (v.error) return alternate();
+    if (v.error || (offset > 0 && v.seekable &&
+        (!v.seekable.length || v.seekable.end(0) < offset))) return alternate();
     try {
       v.playbackRate = 1;
       if (offset > 0 || v.currentTime > 0.003) v.currentTime = offset;

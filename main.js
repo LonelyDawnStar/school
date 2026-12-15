@@ -56,6 +56,7 @@ function menuInput(input) {
     } else if (has("LB") || has("RB")) {
       gallerySwitch((galleryMode + (has("LB") ? 2 : 1)) % 3);
     } else if (has("Left") || has("Right")) Cinema.switchActor(has("Left") ? -1 : 1);
+    else if (galleryMode === 0 && has("A")) toggleIllustration();
     else if (galleryMode === 1 && (has("Up") || has("Down")))
       galleryStep(has("Up") ? -1 : 1);
     else if (galleryMode === 1 && has("X")) flipGallery();
@@ -212,7 +213,9 @@ async function loadGame() {
     change("gallery");
     galleryK=subjectIndex(subject);
     galleryAction=0;
-    gallerySwitch(params.get("tab")==="cut" ? 2 : 1);
+    const tab = params.get("tab");
+    gallerySwitch(tab==="cut" ? 2 : tab==="model" || tab==="splash" ? 0 : 1);
+    if (tab==="splash") toggleIllustration();
   }
   else if (Number.isInteger(preview)) {
     change("gallery");

@@ -16,11 +16,25 @@
   }
 
   function contact(g, event, phase) {
-    if (!stage) return false;
     const {kind, normal, point, ultimate, dir, x, y} = event;
+    const subject = Roster[event.k];
+    const strength = normal || (point ? 1 : ultimate ? 3 : 2);
+    if (subject?.flow) {
+      const renderer = subject.fxRenderer;
+      if (kind === "hit" || kind === "block") {
+        renderer.contact(g, x, y, dir, phase * (event.dur ?? .32) * 1000,
+          kind === "block" ? kind : "hit" + strength, {character:subject.id});
+        return true;
+      }
+      if (kind === "skid" || kind === "land") {
+        renderer.dust(g, x, y, dir, phase * (event.dur ?? .26) * 1000,
+          subject.id === "statistics" ? "#ff499e" : "#13eaff", kind === "land");
+        return true;
+      }
+    }
+    if (!stage) return false;
     let sheet, scale = .8;
     if (kind === "hit") {
-      const strength = normal || (point ? 1 : ultimate ? 3 : 2);
       sheet = fx["hit" + strength];
       scale = point ? .55 : ultimate ? 1.05 : .8;
     } else if (kind === "block" || kind === "skid" || kind === "land") {
@@ -30,6 +44,51 @@
     const duration = event.dur != null ? event.dur * 1000 :
       kind === "hit" || kind === "block" ? 320 : sheet.ms;
     return flash(g, sheet, phase * duration, x, y, dir, scale);
+  }
+
+  // A shot stores its launch origin, not its current position. Keep the
+  // simulation trajectory untouched and fade out only the initial palm delta.
+  function scatterPoint(g, subject, {x,y,dir,n,age}) {
+    const a = subject.pack.characters[subject.id].skill1;
+    if (MotionAssets.failed(a.file, subject.base)) return false;
+    const position = pointAt(n, age);
+    let offset;
+    if (age < .09) {
+      const start = pointAt(n, 0);
+      const palm = subject.fxRenderer.hand(a, SCATTER.times[n] * 1000, SCALE);
+      if (palm) offset = {offsetX:dir * (palm.x - start.x), offsetY:palm.y - start.y, alignMs:90};
+    }
+    subject.fxRenderer.point(g, x + dir * position.x, y + position.y, dir, age * 1000, n, offset);
+    return true;
+  }
+
+  // The arena and the gallery share graph geometry and the live skill clock.
+  const bars = HIST.heights.map((height,i) => ({x:(i + .5) * HIST.width, width:HIST.width, height}));
+  function worldFX(g, e) {
+    const subject = Roster[e.k ?? players[e.owner]?.k];
+    if (!subject?.flow) return false;
+    const renderer = subject.fxRenderer;
+    switch (e.kind) {
+      case "point": return scatterPoint(g, subject, e);
+      case "hist":
+        renderer.histogram(g, e.x, e.y, e.dir, e.age * 1000, {
+          bars, rise:HIST.rise * 1000, active:HIST.active * 1000, end:HIST.end * 1000,
+          duration:HIST.duration * 1000,
+        });
+        return true;
+      case "columns":
+        renderer.distribution(g, e.x, e.y, e.age * 1000, {
+          // Leave the center star below the clock and portraits at full zoom.
+          heights:[60,218,326,218,60],
+          width:BINOMIAL.width, resolve:BINOMIAL.delay * 1000, duration:(BINOMIAL.delay + .48) * 1000,
+        });
+        return true;
+      case "integral":
+        renderer.integral(g, e.x, e.y, e.dir, (e.dur - e.ttl) * 1000,
+          {width:820, height:420, duration:e.dur * 1000});
+        return true;
+    }
+    return false;
   }
 
   function skid(p, dir) {
@@ -118,5 +177,5 @@
     }
     return Math.min(1, opacity) * settings.opacity;
   }
-  globalThis.MotionFX = {contact, skid, trail, hand, behind, paint, sheetFX, onEffect, reset, crowd, overlay, dim};
+  globalThis.MotionFX = {contact, worldFX, skid, trail, hand, behind, paint, sheetFX, onEffect, reset, crowd, overlay, dim};
 })();

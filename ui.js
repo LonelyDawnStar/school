@@ -269,6 +269,7 @@ function arena() {
   // The upper HUD stays fixed as both fighters come into view at jump height.
   const high=Math.max(players[0].y,players[1].y);
   const zoom=Math.min(1,421/(high+293));
+  const ceiling=ground-(ground-126)/zoom;
   // Compare world-space labels with the stationary combo counters in screen space.
   function underCombo(x,y,halfWidth,halfHeight) {
     const screenX=W/2+(x-W/2)*zoom, screenY=ground+(y-ground)*zoom;
@@ -279,7 +280,7 @@ function arena() {
   g.translate(W/2,ground);
   g.scale(zoom,zoom);
   g.translate(-W/2,-ground);
-  for (const b of fields) drawFX(g,{kind:"columns",x:b.x,y:ground,age:b.age},0);
+  for (const b of fields) drawFX(g,{kind:"columns",owner:b.owner,x:b.x,y:ground,age:b.age},0);
   for (const h of pillars) drawFX(g,{kind:"hist",...h,y:ground},0);
   paintEffects(true);
   // The attacking hand and its prop stay together in front of the target.
@@ -294,10 +295,10 @@ function arena() {
     g.beginPath();
     g.ellipse(p.x, ground, 91 - p.y * 0.15, 11, 0, 0, 7);
     g.fill();
-    if (p.stepTime && mode !== "end")
+    if (p.stepTime && mode !== "end" && !Roster[p.k].flow)
       speedTrail(p.k, p.x, y, p.dir, p.stepDir, 1 - p.stepTime / STEP_TIME);
     const act = p.remain && !p.stun && !p.recover && !(mode==="end"&&curtain>.22) ? p.action : 0;
-    if (typeof MotionFighter==="undefined" || !MotionFighter.drawPlayer(p)) {
+    if (typeof MotionFighter==="undefined" || !MotionFighter.drawPlayer(p,ceiling)) {
       if(p.stepTime && mode!=="end")
         stepBody(p.k,p.x,y,p.dir,p.stepDir!==p.dir,1-p.stepTime/STEP_TIME,SCALE);
       else drawPose(p.k,cel(p),act,clamp(1-p.remain/p.duration),p.x,y,p.dir,SCALE,p.chain);
@@ -372,7 +373,13 @@ function help() {
   pill(label, 1102, 661, 218, 48, colors[0], 22);
   buttons.push({ x: 990, y: 636, w: 224, h: 52, pointerOnly: true, fn: () => {guideStick = !stick;} });
 }
+let gallerySplash = false;
+function toggleIllustration() {
+  if (art["splash"+galleryK] && (art["design"+galleryK] || art["legacyDesign"+galleryK]))
+    gallerySplash = !gallerySplash;
+}
 function gallerySwitch(n) {
+  gallerySplash = false;
   galleryFull = false;
   galleryMode = n;
   galleryPlay = true;
@@ -398,6 +405,8 @@ function galleryTrack(k,id,action) {
   const subject = Roster[k];
   const marks = Object.fromEntries((action.events || []).map(e=>[e.tag,e.ms]));
   const track = {subject,duration:action.ms,cues:[]};
+  if (subject.flow && id==="ultimate" && action===subject.pack.characters[subject.id][id])
+    track.duration = subject.id==="statistics" ? (BINOMIAL.delay+.48)*1000 : 680;
   for (const sheet of Object.values(subject.pack.fx || {})) {
     if (sheet.character!==subject.id || sheet.action!==id) continue;
     let start = 0;
@@ -436,13 +445,17 @@ const galleryFraming = {
   literature: {skill1:[350,.88],skill2:[668,1],ultimate:[320,.74]},
   "speech-language": {skill1:[446,1],skill2:[530,1.04],ultimate:[450,.94]},
 };
+const flowFraming = {
+  calculus: {skill2:[485,.88]},
+  statistics: {normal2:[540,.84],skill2:[520,.94]},
+};
 // The gallery loops the entire move even for one-shot combat actions. Seek
 // along the same nonuniform frame boundaries used by the fighter renderer.
 function galleryFrame() {
   const [name, first, oldCount, fps, id] = sequences[galleryAction];
-  const data = typeof MotionFighter !== "undefined" && MotionFighter.action(galleryK,id);
-  const action = data && (MotionAssets.get(data.file,Roster[galleryK].base) || !art["sheet"+galleryK+"_0"]) &&
-    globalThis.CCMotion ? data : null;
+  const sheet = globalThis.MotionFighter?.sheet(galleryK,id);
+  const action = sheet?.entry ?? (!art["sheet"+galleryK+"_0"] && globalThis.CCMotion
+    ? globalThis.MotionFighter?.action(galleryK,id) : null);
   const count = action?.count ?? oldCount;
   const track = galleryTrack(galleryK,id,action);
   // Keep playing a returning wave after the cast animation has ended.
@@ -450,7 +463,7 @@ function galleryFrame() {
   const ms = (galleryTime*1000 + 1e-7) % duration;
   const phase = Math.min(1,ms/(action?.ms ?? duration));
   const index = action ? CCMotion.at(action,ms) : Math.floor(phase*count);
-  return {name, first, id, action, count, index, phase, ms, duration, track};
+  return {name, first, id, action, count, index, phase, ms, duration, track, flow:sheet?.flow};
 }
 function gallerySeek(delta) {
   const {action,count,index,duration} = galleryFrame();
@@ -493,7 +506,8 @@ function gallery() {
   }
   const frame = Math.floor(galleryTime * Cinema.fps) % Cinema.count;
   if (galleryMode === 0 || galleryMode === 2) {
-    const a = art["design" + k];
+    const model = art["design"+k] || art["legacyDesign"+k], splash = art["splash"+k];
+    const a = gallerySplash && splash ? splash : model || splash;
     box(133, 85, 1014, 570, c);
     if (galleryMode === 2) {
       Cinema.paint(k, frame, 139, 91, 1002, 558);
@@ -512,6 +526,8 @@ function gallery() {
       const w = a.width*scale, h = a.height*scale;
       box(139,91,1002,558,paper);
       g.drawImage(a,640-w/2,370-h/2,w,h);
+      if (model && splash)
+        buttons.push({x:139,y:91,w:1002,h:558,pointerOnly:true,fn:toggleIllustration});
     } else {
       box(139,91,1002,558,ink);
       say("설정화를 불러오지 못했습니다",640,141,25,paper);
@@ -528,7 +544,8 @@ function gallery() {
         24,
       );
   } else {
-    const {name,first,id,action,count,index,phase,ms,track} = galleryFrame();
+    const {name,first,id,action,count,index,phase,ms,track,flow} = galleryFrame();
+    const fxK = flow ? k : undefined;
     const dir = galleryDir;
     badge(143, 99, 994, 537, c, 25, 6);
     g.save();
@@ -547,8 +564,8 @@ function gallery() {
     const back=id==="dashBack", chain=id==="normal2"?2:id==="normal3"?3:1;
     const calc=subject.id==="calculus", stat=subject.id==="statistics";
     const step=id==="dashForward"||back, isUlt=id==="ultimate", isArc=calc&&id==="skill1";
-    const framing = galleryFraming[subject.id]?.[id];
-    const sc = framing?.[1] ?? (isArc ? .76 : id==="jump" ? 1.24 : chain>1 ? .98 :
+    const framing = (flow ? flowFraming : galleryFraming)[subject.id]?.[id];
+    const sc = framing?.[1] ?? (step && flow ? 1.18 : isArc ? .76 : id==="jump" ? 1.24 : chain>1 ? .98 :
       isUlt || (stat && first===56) || (track?.cues.length && first===32) ? 1.10 :
       (first===48||first===56||first===72) ? 1.16 : 1.33);
     const cx = framing?.[0] ?? (step ? (back ? 730-stepOffset(phase) : 550+stepOffset(phase)) :
@@ -559,38 +576,44 @@ function gallery() {
     const jump = landing ? Math.min(ms/landing,1) : 0;
     const floor = 573;
     let x = origin, y=floor-(isArc ? 4*phase*(1-phase)*228*sc/SCALE : 4*jump*(1-jump)*65);
+    if (flow && calc && id==="skill2") x += dir*1470*Math.min(.22,ms/1000)*sc/SCALE;
     if (subject.id==="literature" && id==="skill2") {
       const offset = linebreakPose(clamp((ms/1000-LINEBREAK.active)/LINEBREAK.retreat));
       x += dir*offset.dx*sc/SCALE;
       y -= offset.y*sc/SCALE;
     }
-    if(step) speedTrail(k,x,y,dir,back?-dir:dir,phase,sc);
+    if(step && !flow) speedTrail(k,x,y,dir,back?-dir:dir,phase,sc);
     if (action && globalThis.CC_MOTION && (step || (landing && ms>=landing))) {
       const kind = step ? "skid" : "land";
       const dur = CC_MOTION.fx[kind].ms/1000;
-      drawFX(g,{kind,x,y,dir:back?-dir:dir,dur},(step?ms:ms-landing)/(1000*dur));
+      const travel = back ? -dir : dir;
+      const start = step && flow ? x - travel*stepOffset(phase) : x;
+      drawFX(g,{kind,x:start,y,dir:travel,dur,k:fxK},(step?ms:ms-landing)/(1000*dur));
     }
     galleryEffects(track,true,ms,x,y,origin,floor,dir,sc/SCALE);
     if(isUlt && (stat || calc)) {
       if(stat) {
-        g.save();g.translate(640+170*dir,y);g.scale(.70,.87);
+        g.save();g.translate(640+(flow ? 150 : 170)*dir,y);g.scale(.70,flow ? .70 : .87);
         const age=action ? ms/1000 : phase*.88;
-        drawFX(g,{kind:"columns",x:0,y:0,age},0);
+        drawFX(g,{kind:"columns",x:0,y:0,age,k:fxK},0);
         drawColumnLabels(0,0,age);
         g.restore();
       } else {
-        g.save();g.translate(x,y);g.scale(.85,.85);
-        drawFX(g,{kind:"integral",x:0,y:0,dir,k},phase);
+        const graphScale = flow ? .75 : .85;
+        g.save();g.translate(x,y);g.scale(graphScale,graphScale);
+        drawFX(g,{kind:"integral",x:0,y:0,dir,k:fxK,dur:.68,ttl:.68-ms/1000},phase);
         g.restore();
       }
     }
     if (stat && first===56) {
-      g.save();g.translate(x,y);g.scale(dir*sc/SCALE,sc/SCALE);
-      drawFX(g,{kind:"hist",x:0,y:0,age:phase*HIST.duration},0);
+      g.save();g.translate(x,y);g.scale(sc/SCALE,sc/SCALE);
+      drawFX(g,{kind:"hist",x:0,y:0,dir,age:phase*HIST.duration,k:fxK},0);
       g.restore();
     }
     if (action) {
-      if (!MotionFighter.draw(k,id,ms,x,y,dir,sc)) sprite(k,first,x,y,dir,sc);
+      // On return the graph can outlive the fighter's 550 ms action.
+      const rest = flow && isUlt && ms>=action.ms;
+      if (!MotionFighter.draw(k,rest?"idle":id,rest?ms-action.ms:ms,x,y,dir,sc)) sprite(k,first,x,y,dir,sc);
     } else if (step) stepBody(k,x,y,dir,back,phase,sc);
     else {
       const cell=first===32 ? chainCel(k,chain,index) : pose(k,first,index);
@@ -598,15 +621,15 @@ function gallery() {
     }
     galleryEffects(track,false,ms,x,y,origin,floor,dir,sc/SCALE);
     if(stat && first===48) {
-      g.save();g.translate(x,y);g.scale(dir*sc/SCALE,sc/SCALE);
+      g.save();g.translate(x,y);g.scale(sc/SCALE,sc/SCALE);
       SCATTER.times.forEach((start,n)=>{
         const age=phase*SCATTER.duration-start;
-        if(age>=0) drawFX(g,{kind:"point",x:0,y:0,age,n},0);
+        if(age>=0) drawFX(g,{kind:"point",x:0,y:0,dir,age,n,k:fxK},0);
       });
       g.restore();
     }
     if (id === "hurt")
-      drawFX(g, { kind:"hit", normal:2, x:x+95*dir, y:369, dir:-dir, k:nextSubject(k) }, phase);
+      drawFX(g, { kind:"hit", normal:2, x:x+95*dir, y:369, dir:-dir, k }, phase);
     g.restore();
     const title = subject.pack?.characters?.[subject.id]?.[id]?.label ?? (
       first === 48
@@ -654,7 +677,12 @@ function gallery() {
     fn: () => change("home"),
     pointerOnly: true,
   });
-  if (galleryMode) {
+  if (!galleryMode && art["splash"+k] && (art["design"+k] || art["legacyDesign"+k])) {
+    buttons.push({x:986,y:658,w:251,h:60,pointerOnly:true,fn:toggleIllustration});
+    badge(996,664,230,46,yellow,13,4);
+    promptKey(Pad.key("A",undefined,"gallery"), gallerySplash ? "설정화 보기" : "일러스트 보기",
+      1035,687,33,22,ink);
+  } else if (galleryMode) {
     padKey(Pad.key("LT", undefined, "gallery"), 511, 688, 27);
     padKey(Pad.key("RT", undefined, "gallery"), 562, 688, 27);
     for (const d of [-1,1]) buttons.push({

@@ -92,7 +92,7 @@ const Visual07 = (() => {
     option("2인 대전",640,333,356,()=>change("select"),57,yellow,0);
     option("기술 연습",640,403,356,()=>Pad.count()?start(true):notifyPad("연습하려면 패드를 연결하고 버튼을 눌러 주세요"),57,yellow,1);
     option("조작법",640,473,356,()=>change("help"),57,yellow,2);
-    option("아트룸",640,543,356,()=>{galleryMode=0;galleryTime=0;change("gallery");},57,yellow,3);
+    option("아트룸",640,543,356,()=>{change("gallery");gallerySwitch(0);},57,yellow,3);
     const needsClick=sound&&(ctx?.state==="suspended"||(!ctx&&!navigator.userActivation?.hasBeenActive));
     tool("패드 테스트",20,18,127,()=>location.assign("test/index.html"));
     tool(needsClick?"소리 켜기":sound?"소리 켜짐":"소리 꺼짐",985,18,142,()=>{
@@ -116,29 +116,36 @@ const Visual07 = (() => {
       say(Pad.count()===1?"패드 1개 연결":"대전 가능",895,679,21,yellow);
     }
   }
-  function portrait(k,i,x,y,h){
-    const {portrait:crop,pack,id}=Roster[k], menu=pack?.menu?.[id];
-    const img=art[crop?.image ?? "portrait"+k];
+  function portrait(k,i,x,y,h,limit){
+    const {portrait:legacy,pack,id}=Roster[k], menu=pack?.menu?.[id];
+    const packed=art["portrait"+k], crop=packed?null:legacy;
+    const img=packed ?? art[crop?.image];
     if(!img) return sprite(k,16,x,y+h*.74,i?-1:1,h/435);
     const anchor=crop?.anchor ?? menu?.portraitAnchorX ?? .5;
     const left=crop?.left ?? (menu?.faceRight===false);
     const w=h*img.width/img.height;
+    // Align the eyes and keep props clear of the VS badge or victory animation.
+    if(packed && menu?.portraitAnchorY!=null){
+      y+=h*(.26-menu.portraitAnchorY);
+      x=side(i,Math.min(side(i,x),limit-w*(left?anchor:1-anchor)));
+    }
     g.save();g.translate(x,y);if(Boolean(i)!==left)g.scale(-1,1);
     g.drawImage(img,-w*anchor,0,w,h);
     g.restore();
   }
   // The HUD and selector share inward-facing crops. Packed faces are ready to draw.
   function face(k,x,y,w,h){
-    const {portrait:crop,pack,id,color}=Roster[k];
+    const {portrait:crop,pack,id,color,flow}=Roster[k];
     const img=art["hud"+k];
     if(img) return g.drawImage(img,x,y,w,h);
+    const design=art[(flow?"legacyDesign":"design")+k];
     if(crop && art[crop.image]){
       g.save();
       if(crop.left){g.translate(2*x+w,0);g.scale(-1,1);}
       g.drawImage(art[crop.image],...crop.face,x,y,w,h);
       g.restore();
-    } else if(crop && art["design"+k]){
-      g.drawImage(art["design"+k],...crop.design,x,y,w,h);
+    } else if(crop && design){
+      g.drawImage(design,...crop.design,x,y,w,h);
     } else if(art["portrait"+k]){
       const full=art["portrait"+k], anchor=pack?.menu?.[id]?.portraitAnchorX ?? .5;
       const left=clamp(anchor-.2,0,.6)*full.width;
@@ -198,7 +205,7 @@ const Visual07 = (() => {
       poly([[0,62],[320,132],[0,88]],ink);
       poly([[0,454],[479,304],[0,474]],snow);
       g.restore();
-      portrait(k,i,side(i,365),42,618);g.restore();
+      portrait(k,i,side(i,365),42,618,582);g.restore();
       badge(x-102,17,204,41,ink,16,0);
       say(i+1+"P",x-39,38,33,c);
       line([[x+4,25],[x-4,50]],"#726580",2);
@@ -283,6 +290,11 @@ const Visual07 = (() => {
   function glyph({k,i},j,c){
     const {id,iconRenderer}=Roster[k];
     // Leave the outside corner clear for the controller button, especially RT.
+    const img=!iconRenderer && art["skill"+k+"_"+j];
+    if(img){
+      const size=j===2?42:56, x=(i?-1:1)*(j===2?9:10);
+      return g.drawImage(img,x-size/2,-3-size/2,size,size);
+    }
     g.save();
     g.translate((i?-1:1)*(j===2?7:4),j===2?0:2);
     if(id!=="calculus" && id!=="statistics"){
@@ -378,7 +390,9 @@ const Visual07 = (() => {
     const rows=practice&&!Pad.present(1)?[0]:[0,1];
     rows.forEach((i,row)=>{
       const y=rows.length===1?278:237+row*75;
-      pill(i+1+"P",266,y,67,37,colors[i],24);
+      const normal=Pad.present(i) && art["normal"+players[i].k];
+      pill(i+1+"P",normal?224:266,y,67,37,colors[i],24);
+      if(normal) g.drawImage(normal,266,y-20,40,40);
       if(!Pad.present(i)){say("패드 연결 대기 중",330,y,21,paper,"left");return;}
       const commands=[["X","평타"],["Y","스킬 1"],["B","스킬 2"],["RT","궁극기"],["A","점프"],["LT","방어"]];
       if(practice)commands.push(["LB","과목"]);
@@ -398,7 +412,7 @@ const Visual07 = (() => {
     poly([[0,441],[766,176],[0,500]],paper);
     g.save();
     poly([[0,0],[849,0],[576,662],[0,662]],null);g.clip();
-    portrait(k,0,359,17,731);
+    portrait(k,0,359,17,731,594);
     g.restore();
     poly([[798,0],[911,0],[734,299],[823,255],[585,696],[639,345],[571,389]],ink);
     say(winner+1+"P  WIN!",945,172,127,yellow,"center",19,-.16);
