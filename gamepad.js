@@ -1,10 +1,3 @@
-// The menu and the physical controllers share one selection cursor per side.
-function cycleSelection(i, delta) {
-  if (mode !== "select" || Pad.confirmed[i]) return;
-  selected[i] = nextSubject(selected[i], delta);
-  MotionAssets.load([selected[i]]);
-}
-
 // Read the two supported controller layouts once per animation frame.
 // The device index may be sparse. A player's slot stays fixed during play.
 const Pad = (() => {
@@ -45,7 +38,7 @@ const Pad = (() => {
   // that raw order so holding a button across a screen change never re-fires it.
   const arcade = {
     fight: ["Dash", "LT", "LB", "RT", "X", "Y", "B", "Menu"],
-    menu: ["A", "B", "View", "Y", null, null, null, "Menu"],
+    menu: ["A", "B", "View", "Y", null, null, "RB", "Menu"],
     gallery: ["A", "B", "LB", "RB", "LT", "RT", "Y", "X"],
     help: [null, null, null, null, "X", null, null, "B"],
   };
@@ -61,7 +54,7 @@ const Pad = (() => {
   const count = () => Number(present(0)) + Number(present(1));
   const axes = (i) => slots[i]?.axes || [0, 0];
   const down = (i, n) => !!slots[i]?.buttons[n];
-  const required = () => present(0) && (practice || ArcadeAI.active || present(1));
+  const required = () => Festival.watching || present(0) && (practice || ArcadeAI.active || present(1));
   const active = () => mode === "fight" || mode === "intro";
   const missing = () =>
     !present(0) ? "1P" : !practice && !ArcadeAI.active && !present(1) ? "2P" : "";
@@ -160,6 +153,7 @@ const Pad = (() => {
     }
   }
   function interrupt() {
+    if(Festival.watching)return change("home");
     clearMotion();
     if (active()) {introPaused=mode==="intro";change("pause");}
     else if (mode === "cut") hardPause = true;
@@ -217,7 +211,8 @@ const Pad = (() => {
       }
     }
     lost.clear();
-    if (interrupted) interrupt();
+    if (interrupted && !Festival.watching) interrupt();
+    let activity=false;
     // On the title screen a lone controller can start solo practice.
     if ((mode === "home" || mode === "cpu") && !slots[0] && slots[1] && devices.length === 1) {
       slots[0] = slots[1];
@@ -234,10 +229,15 @@ const Pad = (() => {
         : free.shift();
       if (!p) continue;
       const state = (slots[i] = snapshot(p, prev));
+      // A partial stick movement can already run or guard, even before it
+      // reaches the menu's higher threshold. Consume it as a wake-up only.
+      if (state.nav.some((on, n) => on && !prev?.nav[n]) ||
+          (state.move && state.move !== prev?.move) ||
+          (state.vertical && !prev?.vertical)) activity = true;
       // Latch held controls even on the final cinematic frame. A stalled
       // display can skip the whole window. Track raw Up independently of
       // horizontal dominance so a diagonal cannot re-trigger a jump.
-      const restricted = mode === "cut";
+      const restricted = mode === "cut" || mode === "intro";
       releaseGuard[i] = state.guard && (restricted || releaseGuard[i]);
       releaseUp[i] = state.stick && (restricted || releaseUp[i]) &&
         direction(-state.axes[1], releaseUp[i]);
@@ -270,6 +270,12 @@ const Pad = (() => {
         }
       }
       if (actions[i].size && mode !== "fight" && mode !== "cut") menuPlayer = i;
+    }
+    // A blurred window can keep receiving animation frames on a second display.
+    if (activity || (suspended && mode === "home")) Festival.touch(now);
+    if(Festival.watching){
+      if(activity || suspended || document.hidden)change("home");
+      return;
     }
     if (active() && !required()) interrupt();
     if (
@@ -332,20 +338,18 @@ const Pad = (() => {
       for (let i = 0; i < 2; i++) {
         const a = actions[i];
         if (a.has("B")) {
-          if (confirmed[i]) confirmed[i] = false;
+          if (confirmed[i]) Pick.toggle(i);
           else {
             change("home");
             return;
           }
         } else if (!confirmed[i]) {
-          if (a.has("Left") !== a.has("Right")) cycleSelection(i,a.has("Left") ? -1 : 1);
-          if (a.has("A")) {
-            confirmed[i] = true;
-            Cinema.prepare?.(selected[i]);
-          }
+          const dx=+a.has("Right")- +a.has("Left"),dy=+a.has("Down")- +a.has("Up");
+          if(dx||dy)Pick.cycle(i,dx||4*dy);
+          if(a.has("A"))Pick.toggle(i);
         }
       }
-      if (count() === 2 && confirmed.every(Boolean)) start(false);
+      Pick.begin();
     } else if (mode !== "intro") {
       // Merge menu actions only. An input cannot cross a screen transition.
       menuInput(new Set([...actions[0], ...actions[1]]));
@@ -360,6 +364,7 @@ const Pad = (() => {
   });
   window.addEventListener("focus", () => {
     suspended = false;
+    if (mode === "home") Festival.touch();
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) interrupt();

@@ -112,6 +112,7 @@ function resolveNormals() {
     const a=STRINGS[p.k][p.chain-1];
     if (p.duration-p.remain+1e-8<a.start) continue;
     p.pending=false;
+    p.activeAt=world;
     Combat[p.k].normalFX?.(p,p.chain);
     const o=players[1-p.i], d=(o.x-p.x)*p.dir;
     if (d>=0 && d<a.range && Math.abs(o.y-p.y)<146)
@@ -153,6 +154,7 @@ function cameraMotion(dt) {
   if (kick && (kick.age+=dt)>=kick.duration) kick=null;
 }
 function update(dt) {
+  Battle.input();
   const jumps=players.map(p=>taps.has(controls[p.i].jump));
   collectInputs();
   // Stop damage, cooldowns, clocks and physics, but keep sampling buttons.

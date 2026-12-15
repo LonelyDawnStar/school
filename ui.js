@@ -99,22 +99,6 @@ function drawColumnLabels(x, y, age, zoom) {
 }
 // Leave room below the round markers even at the peak of the combo animation.
 const comboY = 160;
-function counterPosition(p) {
-  return {x:p.i?W-96:96, y:p.combo.hits>=2?246:158};
-}
-function combatCue(p) {
-  const ttl=ArcadeType.remaining(p.counterTime);
-  if (ttl<=0) return;
-  g.save();
-  const {x,y}=counterPosition(p);
-  g.translate(x,y);
-  g.globalAlpha=clamp(ttl/.1);
-  g.rotate(p.i ? .05 : -.05);
-  badge(-71,-21,144,43,ink,12,3);
-  badge(-65,-24,134,37,yellow,10,3);
-  say("카운터!",0,-4,24,ink);
-  g.restore();
-}
 function combatAccents() {
   for (const e of effects) {
     const u=clamp(1-e.ttl/e.dur);
@@ -220,6 +204,7 @@ function arena(elapsed=0) {
   if (Knockout.active()) Knockout.shake(elapsed);
   if (kick && !lowMotion.matches) shakeArena();
   else drawStage(g, art, world);
+  Presentation.shade();
   // Keep body, hands, particles and collision space under one camera.
   // The upper HUD stays fixed as both fighters come into view at jump height.
   const high=Math.max(players[0].y,players[1].y);
@@ -227,16 +212,12 @@ function arena(elapsed=0) {
   const focus=kick?.focus && !lowMotion.matches ? .042*(1-kick.age/kick.duration)**2 : 0;
   const zoom=Math.min(1+focus,421/(high+293));
   const ceiling=ground-(ground-126)/zoom;
+  const banners=Presentation.banners(zoom);
   // Compare world-space labels with the stationary HUD badges in screen space.
   function underBadge(x,y,halfWidth,halfHeight) {
     const screenX=W/2+(x-W/2)*zoom, screenY=ground+(y-ground)*zoom;
-    return players.some(a=>{
-      if (a.combo.hits>=2 && ArcadeType.remaining(a.combo.ttl)>0 && screenY<comboY+61+halfHeight &&
-          Math.abs(screenX-(a.i?W-260:260))<150+halfWidth) return true;
-      if (ArcadeType.remaining(a.counterTime)<=0) return false;
-      const pos=counterPosition(a);
-      return Math.abs(screenX-pos.x)<76+halfWidth && Math.abs(screenY-pos.y)<30+halfHeight;
-    });
+    return banners.some(b=>Math.abs(screenX-b.x)<b.w+halfWidth &&
+      Math.abs(screenY-b.y)<b.h+halfHeight+6);
   }
   g.save();
   g.translate(W/2,ground);
@@ -267,7 +248,6 @@ function arena(elapsed=0) {
       g.save();
       g.globalAlpha = 0.88;
       circle(p.x, y - 127, 132, col + "26", 4, col);
-      say(p.blockTime?"방어 성공":"방어", p.x, y - 94, 28, p.blockTime?yellow:paper, "center", 6);
       g.restore();
     }
     const ty=y-(act===32 && p.chain>1?356:323)+3*Math.sin(world*5);
@@ -279,7 +259,12 @@ function arena(elapsed=0) {
   NewFX.hazards(false);
   paintEffects(false);
   combatAccents();
+  Presentation.contact();
+  // The flash and guard rings otherwise cover the success label.
+  for (const p of players) if (p.guard || p.blockTime)
+    say(p.blockTime?"방어 성공":"방어",p.x,ground-p.y-94,28,p.blockTime?yellow:paper,"center",6);
   const shown=[];
+  const minX=Math.max(60,W/2-(W/2-55)/zoom);
   for (const e of effects) {
     if (!e.damage) continue;
     const t=1-e.ttl/e.dur;
@@ -287,14 +272,16 @@ function arena(elapsed=0) {
     const dir=e.x<205?1:e.x>1075?-1:e.dir;
     const target=Math.max(minY,e.y-84-t*74);
     const offset=e.point ? 100+e.lane*76 : 116;
-    let x=clamp(e.x+dir*offset,60,1220), y=target;
-    // Reserve a separate slot for each number, including corner juggles.
-    for(const shift of [0,94,-94,188,-188,282,-282]) {
-      const testX=clamp(e.x+dir*(offset+shift),60,1220);
-      if (!underBadge(testX,y,42,25) && !NewFX.reserved(testX,y,42) &&
-          shown.every(p=>Math.abs(p.y-y)>46 || Math.abs(p.x-testX)>84)) {
-        x=testX;
-        break;
+    let x=clamp(e.x+dir*offset,minX,W-minX), y=target;
+    // Multi-hit attacks against a wall can fill the entire first row.
+    placeDamage: for(let row=target;row<ground-27;row+=52) {
+      for(const shift of [0,94,-94,188,-188,282,-282]) {
+        const testX=clamp(e.x+dir*(offset+shift),minX,W-minX);
+        if (!underBadge(testX,row,42,25) && !NewFX.reserved(testX,row,42) &&
+            shown.every(p=>Math.abs(p.y-row)>46 || Math.abs(p.x-testX)>84)) {
+          x=testX;y=row;
+          break placeDamage;
+        }
       }
     }
     shown.push({x,y});
@@ -314,14 +301,12 @@ function arena(elapsed=0) {
   g.restore();
   g.restore();
   Visual07.hud();
-  players.forEach(ArcadeType.combo);
-  players.forEach(combatCue);
+  banners.forEach(Presentation.drawBanner);
   if (mode==="demo") demoPanel();
 }
 function btn(...args) { Visual07.option(...args); }
 function striped() { Visual07.backdrop(); }
 function home() { Visual07.home(); }
-function selectScreen() { Visual07.select(); }
 function help() {
   const stick = guideStick ?? Pad.stickUI();
   if (stick) arcadeGuide();
@@ -663,15 +648,19 @@ function draw(now) {
   buttons = [];
   const elapsed = Math.max(0, now - stamp);
   if (mode === "home") return home();
-  if (mode === "select") return selectScreen();
-  if (mode === "cpu") return Visual07.cpuSelect();
+  if (mode === "select" || mode === "cpu") return Presentation.select(now);
+  if (mode === "booth")return Presentation.booth();
+  if (mode === "intro" && elapsed<Battle.intro)return Presentation.versus(elapsed);
   if (mode === "help") return help();
   if (mode === "gallery") return gallery();
   if (mode === "cut") {
     Cinema.battle(players[cutOwner].k, elapsed);
+    if(Festival.watching)Presentation.demoTag();
     return;
   }
   if (mode==="result") return Visual07.overlay(elapsed);
   arena(elapsed);
-  if (mode!=="fight" && mode!=="demo") Visual07.overlay(elapsed);
+  if (mode!=="fight" && mode!=="demo") Visual07.overlay(elapsed-Battle.intro);
+  if(mode==="end")Presentation.finisher(elapsed);
+  if(Festival.watching)Presentation.demoTag();
 }

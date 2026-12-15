@@ -9,12 +9,15 @@ function at(e) {
   );
 }
 canvas.onpointermove = (e) => {
+  if(mode==="result" || mode==="home")Festival.touch();
   if (mode === "cut") return;
   hover = at(e);
   if (hover >= 0 && !buttons[hover].pointerOnly) cursor = hover;
   canvas.style.cursor = hover >= 0 ? "pointer" : "default";
 };
 canvas.onpointerdown = (e) => {
+  Festival.touch();
+  if(Festival.watching)return change("home");
   if (mode === "cut") return;
   audio(true);
   buttons[at(e)]?.fn();
@@ -42,6 +45,8 @@ function seekFrame(delta) {
 }
 function menuInput(input) {
   if (!input.size) return;
+  if (mode==="booth") return Festival.input(input);
+  if (mode==="home" && input.has("RB"))return change("booth");
   if (mode==="cpu") return ArcadeAI.input(input);
   const has = (code) => input.has(code);
   if (mode==="demo") {
@@ -108,9 +113,11 @@ function loop(now) {
   const was = mode;
   Combat12.clock(now);
   Pad.sample(now);
+  Festival.idle(now);
   if (mode === "fight") {
     const step = was === mode ? dt : 0;
-    ArcadeAI.tick(step);
+    if(Festival.watching)Festival.tick(step);
+    else ArcadeAI.tick(step);
     update(step);
   }
   else if (mode==="demo") demoTick(dt);
@@ -141,28 +148,31 @@ function loop(now) {
       requestAnimationFrame(loop);
       return;
     }
+    const step=Battle.endingStep(dt);
     curtain += dt;
-    decay(dt);
+    decay(step);
     // Let the finishing hit fade, but never resolve more hits after K.O.
-    NewClass.fade(dt);
+    NewClass.fade(step);
     shots = [];
-    pillars = pillars.filter(h => h.fired && (h.age+=dt)<HIST.duration);
-    fields = fields.filter(b => b.fired && (b.age+=dt)<BINOMIAL.delay+.48);
-    world += dt;
+    pillars = pillars.filter(h => h.fired && (h.age+=step)<HIST.duration);
+    fields = fields.filter(b => b.fired && (b.age+=step)<BINOMIAL.delay+.48);
+    world += step;
     players.forEach((p) => {
-      p.remain = Math.max(0, p.remain - dt);
-      p.y = Math.max(0, p.y - 920 * dt);
+      p.remain = Math.max(0, p.remain - step);
+      p.y = Math.max(0, p.y - 920 * step);
     });
     if (curtain >= RoundTiming.finishEnd) {
-      if (score.includes(2)) change("result");
+      if (Festival.watching) change("home");
+      else if (score.includes(Festival.goal)) change("result");
       else startRound();
     }
   } else if (mode !== "pause") {
     if (mode === "intro") {
       // A long frame can cross the signal outside the capped physics step.
-      const elapsed = now - stamp;
+      Battle.soundIntro(now-stamp);
+      const elapsed = now - stamp - Battle.intro;
       if (elapsed >= RoundTiming.playMs) change("fight");
-      else if (elapsed >= RoundTiming.fightMs && previousFrame - stamp < RoundTiming.fightMs) {
+      else if (elapsed >= RoundTiming.fightMs && previousFrame - stamp - Battle.intro < RoundTiming.fightMs) {
         tone(145,710,.125,"square");
         tone(230,48,.23);
       }
@@ -233,7 +243,7 @@ async function loadGame() {
         const name = assets.shift();
         const image = await loadArtwork(name);
         // ArcadeType can print the two signals as text when the art is missing.
-        if (!image && name !== "arcadeFight" && name !== "arcadeKO")
+        if (!image && !["arcadeFight","arcadeKO","arcadeVS","arcadeVictory"].includes(name))
           throw Error(sources[name]);
         if (name === "vLogo") {
           box(300, 143, 680, 235, ink);

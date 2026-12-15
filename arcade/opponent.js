@@ -213,20 +213,22 @@ const ArcadeAI=(()=>{
   function choose(field,value){
     if(mode!=="cpu")return;
     row=field;
-    if(field<2){selected[field]=value;MotionAssets.load([value]);}
+    if(field<2)return Pick.choose(field,value);
     if(field===2)grade=value;
     tone(425,690,.062);
   }
   function startMatch(){
     if(!Pad.present(0))return notifyPad("패드를 연결하고 버튼을 한 번 눌러 주세요");
+    for(let i=0;i<2;i++)if(Pick.index(i)===Roster.length)Pick.confirm(i);
     start(false);
   }
   function input(keys){
     if(keys.has("B"))return change("home");
-    if(keys.has("A")){if(row===3)return startMatch();row++;tone(500,720,.075);return;}
+    if(keys.has("A")){if(row===3)return startMatch();if(row<2)Pick.confirm(row);row++;tone(500,720,.075);return;}
     const dy=+keys.has("Down")-keys.has("Up"),dx=+keys.has("Right")-keys.has("Left");
     if(dy){row=(row+dy+4)%4;tone(405,590,.06);}
-    else if(dx && row<3)choose(row,row===2?(grade+dx+labels.length)%labels.length:nextSubject(selected[row],dx));
+    else if(dx && row<2)Pick.cycle(row,dx);
+    else if(dx && row===2)choose(2,(grade+dx+labels.length)%labels.length);
   }
   return {labels,tips,cpu,onChange,input,choose,startMatch,controller,tick(dt){bot?.(dt);},
     get active(){return active}, get row(){return row},get grade(){return grade},

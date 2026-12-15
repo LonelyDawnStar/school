@@ -261,7 +261,7 @@ function controllerGuide(print = false) {
     padKey(i ? "RT" : "LT", x + 59, 174, 37);
     say(i ? "궁극기" : "방어", x + 105, 163, 27, ink, "left");
     if (i) say("MAX",1190,163,19,royal);
-    say(i ? skillLockNote : "누르고 있기", x + 105, 191, i?13:18, royal, "left");
+    say(i ? skillLockNote : "맞기 전 0.15초 이내 피해 0", x + 105, 191, i?13:14, royal, "left");
   }
   plate(39, 244, 283, 121, active, cyan);
   circle(91, 275, 18, ink);
@@ -414,6 +414,7 @@ function arcadeGuide() {
       say(skillLockNote,1075,t+62,13,royal,"left");
     }
   });
+  say("맞기 직전 0.15초 안에 방어하면 피해 0",640,542,19,paper,"center",4);
   badge(167,565,946,48,ink,14,0);
   say("메뉴",258,590,22,cyan);
   promptKey("1","선택 · 준비",336,588,31,20);

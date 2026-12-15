@@ -146,7 +146,11 @@ function change(m) {
   mode = m;
   ArcadeAI.onChange(m);
   Pad.onChange(m);
-  stamp = performance.now();
+  Festival.onChange(m);
+  Pick.reset(m);
+  const now = performance.now();
+  Battle.onChange(m, now);
+  stamp = m === "intro" ? now - Battle.introOffset : now;
   Combat12.onChange(m, stamp);
   held.clear();
   taps.clear();
@@ -220,7 +224,8 @@ const RoundTiming = Object.freeze({
 });
 function startRound(demo=false) {
   if (typeof MotionAssets !== "undefined") MotionAssets.load(selected);
-  time = 60;
+  time = practice || demo ? 60 : Festival.time;
+  Battle.round(demo);
   clearImpact();
   Combat12.reset();
   for (const profile of Combat) profile.reset?.();
@@ -244,7 +249,7 @@ function startRound(demo=false) {
     lock: 0,
     stun: 0,
     stunSpan: .22,
-    guard: false,
+    guard: false, guardingKey:false, justUntil:-1, rearm:0, sign:null, ultKO:false,
     guardTime: 0, blockTime: 0, counterTime: 0,
     arc: 0,
     dash: 0,
@@ -273,6 +278,7 @@ function startRound(demo=false) {
 function start(isPractice) {
   if (typeof Cinema !== "undefined") selected.forEach(k => Cinema.prepare?.(k));
   practice = isPractice;
+  Battle.start();
   score = [0, 0];
   startRound();
 }
@@ -296,18 +302,21 @@ function effect(kind, p, dur, extras = {}) {
   return event;
 }
 function hit(p, damage, push, options = {}) {
-  const o = players[1 - p.i],
-    power = o.guard ? Math.round(damage * 0.25) : damage;
+  const o = players[1 - p.i];
   if (o.wake>0 || o.recover>0 || o.hp<=0) return false;
   if (o.cast?.intercept?.(o,p,options)) return false;
+  const perfect = Battle.perfect(o);
+  const power = perfect ? 0 : o.guard ? Math.round(damage * 0.25) : damage;
   const counter=!options.ultimate && !o.guard && (options.counter || Combat12.windup(o));
   if (counter) options={...options, startupCounter:!options.counter};
   const strength=registerHit(p,o,Math.min(o.hp,power),options);
+  Battle.contact(p,o,Math.min(o.hp,power),options,perfect);
+  const air = o.y>0 || p.y>0;
   const contactX = o.x, direction = options.dir || Math.sign(o.x - p.x) || p.dir;
   o.hp = Math.max(0, o.hp - power);
   o.meter = Math.min(100, o.meter + power * 0.16);
   if (damage < 200 && !options.ultimate) p.meter = Math.min(100, p.meter + power * 0.1);
-  o.recoil=1;
+  o.recoil=perfect?0:1;
   o.force=direction*push*(o.guard ? .25 : 1);
   if (o.guard) {
     o.blockTime=Combat12.rules.guardStun;
@@ -340,15 +349,16 @@ function hit(p, damage, push, options = {}) {
     y: options.contactY ?? ground - o.y - 130,
     lane: options.lane ?? (options.normal ? (options.normal-2)*direction : 0),
     strength, normal:options.normal, lift:options.lift, point:options.point, ultimate:options.ultimate,
-    damage: power, counter:!!counter,
+    damage: power, counter:!!counter, perfect, air,
     k: p.k,
   });
-  tone(o.guard ? 700 : 175, 46, 0.14, "sawtooth");
+  if(!perfect)tone(o.guard ? 700 : 175, 46, 0.14, "sawtooth");
   return !o.guard;
 }
 function ultimate(i) {
   for (const p of players) p.stepTime = 0;
   cutOwner = i;
+  Battle.cast(i);
   players[i].targetX = players[1-i].x;
   Combat[players[i].k].prepare?.(players[i]);
   players[i].meter = 0;
@@ -377,6 +387,7 @@ function finish() {
   const delta = players[0].hp - players[1].hp;
   winner = delta === 0 ? -1 : delta > 0 ? 0 : 1;
   if (winner >= 0) score[winner]++;
+  Battle.end();
   change("end");
   tone(155, 60, 0.6);
 }
@@ -543,6 +554,7 @@ registerCombat("statistics", {
 });
 
 function fightTick(dt) {
+  Battle.tick(dt);
   const skillsLocked = Combat12.skillsLocked;
   if (!practice) time = Math.max(0, time - dt);
   decay(dt);

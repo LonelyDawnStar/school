@@ -1,0 +1,457 @@
+// Printed menu panels, title cards and single-frame overlays. Draw in the
+// same 1280 x 720 coordinate system as the battle and the pointer adapter.
+sources.arcadeVS="assets/arcade/vs.webp?v=0.16.0";
+sources.arcadeVictory="assets/arcade/victory.webp?v=0.16.0";
+const Presentation=(()=>{
+  "use strict";
+  const {point,print,portrait,option,arrow,tool}=Visual07;
+  const muted="#c4bbd8",navy="#27203f",rose="#ff146c";
+  const ease=n=>1-(1-clamp(n))**3;
+  const side=(i,x)=>i?W-x:x;
+  const mirror=i=>{if(i){g.translate(W,0);g.scale(-1,1);}};
+  // Idle scale, ready scale, inward shift. Fit the full pose sequence between
+  // the player tag and nameplate, including the scarf, fan, parasol and drone.
+  const framing={
+    calculus:[1.31,1.20,10],
+    statistics:[1.37,1.34,5],
+    literature:[1.31,1.28,0],
+    english:[1.37,1.22,0],
+    japanese:[1.25,1.19,8],
+    informatics:[1.37,1.34,44],
+  };
+  function logo(img,fallback,x,y,width){
+    if(!img)return say(fallback,x,y,width/(fallback.length*.58),yellow,"center",18,-.2);
+    const h=width*img.height/img.width;
+    g.drawImage(img,x-width/2,y-h/2,width,h);
+  }
+  function accent(x,y,dir,c){
+    g.save();g.translate(x,y);g.scale(dir,1);
+    poly([[0,0],[37,-7],[22,6],[-51,3]],c);
+    poly([[52,-6],[67,-10],[54,4],[40,5]],c);
+    g.restore();
+  }
+  function stars(x,y,n){
+    say("조작 난이도",x-66,y,18,muted);
+    for(let a=0;a<5;a++){
+      const pts=[];
+      for(let j=0;j<10;j++){
+        const t=(j*.2-.5)*Math.PI,r=j%2?5.5:12;
+        pts.push([x-4+a*26+Math.cos(t)*r,y+Math.sin(t)*r]);
+      }
+      poly(pts,a<n?yellow:"#524766");
+    }
+  }
+  function rays(x,y,w,c,t=0){
+    g.save();g.translate(x,y);g.rotate(t);
+    const beams=27;
+    for(let n=0;n<beams;n++){
+      const r=w*(.24+.38*(n*37%23)/23);
+      poly([[r,0],[w*1.37,-w*.12],[w*1.37,w*.04]],c);
+      g.rotate(2*Math.PI/beams);
+    }
+    g.restore();
+  }
+  function tag(i,ready,focus,cpu){
+    const x=side(i,192),color=colors[i];
+    const title=cpu?(i?"AI 상대":"내 과목"):ready?"준비 완료":Pad.present(i)?"선택 중":"패드 대기";
+    badge(x-106,15,212,48,ink,15,4);
+    badge(x-97,20,77,38,color,11,0);
+    say(cpu&&i?"AI":i+1+"P",x-58,40,30,ink);
+    say(title,x+34,40,22,ready||focus?yellow:paper);
+    point(x-106,15,212,48,()=>{
+      if(cpu)ArcadeAI.choose(i,Pick.index(i));
+      else{Pick.toggle(i);Pick.begin();}
+    });
+  }
+  function fighterSide(i,now,cpu){
+    const k=Pick.index(i),item=Roster[k],c=colors[i],center=side(i,192);
+    const age=now-Pick.lockedAt[i],focus=cpu&&ArcadeAI.row===i;
+    const ready=cpu?ArcadeAI.row>i:Pad.confirmed[i];
+    g.save();mirror(i);
+    poly([[0,0],[415,0],[362,349],[393,317],[338,556],[0,541]],c);
+    g.clip();
+    print(0,0,425,540);
+    rays(195,301,450,"#ffffff46",.1);
+    poly([[0,304],[293,203],[179,266],[380,206],[0,439]],"#fff9");
+    poly([[0,147],[137,186],[0,165]],ink);
+    poly([[0,431],[178,355],[0,482]],ink);
+    poly([[0,453],[92,418],[0,469]],paper);
+    if(ready&&!lowMotion.matches && age<330)box(0,0,422,541,"rgba(255,255,255,"+clamp(1-age/330)*.85+")");
+    g.restore();
+    g.save();mirror(i);
+    poly([[367,73],[405,68],[354,270],[377,247],[333,475],[343,302],[317,335]],ink);
+    poly([[383,112],[362,236],[373,220],[347,328],[357,255],[346,266]],paper);
+    g.restore();
+    if(item){
+      g.save();
+      const chosen=ready && !lowMotion.matches;
+      const pose=chosen?"victory":"idle";
+      const [idle,victory,inset]=framing[item.id]||[1.37,1.34,0];
+      const scale=chosen?victory:idle, modelX=center+(i?-inset:inset);
+      g.beginPath();g.ellipse(modelX,498,131,13,0,0,7);g.fillStyle="#161024a0";g.fill();
+      if(!MotionFighter.draw(k,pose,chosen?Math.max(0,age):lowMotion.matches?0:world*1000,modelX,497,i?-1:1,scale,true))
+        waitingFighter(k,modelX,497,i?-1:1,scale);
+      g.restore();
+      const [style,rank]=Battle.profile(k);
+      stars(center,620,rank);
+      say(style,center,584,25,c);
+    }else{
+      burst(center,296,132,152,ink,12);
+      say("?",center,284,217,yellow,"center",11,-.18);
+      say("확인할 때 과목이 정해져요",center,592,20,c);
+    }
+    tag(i,ready,focus,cpu);
+    badge(center-171,507,342,56,ink,20,2);
+    say(item?.name||"무작위",center+3,541,47,colors[i],"center",7);
+    say(item?.name||"무작위",center,537,47,paper,"center",6);
+  }
+  function grid(cpu){
+    const pos=[Pick.index(0),Pick.index(1)];
+    for(let k=0;k<=Roster.length;k++){
+      const col=k%4,row=k>>2,x=466+col*118-6*row,y=202+row*140;
+      const item=Roster[k],both=pos[0]===k&&pos[1]===k,hot=hover===buttons.length;
+      const i=pos.indexOf(k),c=i<0?(hot?yellow:"#5b5079"):colors[i];
+      g.save();
+      badge(x-55,y-59,110,119,c,14,0);g.clip();
+      if(both)poly([[x-21,y+62],[x+19,y-61],[x+61,y-61],[x+61,y+62]],colors[1]);
+      g.save();
+      badge(x-50,y-54,100,109,ink,13,1);g.clip();
+      if(item){
+        box(x-50,y-55,101,82,item.color);
+        print(x-50,y-55,101,84);
+        g.save();
+        if(col>1){g.translate(2*x,0);g.scale(-1,1);}
+        Visual07.face(k,x-55,y-56,117,85);
+        g.restore();
+      }else{
+        rays(x,y-12,130,"#513f78");
+        say("?",x+2,y-14,86,yellow,"center",7);
+      }
+      box(x-55,y+25,111,33,ink);
+      say(item?.name||"무작위",x-4,y+41,item?.name.length>4?16:18,paper);
+      g.restore();g.restore();
+      for(const n of [0,1])if(pos[n]===k){
+        const tx=x+(n?36:-28);
+        badge(tx-23,y-69,46,26,colors[n],6,3);
+        say(cpu&&n?"AI":n+1+"P",tx,y-55,20,ink);
+      }
+      point(x-54,y-59,109,119,()=>{
+        const slot=cpu?(ArcadeAI.row===1?1:0):(Pad.confirmed[0]?1:0);
+        if(cpu)ArcadeAI.choose(slot,k);else Pick.choose(slot,k);
+      });
+    }
+  }
+  function select(now){
+    const cpu=mode==="cpu",ai=ArcadeAI;
+    box(0,0,W,H,ink);
+    poly([[358,0],[870,0],[533,639],[334,639]],"#1c1534");
+    poly([[823,0],[993,0],[653,640],[484,640]],"#17122b");
+    for(let i=0;i<2;i++)fighterSide(i,now,cpu);
+    const title=cpu?"AI 대전":"과목 선택";
+    accent(474,69,-1,colors[0]);accent(806,69,1,colors[1]);
+    say(title,644,78,55,rose,"center",9,-.16);
+    say(title,640,73,55,paper,"center",7,-.16);
+    grid(cpu);
+    if(cpu){
+      const row=ai.row;
+      say("AI 난이도",640,441,21,row===2?yellow:muted);
+      ai.labels.forEach((name,n)=>{
+        const x=448+n*77,on=ai.grade===n;
+        badge(x-37,463,75,39,on?yellow:hover===buttons.length?paper:"#3e345c",9,2,on && row===2?paper:ink);
+        say(name,x,484,21,on||hover===buttons.length?ink:paper);
+        point(x-37,461,75,44,()=>ai.choose(2,n));
+      });
+      const note=padNotice(),hot=row===3||hover===buttons.length;
+      say(note||ai.tips[ai.grade],640,533,19,note?yellow:paper);
+      badge(495,566,290,53,hot?yellow:paper,17,4);
+      say("대전 시작",632,594,29,ink);arrow(751,592,1,10);
+      point(495,566,290,53,ai.startMatch);
+    }else{
+      logo(art.arcadeVS,"VS",640,494,153);
+      for(const i of [0,1]){
+        const x=side(i,486),on=Pad.confirmed[i];
+        badge(x-71,469,142,48,on?yellow:navy,13,3,colors[i]);
+        say(on?"준비 완료":i+1+"P",x,494,26,on?ink:colors[i]);
+        point(x-71,469,142,48,()=>{Pick.toggle(i);Pick.begin();});
+      }
+      say(padNotice()|| (Pad.count()<2?"2인 대전에는 패드 2개가 필요해요":"두 사람 모두 준비하면 시작해요"),640,596,21,yellow);
+    }
+    box(0,652,W,68,navy);
+    tool("돌아가기",23,668,123,()=>change("home"));
+    if(cpu){
+      say("상하로 항목 이동   ·   좌우로 변경",487,688,20,paper);
+      promptKey(Pad.key("A",0),ai.row===3?"시작":"다음",781,686,31,20,yellow);
+      promptKey(Pad.key("B",0),"뒤로",925,686,31,20);
+    }else{
+      say("방향으로 이동",640,688,20,paper);
+      for(const i of [0,1]){
+        const x=side(i,363);
+        say(i+1+"P",x-116,688,22,colors[i]);
+        promptKey(Pad.key("A",i),"준비",x-49,686,31,20);
+        promptKey(Pad.key("B",i),"취소",x+58,686,31,20);
+      }
+    }
+  }
+  function versus(elapsed){
+    const t=lowMotion.matches?1000:elapsed,enter=ease(t/410);
+    const out=clamp((t-2230)/270)**3;
+    const slide=(1-enter)*670+out*750;
+    box(0,0,W,H,ink);
+    if(enter<1 || out>0){
+      rays(640,336,920,"#3b2352",t*.0012);
+      const w=enter<1?1-enter:out;
+      poly([[563+100*w,0],[737+90*w,0],[532,720],[497,720]],yellow);
+    }
+    for(const i of [0,1]){
+      const p=players[i],k=p.k,c=Roster[k].color;
+      const shape=i?[[738,0],[1280,0],[1280,H],[544,H]]:[[0,0],[724,0],[526,H],[0,H]];
+      g.save();g.translate(i?slide:-slide,0);
+      poly(shape,c);g.clip();
+      g.save();mirror(i);
+      print(0,0,780,H);rays(608,329,920,"#ffffff50",t*.000075);
+      poly([[0,477],[381,298],[0,397],[0,244],[516,272],[0,215]],"#fff9");
+      poly([[0,30],[701,173],[0,59]],ink);
+      poly([[0,676],[643,444],[0,565]],ink);
+      g.restore();
+      const drift=lowMotion.matches?0:24*clamp(t/2230);
+      portrait(k,i,side(i,375+drift),-7-drift*.41,789+drift*1.8);
+      g.restore();
+      g.save();g.translate(i?slide:-slide,0);mirror(i);
+      for(let n=0;n<7;n++){
+        const y=14+n*5;
+        poly([[0,y],[311-27*n,y+1],[0,y+3]],n%2?paper:ink);
+      }
+      poly([[0,679],[434,624],[0,707]],paper);
+      g.restore();
+    }
+    g.save();g.globalAlpha=enter*(1-out);
+    poly([[704,-18],[764,-18],[610,322],[697,276],[517,754],[483,750],[611,389],[545,429]],yellow,10);
+    poly([[714,0],[743,0],[639,208]],paper);
+    const shock=clamp(1-(t-410)/240);
+    if(t>410&&shock>0)box(0,0,W,H,"rgba(255,255,255,"+(.45*shock)+")");
+    g.translate(640,332);
+    const impact=ease((t-302)/162),zoom=impact*(1+.27*shock+.04*Math.sin(t*.035)*shock);
+    g.scale(zoom,zoom);
+    logo(art.arcadeVS,"VS",0,0,356);
+    for(let n=0;n<5;n++){
+      const u=(t/420+n*.211)%1;
+      spark([-131,143,-63,71,38][n],[-76,52,87,-86,71][n],6+10*Math.sin(u*Math.PI),paper);
+    }
+    g.restore();
+    for(const i of [0,1]){
+      const k=players[i].k,c=Roster[k].color,tag=ArcadeAI.tag(i);
+      const x=side(i,291),off=slide+370*(1-ease((t-310)/310));
+      g.save();g.translate(x+(i?off:-off),582);g.rotate(-.054);
+      badge(-267,-46,538,104,ink,37,5);
+      badge(-250,-87,145,48,colors[i],15,4);
+      say(tag+(ArcadeAI.cpu(i)?" "+ArcadeAI.labels[ArcadeAI.grade]:""),-178,-61,ArcadeAI.cpu(i)?24:33,ink);
+      say(names[k],4,15,Math.min(77,455/names[k].length),c,"center",8,-.16);
+      say(names[k],0,10,Math.min(77,455/names[k].length),paper,"center",6,-.16);
+      badge(-180,56,360,41,c,14,4);
+      say("궁극기  "+moves[k],0,79,23,ink);
+      g.restore();
+    }
+  }
+  function result(elapsed){
+    const k=players[winner].k,subject=Roster[k],c=colors[winner];
+    const t=lowMotion.matches?1:ease(elapsed/345);
+    Visual07.backdrop();
+    g.save();
+    poly([[0,0],[692,0],[484,571],[0,619]],subject.color,8);
+    g.clip();print(0,0,692,601);rays(425,237,808,"#fff6");
+    poly([[0,244],[604,206],[0,289]],paper);
+    portrait(k,0,324-190*(1-t),-3,682);
+    g.restore();
+    poly([[680,0],[710,0],[590,279],[631,251],[490,576],[552,330],[522,352]],yellow,6);
+    g.save();g.translate(928,103);g.scale(1+.27*(1-t),1+.20*(1-t));
+    logo(art.arcadeVictory,"VICTORY",0,0,551);
+    g.restore();
+    badge(85,457,408,87,ink,24,4);
+    badge(101,427,143,42,c,13,4);
+    say(ArcadeAI.tag(winner)+" 승리",173,450,25,ink);
+    say(subject.name,286,505,54,paper);
+    const cx=923;
+    for(const i of [0,1]){
+      const x=cx+(i?182:-182);
+      badge(x-94,208,188,44,colors[i],15,3);
+      say(ArcadeAI.tag(i)+"   "+names[players[i].k],x,232,22,ink);
+    }
+    say(score[0]+"   :   "+score[1],cx,228,52,yellow);
+    const left=Battle.stats[0],right=Battle.stats[1];
+    const rows=[["최대 콤보","max"," HIT"],["누적 피해","damage",""],["궁극기 사용","casts","회"],["퍼펙트 가드","guards","회"]];
+    rows.forEach(([label,key,suffix],j)=>{
+      const y=296+52*j;
+      badge(cx-292,y-22,584,44,j%2?"#211a37":"#322747",12,0);
+      say(label,cx,y+2,21,paper);
+      for(const i of [0,1]){
+        const val=Battle.stats[i][key];
+        say(val+suffix,cx+(i?182:-182),y+2,27,val>Math.min(left[key],right[key])?colors[i]:paper);
+      }
+    });
+    const secs=Math.round(Battle.seconds),pad=n=>String(n).padStart(2,"0");
+    if(ArcadeAI.active){
+      badge(cx-171,500,127,38,navy,12,2);
+      say("AI "+ArcadeAI.labels[ArcadeAI.grade],cx-108,521,22,colors[1]);
+    }
+    say("전투 시간   "+pad(Math.floor(secs/60))+":"+pad(secs%60),cx+(ArcadeAI.active?69:0),520,24,yellow);
+    box(0,565,W,155,ink);
+    const again=()=>ArcadeAI.active?ArcadeAI.startMatch():Pad.count()===2?start(false):change("select");
+    option("재대결",299,593,276,again,53);
+    option("과목 다시 선택",640,593,276,()=>change(ArcadeAI.active?"cpu":"select"),53);
+    option("처음으로",980,593,276,()=>change("home"),53);
+    promptKey(Pad.key("A"),"확인",516,687,29,20);
+    promptKey(Pad.key("B"),"처음으로",681,687,29,20);
+    const count=Festival.countdown();
+    if(count)say(count+"초 후 처음으로",1222,689,20,yellow,"right");
+    if(!Pad.required())say("패드를 다시 연결해 주세요",59,687,18,yellow,"left");
+  }
+  function boothButton(){
+    const active=Festival.settings.enabled,hot=hover===buttons.length;
+    badge(154,18,155,36,hot||active?yellow:ink,10,3);
+    promptKey(Pad.key("RB"),active?"축제 모드":"축제 설정",188,36,26,18,hot||active?ink:paper);
+    point(154,18,155,36,()=>change("booth"));
+  }
+  function booth(){
+    Visual07.backdrop();
+    badge(417,30,447,77,yellow,23,5);
+    say("축제 부스 설정",640,70,47,ink);
+    const s=Festival.settings,focus=Festival.focus,b=Festival.book;
+    Festival.rows.forEach(([title,name,values,labels],j)=>{
+      const y=179+78*j,hot=j===focus;
+      badge(51,y-32,565,65,hot?yellow:navy,16,4);
+      say(title,91,y+2,25,hot?ink:paper,"left");
+      badge(333,y-22,251,45,hot?ink:"#413459",12,0);
+      say(labels[values.indexOf(s[name])],454,y+2,24,hot?yellow:paper);
+      for(const d of [-1,1]){
+        const x=455+d*94;
+        g.save();g.translate(x,y);g.scale(d,1);
+        poly([[-7,-10],[7,0],[-7,10]],hot?yellow:paper);g.restore();
+        point(x-47,y-28,94,56,()=>Festival.adjust(j,d));
+      }
+      point(53,y-29,270,58,()=>Festival.adjust(j,1));
+    });
+    say(s.enabled?"설정은 다음 대전부터 적용돼요":"기본 대전은 60초 · 2선승이에요",325,561,21,s.enabled?yellow:muted);
+    badge(672,143,542,57,colors[0],17,3);
+    say("축제 대전 기록",713,174,27,ink,"left");
+    say("총 "+b.matches+"경기",1178,174,25,ink,"right");
+    say("과목",723,229,20,muted,"left");
+    ["선택","승리","승률"].forEach((x,n)=>say(x,956+96*n,229,20,muted));
+    Roster.forEach(({id,color,name},k)=>{
+      const y=270+41*k,r=b.subjects[id];
+      badge(671,y-18,529,37,k%2?"#201a36":"#362c50",10,0);
+      badge(692,y-12,11,24,color,5,0);
+      say(name,722,y+2,20,paper,"left");
+      say(r.pick,956,y+2,21);say(r.win,1052,y+2,21);
+      say(r.pick?Math.round(100*r.win/r.pick)+"%":"–",1148,y+2,21,yellow);
+    });
+    badge(698,543,484,37,ink,13,0);
+    say("참가자 선택만 집계   ·   연습과 시범 대전 제외",935,562,19,muted);
+    const hot=focus===Festival.rows.length||hover===buttons.length;
+    badge(450,598,380,55,hot?yellow:paper,19,4);
+    say("타이틀로 돌아가기",640,628,28,ink);
+    point(450,597,380,57,()=>change("home"));
+    say("상하로 이동   ·   좌우로 변경",237,684,19);
+    promptKey(Pad.key("B"),"돌아가기",571,684,29,20);
+    badge(848,664,390,38,ink,14,0);
+    say(Festival.local?"이 기기에 자동 저장":"저장할 수 없어 이번 실행 동안만 유지돼요",1040,684,18,yellow);
+  }
+  function demoTag(){
+    // Leave the post-cut lock and its countdown unobstructed above this strip.
+    badge(412,666,456,42,ink,15,4,yellow);
+    say("시범 대전   ·   버튼을 누르면 타이틀로",640,688,22,yellow);
+  }
+  function shade(){
+    if(lowMotion.matches)return;
+    let a=0;
+    for(const e of effects)if(e.kind==="hit"&&e.strength>=3)
+      a=Math.max(a,clamp(1-(e.dur-e.ttl)/.14)*(e.ultimate?.25:.15));
+    if(a)box(-20,-20,W+40,H+40,"rgba(12,6,38,"+a+")");
+  }
+  function contact(){
+    for(const e of effects){
+      const block=e.kind==="block",air=e.kind==="hit"&&e.air;
+      if(!block && !air && !(e.kind==="hit"&&e.normal===3))continue;
+      const v=clamp(1-e.ttl/e.dur),u=lowMotion.matches?.48:ease(v);
+      g.save();g.translate(e.x,e.y);g.globalAlpha*=1-v*v;
+      if(block){
+        const color=e.perfect?"#00ffff":"#aafffa";
+        if(e.perfect){
+          for(const r of [59+u*79,54+u*65]){
+            g.lineWidth=6*(1-v)+2;g.strokeStyle=r>55+u*69?color:paper;
+            g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.stroke();
+          }
+        }
+        for(let i=0;i<(e.perfect?12:6);i++){
+          g.rotate(e.perfect?.524:1.047);
+          const r=(e.perfect?71:30)+u*(51+(i%3)*20);
+          poly([[r,-3],[r+16,-7],[r+9,6]],i%2?color:paper,1.4,"#253771");
+        }
+      }else{
+        const color=Roster[e.k].color;
+        g.rotate(air?-.55*e.dir:-.21*e.dir);
+        for(let i=0;i<2;i++){
+          const r=29+u*(i?96:128);
+          g.beginPath();g.ellipse(0,0,r,r*(air?.44:.76),0,.15+i*3.14,3+i*3.14);
+          g.strokeStyle=i?color:paper;g.lineWidth=(1-v)*8+1;g.stroke();
+        }
+        if(air)for(let i=-2;i<=2;i++)
+          poly([[i*13,24],[i*43*u,52+103*u],[i*14+6,32]],i%2?color:paper);
+      }
+      g.restore();
+    }
+  }
+  // Resolve the HUD once per frame. Subject captions stay attached to the
+  // action in world space. Move a conflicting HUD badge toward the centre.
+  function banners(zoom){
+    const placed=[];
+    function place(p,combo,x,y,w,h){
+      const worldY=ground+(y-ground)/zoom;
+      const clear=screenX=>{
+        if(placed.some(b=>b.p!==p && Math.abs(screenX-b.x)<w+b.w+6))return false;
+        const worldX=W/2+(screenX-W/2)/zoom;
+        // reserved() includes half the height of a damage label.
+        const edge=Math.max(0,h/zoom-18);
+        const occupied=dy=>NewFX.reserved(worldX,worldY+dy,(w+12)/zoom);
+        return !occupied(0) && !occupied(-edge) && !occupied(edge);
+      };
+      const target=[x,480,180,640,780].map(v=>side(p.i,v)).find(clear);
+      placed.push({p,combo,x:target??side(p.i,x),y,w,h});
+    }
+    for(const p of players){
+      const combo=p.combo.hits>=2 && ArcadeType.remaining(p.combo.ttl)>0;
+      if(combo)place(p,true,260,comboY,150,56);
+      if(p.sign && ArcadeType.remaining(p.sign.ttl)>0)
+        place(p,false,218,combo?247:160,p.sign.text.length>11?169:133,36);
+    }
+    return placed;
+  }
+  function drawBanner({p,combo,x,y}){
+    if(combo){
+      g.save();g.translate(x-side(p.i,260),0);
+      ArcadeType.combo(p);
+      g.restore();
+      return;
+    }
+    const {text,ttl,color}=p.sign,left=ArcadeType.remaining(ttl);
+    const f=lowMotion.matches?1:ease((.78-left)/.14);
+    const w=text.length>11?153:113;
+    g.save();g.translate(x+(p.i?1:-1)*60*(1-f),y);
+    g.rotate(-.056);g.globalAlpha*=clamp(left/.14);
+    g.scale(.83+.17*f,1.30-.30*f);
+    poly([[-w-4,22],[-w+22,1],[-w-10,-5],[-w+9,-10],[-w+18,-23],[w+5,-22],[w-10,-3],[w+10,-9],[w-12,20]],ink);
+    poly([[-w-14,23],[w-18,20],[w-8,27]],color);
+    say(text,0,0,text.length>11?32:36,color,"center",3,-.21);
+    g.restore();
+  }
+  function finisher(ms){
+    if(!Battle.finish.length||ms<178||ms>1510)return;
+    const scale=lowMotion.matches?1:ease((ms-178)/115);
+    g.save();g.translate(640,548);g.rotate(-.04);g.scale(scale,scale);
+    g.globalAlpha*=clamp((1510-ms)/130);
+    const w=Battle.finish.length===2?386:226;
+    badge(-w/2,-25,w,54,yellow,18,5);
+    say(Battle.finish.join("   "),0,4,39,ink,"center",0,-.18);
+    g.restore();
+  }
+  return {boothButton,booth,select,versus,result,demoTag,shade,contact,banners,drawBanner,finisher};
+})();
