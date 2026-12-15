@@ -1,45 +1,41 @@
-// A sheet is shared by the arena, demo and gallery, even in a mirror match.
-// Preload only active subjects and shared effects. The gallery can also ask
-// for a single sheet directly. File names are relative to each pack's base.
+// The arena, gallery and demos share one decoder queue keyed by resolved path.
+// A mirror match and simultaneous preloads reuse the same pending operation.
 const MotionAssets = (() => {
-  const catalog = new Map(), bySubject = [], queue = [];
+  "use strict";
+  const sharedBase = "assets/shared/";
+  const catalog = new Map(), queue = [];
   const priority = ["idle", "run", "normal1", "hurt", "guard", "normal2", "normal3"];
   let active = 0;
-  function register({pack,base}, id, entries, fallbacks, standby = false) {
-    if (!pack || !globalThis.CCMotion) return;
-    for (const group of [pack.characters[id],pack.fx,pack.stage]) {
+
+  function register(pack, base, ...groups) {
+    const entries = [];
+    for (const group of groups) {
       for (const [key, action] of Object.entries(group || {})) {
-        if (!action.file || (action.character && action.character !== id)) continue;
-        // Different add-ons may both provide e.g. fx/wave.webp.
+        if (!action.file) continue; // stage cues are metadata, not images
         const path = base + action.file, url = path + "?v=" + pack.version;
         let entry = catalog.get(path);
         if (!entry) {
           const rank = priority.indexOf(key);
           entry = {action, url, cell:pack.cell, rank:rank<0 ? priority.length : rank};
-          catalog.set(path,entry);
+          catalog.set(path, entry);
         } else if (entry.url !== url) throw Error("동작 파일 버전 충돌 " + path);
-        if (group === pack.characters[id]) {
-          // The arena still uses shared effects from the original pack.
-          // Only fetch its character sheets if the replacement fails.
-          if (standby) {
-            fallbacks.set(key, entry);
-            continue;
-          }
-          entry.fallback = fallbacks.get(key);
-        }
         entries.push(entry);
       }
     }
+    return entries;
   }
-  for (const subject of Roster) {
-    const entries = [], fallbacks = new Map();
-    bySubject.push(entries);
-    if (subject.legacy) register(subject.legacy, subject.id, entries, fallbacks, true);
-    register(subject, subject.id, entries, fallbacks);
-  }
+  const common = globalThis.CC_MOTION;
+  const stage = common ? register(common, sharedBase, common.stage) : [];
+  const contacts = common ? register(common, sharedBase, common.fx) : [];
+  const bySubject = Roster.map(({id, pack, base, flow}) => {
+    // Math draws its own contact effects. Decode shared flashes and dust
+    // only when a subject using those images joins the match.
+    const actions = register(pack, base, pack.characters[id], pack.fx);
+    return flow ? actions : actions.concat(contacts);
+  });
 
   async function decode(entry) {
-    const {action,url,cell} = entry;
+    const {action, url, cell} = entry;
     const image = new Image();
     image.decoding = "async";
     try {
@@ -56,7 +52,9 @@ const MotionAssets = (() => {
       entry.image = image;
     } catch (error) {
       entry.failed = true;
-      console.warn("[MOTION]", action.file, error.message);
+      console.warn("[MOTION]", url, error.message);
+    } finally {
+      image.onload = image.onerror = null;
     }
   }
   function pump() {
@@ -64,8 +62,8 @@ const MotionAssets = (() => {
       const entry = queue.shift();
       active++;
       decode(entry).finally(() => {
-        // Chain the backup promise without occupying a decoder while it waits.
-        entry.finish(entry.failed && entry.fallback ? request(entry.fallback) : undefined);
+        entry.finish();
+        entry.finish = null;
         active--;
         pump();
       });
@@ -80,22 +78,26 @@ const MotionAssets = (() => {
   }
   function load(indices = Roster.keys()) {
     if (typeof Image === "undefined") return Promise.resolve();
-    const jobs = new Set();
+    const jobs = new Set(stage.map(request));
     for (const k of indices) for (const entry of bySubject[k]) jobs.add(request(entry));
     queue.sort((a,b) => a.rank - b.rank);
     pump();
     return Promise.all(jobs);
   }
-  function get(file, base="assets/motion06/") {
+  function get(file, base=sharedBase) {
     const entry = catalog.get(base + file);
     if (!entry) return null;
-    if (!entry.pending && typeof Image !== "undefined") {
-      request(entry);
-      pump();
-    }
-    return entry.image || null;
+    if (entry.image) return entry.image;
+    if (entry.failed || typeof Image === "undefined") return null;
+    // A gallery seek or switch can outrun the preload. Move the visible
+    // sheet ahead of background work without starting a second request.
+    request(entry);
+    const index = queue.indexOf(entry);
+    if (index > 0) queue.unshift(queue.splice(index, 1)[0]);
+    pump();
+    return null;
   }
-  function failed(file,base="assets/motion06/") {
+  function failed(file,base=sharedBase) {
     const entry = catalog.get(base + file);
     return !entry || !!entry.failed;
   }

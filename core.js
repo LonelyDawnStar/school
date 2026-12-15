@@ -186,10 +186,8 @@ function normalString(damage, range, push, height, secondStep=16) {
   }));
 }
 // IMPACT source pixels (384x384, pivot 192,368). Keep the original projectile
-// origins and fallback grips independent of the MOTION display frame count.
-const RULER_GRIP = [[270,224],[278,219],[313,152],[346,151],[341,150],[310,152],[284,166],[268,224]];
+// origins independent of the MOTION display frame count.
 const POINT_GRIP = [[232,143],[248,141],[292,151],[323,139],[309,147],[284,159],[275,201],[279,227]];
-const TANGENT_GRIP = [[301,185],[299,202],[309,224],[311,245],[300,237],[288,239],[285,220],[281,214]];
 const SCALE = 0.88, RULER_REACH = 285;
 const SCATTER = { duration: .56, times: [.15,.245,.338], speed: 980, heights: [141,161,127] };
 const HIST = { duration: .53, rise: .09, active: .17, end: .32, width: 96, heights: [278,336,255] };
@@ -197,12 +195,6 @@ const BINOMIAL = { delay: .4, width: 160, damage: [120,210,300,210,120] };
 function palm(points, frame) {
   const [u,v] = points[frame];
   return { x:(u-192)*SCALE, y:(v-368)*SCALE };
-}
-// Statistics uses the open-arm poses for the volley and raised hands for bars.
-function pose(k, first, frame) {
-  if (Roster[k].id === "statistics" && first === 48) return 56 + frame;
-  if (Roster[k].id === "statistics" && first === 56) return 48 + frame;
-  return first + frame;
 }
 let shots = [], pillars = [], fields = [];
 let world = 0,
@@ -214,26 +206,11 @@ let world = 0,
   galleryAction = 0,
   galleryTime = 0,
   galleryPlay = true;
-// Gallery order is stable for existing demo URLs. The middle three values
-// describe the fallback sheets only. MOTION uses the action's own edges.
+// Preserve the order used by gallery controls and demo URLs.
 const sequences = [
-  ["대기", 16, 6, 8, "idle"],
-  ["달리기", 8, 8, 16, "run"],
-  ["대시", 8, 8, 20, "dashForward"],
-  ["점프와 착지", 22, 6, 8, "jump"],
-  ["방어", 28, 4, 8, "guard"],
-  ["기본 공격", 32, 8, 15, "normal1"],
-  ["피격", 40, 4, 9, "hurt"],
-  ["쓰러짐", 44, 4, 8, "down"],
-  ["스킬 1", 48, 8, 12, "skill1"],
-  ["스킬 2", 56, 8, 14, "skill2"],
-  ["궁극기", 64, 8, 12, "ultimate"],
-  ["승리", 72, 4, 7, "victory"],
-  ["일어서기", 76, 4, 8, "rise"],
-  ["평타 2타", 32, 8, 15, "normal2"],
-  ["평타 3타", 32, 8, 15, "normal3"],
-  ["백대시", 8, 8, 20, "dashBack"],
-  ["저체력 대기", 16, 6, 8, "tired"],
+  "idle", "run", "dashForward", "jump", "guard", "normal1",
+  "hurt", "down", "skill1", "skill2", "ultimate", "victory",
+  "rise", "normal2", "normal3", "dashBack", "tired",
 ];
 function startRound(demo=false) {
   if (typeof MotionAssets !== "undefined") MotionAssets.load(selected);
@@ -677,26 +654,4 @@ function fightTick(dt) {
   for (const profile of Combat) profile.tick?.(dt);
   taps.clear();
   finish();
-}
-function cel(p) {
-  if (mode === "end" && winner >= 0 && curtain > 0.22) {
-    if (winner === p.i)
-      return 72 + (Math.floor(((curtain - 0.22) * 4) / 0.55) % 4);
-    return 44 + Math.min(3, Math.floor(((curtain - 0.22) * 4) / 0.45));
-  }
-  if (p.recover)
-    return p.recover > RISE_TIME
-      ? 44 + Math.min(3, Math.floor(((RECOVERY_TIME - p.recover) * 4) / (RECOVERY_TIME - RISE_TIME)))
-      : 76 + Math.floor(((RISE_TIME - p.recover) * 4) / RISE_TIME);
-  if (p.stun) return 40 + Math.min(3, Math.floor(4 * clamp(1-p.stun/p.stunSpan)));
-  if (p.blockTime) return 31;
-  if (p.remain && p.action===32) return chainCel(p.k,p.chain,Math.min(7,Math.floor(8*(1-p.remain/p.duration))));
-  if (p.remain)
-    return pose(p.k,p.action,Math.min(7, Math.floor(8 * (1 - p.remain / p.duration))));
-  if (p.guard) return 28 + Math.min(3, Math.floor(p.guardTime * 15));
-  if (p.y > 0) return 22 + Math.floor(clamp((930 - p.vy) / 1850, 0, 0.99) * 5);
-  if (p.land) return 27;
-  if (p.stepTime) return stepCel(p.stepDir!==p.dir,1-p.stepTime/STEP_TIME);
-  if (p.moveDir) return 8 + (Math.floor(p.stride * 16) % 8);
-  return 16 + (Math.floor(world * 8 + p.i * 2) % 6);
 }

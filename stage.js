@@ -3,7 +3,6 @@
 
   const width = 1280;
   const height = 720;
-  const scale = width / 1672;
   const tau = 2 * Math.PI;
   const paperColors = ["#fa277e", "#ffe04d", "#5be4eb", "#fefbf0", "#779bff"];
   const paper = Array.from({ length: 39 }, (_, i) => ({
@@ -16,57 +15,7 @@
     color: paperColors[i % paperColors.length],
   }));
 
-  function drawSky(g, sky, t) {
-    if (!sky) {
-      g.fillStyle = "#1497f3";
-      g.fillRect(0, 0, width, height);
-      return;
-    }
-    // The second copy faces the first, so the sky wraps without a hard edge.
-    const loop = (t * 5.2) % (2 * width);
-    const offset = loop % width;
-    const mirrored = loop >= width;
-    for (let i = 0; i < 2; i++) {
-      const left = (i - 1) * width + offset;
-      const flip = i === 1 ? mirrored : !mirrored;
-      g.save();
-      g.translate(left + (flip ? width : 0), 0);
-      if (flip) g.scale(-1, 1);
-      g.drawImage(sky, 0, 0, width, sky.height * (width / sky.width));
-      g.restore();
-    }
-  }
-
-  function drawFlags(g, bunting, t) {
-    if (!bunting) return;
-    const sections = [
-      [431, 620, 154, 101],
-      [1231, 1672, 37, 190],
-    ];
-    for (const [start, end, top, stripHeight] of sections) {
-      for (let x = start; x < end; x += 13) {
-        const span = Math.min(13, end - x);
-        const distance = (x - start) / (end - start);
-        const amplitude = Math.sin(distance * Math.PI);
-        const wind =
-          Math.sin(t * 3 + x * 0.036) + 0.46 * Math.sin(t * 4.3 + x * 0.058);
-        const y = (145 + top) * scale + amplitude * wind * 2.9;
-        g.drawImage(
-          bunting,
-          x,
-          top,
-          span,
-          stripHeight,
-          x * scale,
-          y,
-          span * scale + 0.58,
-          stripHeight * scale,
-        );
-      }
-    }
-  }
-
-  function drawFlags07(g,t) {
+  function drawFlags(g,t) {
     for(const flip of [false,true]){
       g.save();
       if(flip) {g.translate(width,0);g.scale(-1,1);}
@@ -196,36 +145,28 @@
 
   window.drawStage = function drawStage(g, art, t) {
     g.save();
-    if (art.vStage) {
-      g.drawImage(art.vStage,0,0,width,height);
-      // The new skyline stays fixed. Thin inked clouds drift above the roof.
-      g.save();
-      g.fillStyle="rgba(255,255,255,.36)";
-      for (let n=0;n<4;n++) {
-        const x=((n*419+t*(5+n))%1700)-235, y=[149,198,127,175][n];
-        g.beginPath();g.moveTo(x,y);
-        g.lineTo(x+56,y-5);
-        g.quadraticCurveTo(x+76,y-19,x+100,y-12);
-        g.lineTo(x+127,y-14);
-        g.quadraticCurveTo(x+155,y-43,x+203,y-27);
-        g.lineTo(x+247,y-31);g.lineTo(x+146,y-15);
-        g.lineTo(x+208,y-18);g.closePath();g.fill();
-      }
-      g.restore();
-      // Pennants connect the screen edges to the two rooftop fixtures.
-      drawFlags07(g,t);
-    } else {
-      drawSky(g, art.sky, t);
-      if (art.rooftop) g.drawImage(art.rooftop, 0, 0, width, height);
-      drawFlags(g, art.bunting, t);
+    g.drawImage(art.vStage,0,0,width,height);
+    // The new skyline stays fixed. Thin inked clouds drift above the roof.
+    g.save();
+    g.fillStyle="rgba(255,255,255,.36)";
+    for (let n=0;n<4;n++) {
+      const x=((n*419+t*(5+n))%1700)-235, y=[149,198,127,175][n];
+      g.beginPath();g.moveTo(x,y);
+      g.lineTo(x+56,y-5);
+      g.quadraticCurveTo(x+76,y-19,x+100,y-12);
+      g.lineTo(x+127,y-14);
+      g.quadraticCurveTo(x+155,y-43,x+203,y-27);
+      g.lineTo(x+247,y-31);g.lineTo(x+146,y-15);
+      g.lineTo(x+208,y-18);g.closePath();g.fill();
     }
-    if (art.crowd) {
-      const reaction = globalThis.MotionFX?.crowd(t);
-      cheer(g, art.crowd, art.vStage?145:195, art.vStage?464:437, art.vStage?129:143, 0.89 * t + 1.2, false, reaction);
-      cheer(g, art.crowd, art.vStage?1132:1082, art.vStage?462:433, art.vStage?129:135, 1.04 * t + 3.1, true, reaction);
-    }
+    g.restore();
+    // Pennants connect the screen edges to the two rooftop fixtures.
+    drawFlags(g,t);
+    const reaction = MotionFX.crowd(t);
+    cheer(g, art.crowd, 145, 464, 129, 0.89 * t + 1.2, false, reaction);
+    cheer(g, art.crowd, 1132, 462, 129, 1.04 * t + 3.1, true, reaction);
     drawPaper(g, t);
-    const opacity = globalThis.MotionFX?.dim();
+    const opacity = MotionFX.dim();
     if (opacity > 0) {
       g.globalAlpha *= opacity;
       g.fillStyle = CC_MOTION.stage.cues.cutin.dim;

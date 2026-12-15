@@ -6,33 +6,31 @@ const Cinema = (() => {
     duration = count / fps;
   // One decoder and one preparation request per chosen subject, including
   // mirror matches. Loading artwork never holds up the game clock.
-  const media = Roster.map(({ cutRenderer, id }, k) => ({
-    // The original math archive remains available if the replacement art
-    // cannot be decoded. Never mix its actor cels with a loaded renderer.
-    get cels() {
-      return cutRenderer?.ready(id) ? null : motionCels[k];
-    },
-    missing: false,
-  }));
-  function prepare(k) {
-    const clip = media[k], { movie, cutRenderer, id, base } = Roster[k];
-    if (!clip.video) {
-      const v = document.createElement("video");
-      v.playsInline = true;
-      v.preload = "auto";
-      v.volume = 0.82;
-      v.src = movie;
-      v.load();
-      clip.video = v;
-    }
-    if (cutRenderer && !clip.frames) {
-      clip.frames = cutRenderer.load(id, base + "cut/").catch((error) => {
-        // A missing pose must not freeze the gallery or disable the MP4.
+  const media = Roster.map(() => ({}));
+  function prepareFrames(k) {
+    const clip = media[k], {cutRenderer, id, base} = Roster[k];
+    if (!clip.frames) {
+      clip.frames = cutRenderer.load(id, base + "cut/").catch(error => {
+        // Resolve the paused seek even with a missing image. The film and the
+        // fight clock must keep working independently of the still renderer.
         clip.missing = true;
         console.warn("Could not load cut-in artwork", id, error);
       });
     }
     return clip.frames;
+  }
+  function prepare(k) {
+    const clip = media[k];
+    if (!clip.video) {
+      const v = document.createElement("video");
+      v.playsInline = true;
+      v.preload = "auto";
+      v.volume = 0.82;
+      v.src = Roster[k].movie;
+      v.load();
+      clip.video = v;
+    }
+    return prepareFrames(k);
   }
   const sample = document.createElement("canvas");
   sample.width = 1280;
@@ -42,114 +40,33 @@ const Cinema = (() => {
     token = 0,
     cacheKey = "",
     fallback = null;
-  // At most 16 decoded cels are retained here (~56 MiB at 1280×720).
-  // File URLs and standalone data URLs both work through HTMLImageElement.
-  const first = 45,
-    last = 149,
-    cache = new Map();
-  function cel(k, f) {
-    if (!media[k].cels || f < first || f > last) return null;
-    const id = k * count + f;
-    let item = cache.get(id);
-    if (item) {
-      cache.delete(id);
-      cache.set(id, item);
-      return item;
-    }
-    const image = new Image();
-    item = { image, done: false, ok: false };
-    cache.set(id, item);
-    if (cache.size > 16) cache.delete(cache.keys().next().value);
-    image.decoding = "async";
-    // Preload asynchronously. Avoid forcing decode() for every future frame.
-    // On a slow device those queued jobs can otherwise outlive the LRU window.
-    item.loaded = new Promise((resolve) => {
-      image.onload = image.onerror = () => {
-        item.ok = image.naturalWidth > 0;
-        item.done = true;
-        if (!item.ok) console.warn("Could not load cut-in cel", k, f);
-        resolve();
-      };
-      image.src = media[k].cels[f];
-    });
-    return item;
-  }
-  function prime(k, f, playing) {
-    if (!media[k].cels || f < first - 12 || f > last + 3) return;
-    const target = Math.max(first, Math.min(last, f));
-    cel(k, target);
-    for (let d = 1; d <= (playing ? 9 : 3); d++) cel(k, target + d);
-    if (!playing) for (let d = 1; d <= 3; d++) cel(k, target - d);
-  }
-  function ready(k, f) {
-    const { cutRenderer, id } = Roster[k];
-    if (cutRenderer && !media[k].missing) {
-      prepare(k);
-      return cutRenderer.ready(id);
-    }
-    prime(k, f, false);
-    return cel(k, f)?.done ?? true;
-  }
-  const originalCine = window.ccCine;
-  function drawCel(ctx, k, frame, item) {
-    if (item.ok || (item.image.complete && item.image.naturalWidth)) {
-      ctx.drawImage(item.image, 0, 0, 1280, 720);
-      return;
-    }
-    // In a damaged installation, an adjacent frame of this same subject
-    // (or the final eye closeup) is preferable to a blank or mixed character.
-    for (let d = 1; d <= 12; d++)
-      for (const f of [frame - d, frame + d]) {
-        const neighbor = cache.get(k * count + f);
-        if (neighbor?.ok) {
-          ctx.drawImage(neighbor.image, 0, 0, 1280, 720);
-          return;
-        }
-      }
-    originalCine(ctx, k, first - 1);
+  function ready(k) {
+    // Stepping a gallery frame only needs the layers, not a movie download.
+    prepareFrames(k);
+    const {cutRenderer, id} = Roster[k];
+    return media[k].missing || cutRenderer.ready(id);
   }
   function drawStill(ctx, k, frame) {
-    const { cutRenderer, id } = Roster[k];
-    if (cutRenderer?.draw(ctx, id, frame)) return true;
-    if (media[k].cels) {
-      originalCine(ctx, k, frame);
-      return !cutRenderer || media[k].missing;
-    }
-    // Both the film and its frames may be missing. The model is optional too.
-    const model = art["design" + k];
-    if (model) ctx.drawImage(model, 0, 0, 1280, 720);
-    else {
-      ctx.save();
-      ctx.fillStyle = ink;
-      ctx.fillRect(0, 0, 1280, 720);
-      ctx.textAlign = "center";
-      ctx.fillStyle = paper;
-      ctx.font = "48px Pop";
-      ctx.fillText(Roster[k].name, 640, 290);
-      ctx.fillStyle = Roster[k].color;
-      ctx.font = "112px Pop";
-      ctx.fillText(Roster[k].ultimate, 640, 425);
-      ctx.restore();
-    }
+    const {cutRenderer, id, name, color, ultimate} = Roster[k];
+    if (cutRenderer.draw(ctx, id, frame)) return true;
+    // Last resort when the media cannot be decoded. Never switch to old art.
+    ctx.save();
+    ctx.fillStyle = ink;
+    ctx.fillRect(0, 0, 1280, 720);
+    ctx.textAlign = "center";
+    ctx.fillStyle = paper;
+    ctx.font = "48px Pop";
+    ctx.fillText(name, 640, 290);
+    ctx.fillStyle = color;
+    ctx.font = "112px Pop";
+    ctx.fillText(ultimate, 640, 425);
+    ctx.restore();
     return false;
   }
-  // Clients can also await ccCine(ctx, subject, frame) for exact one-off stills.
-  const requests = new WeakMap();
-  window.ccCine = async (ctx, k, frame) => {
-    const request = {};
-    requests.set(ctx, request);
-    if (Roster[k].cutRenderer) await prepare(k);
-    const item = cel(k, frame);
-    if (item && !item.done) await item.loaded;
-    if (requests.get(ctx) !== request) return;
-    if (item) drawCel(ctx, k, frame, item);
-    else drawStill(ctx, k, frame);
-  };
   function stopScore() {
     if (!fallback) return;
     fallback.onerror = fallback.oncanplay = null;
     fallback.pause();
-    if (fallback.src.startsWith("blob:")) URL.revokeObjectURL(fallback.src);
     fallback = null;
   }
   function stop() {
@@ -164,7 +81,13 @@ const Cinema = (() => {
     }
     stopScore();
   }
-  window.addEventListener("pagehide", stop);
+  window.addEventListener("pagehide", () => {
+    stop();
+    for (const clip of media) {
+      if (clip.scoreURL) URL.revokeObjectURL(clip.scoreURL);
+      clip.scoreURL = clip.audio = clip.scoreData = null;
+    }
+  });
   function start(k, offset = 0) {
     stop();
     prepare(k);
@@ -172,29 +95,29 @@ const Cinema = (() => {
       id = token;
     current = { k, v, stamp: performance.now() - offset * 1000, failed: false };
     v.muted = !sound;
-    async function playScore(file, backup) {
-      // A simple local HTTP server may ignore byte ranges. A small in-memory
-      // copy keeps the score seekable on gallery resume or a late video error.
-      let data;
-      if (window.location?.protocol?.startsWith("http") &&
-          performance.now() - current.stamp >= 1000 / fps) {
-        try {
-          const response = await fetch(file);
-          if (response.ok) data = await response.blob();
-        } catch { /* The media element can still try its own loader. */ }
+    async function playScore() {
+      // Reuse the same audio element across seeks. On HTTP a single short
+      // blob keeps the score seekable even on servers without range support.
+      const clip = media[k], file = Roster[k].score;
+      if (!clip.audio) {
+        if (window.location?.protocol?.startsWith("http")) {
+          clip.scoreData ??= fetch(file).then(r => r.ok ? r.blob() : null).catch(() => null);
+          const data = await clip.scoreData;
+          if (id !== token || !current) return;
+          if (data) clip.scoreURL = URL.createObjectURL(data);
+        }
+        clip.audio = new Audio(clip.scoreURL || file);
       }
-      if (id !== token || !current) return;
-      fallback = new Audio(data ? URL.createObjectURL(data) : file);
+      fallback = clip.audio;
       fallback.volume = 0.8;
       fallback.muted = !sound;
       fallback.onerror = () => {
         if (id !== token) return;
         stopScore();
-        if (backup) playScore(backup);
       };
       const position = () => Math.min(duration, (performance.now() - current.stamp) / 1000);
       fallback.currentTime = position();
-      if (data) fallback.oncanplay = () => {
+      if (clip.scoreURL && fallback.readyState < 3) fallback.oncanplay = () => {
         if (id !== token) return;
         fallback.oncanplay = null;
         fallback.currentTime = position();
@@ -205,11 +128,7 @@ const Cinema = (() => {
       if (id !== token || !current || current.failed) return;
       current.failed = true;
       v.pause();
-      const {cutRenderer, score, legacy} = Roster[k];
-      if (!cutRenderer || media[k].missing) {
-        prime(k, Math.max(first, Math.floor(offset * fps)), true);
-        playScore(legacy?.score || score);
-      } else playScore(score, legacy?.score);
+      playScore();
     }
     v.onerror = alternate;
     if (v.error || (offset > 0 && v.seekable &&
@@ -235,7 +154,7 @@ const Cinema = (() => {
   }
   function paint(k, frame, x = 0, y = 0, w = 1280, h = 720) {
     const v = current?.v;
-    // Normal clip playback never waits for or decodes individual WebPs.
+    // A late movie frame can be drawn directly from the same subject’s layers.
     if (
       current?.k === k &&
       !current.failed &&
@@ -253,17 +172,7 @@ const Cinema = (() => {
       g.drawImage(v, x, y, w, h);
       return;
     }
-    if (Roster[k].cutRenderer) prepare(k);
-    prime(k, frame, !!current);
-    const item = cel(k, frame);
-    if (item) {
-      g.save();
-      g.translate(x, y);
-      g.scale(w / 1280, h / 720);
-      drawCel(g, k, frame, item);
-      g.restore();
-      return;
-    }
+    prepareFrames(k);
     if (cacheKey !== k + ":" + frame) {
       cacheKey = drawStill(cg, k, frame) ? k + ":" + frame : "";
     }

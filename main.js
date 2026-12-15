@@ -155,8 +155,39 @@ function loop(now) {
   }
   requestAnimationFrame(loop);
 }
+// Large model and splash art is gallery-only. Share a single request across
+// menu taps, controller changes and direct URLs, even while still decoding.
+const artRequests = new Map();
+function loadArtwork(name) {
+  if (artRequests.has(name)) return artRequests.get(name);
+  const url = sources[name];
+  const job = new Promise(resolve => {
+    const image = new Image();
+    let retried = false;
+    image.onload = () => {
+      image.onload = image.onerror = null;
+      art[name] = image;
+      resolve(image);
+    };
+    image.onerror = () => {
+      // Only retry this subject's current art, never a superseded path.
+      if (!retried) {
+        retried = true;
+        image.src = url;
+        return;
+      }
+      image.onload = image.onerror = null;
+      art[name] = null;
+      console.warn("이미지 로드 실패", url);
+      resolve(null);
+    };
+    image.src = url;
+  });
+  artRequests.set(name,job);
+  return job;
+}
 async function loadGame() {
-  const assets = Object.entries(sources);
+  const assets = Object.keys(sources).filter(key => !/^(design|splash)\d+$/.test(key));
   const total = assets.length;
   let done = 0;
   box(0, 0, W, H, ink);
@@ -169,47 +200,29 @@ async function loadGame() {
     document.fonts.load("30px ImpactCC"),
     ...Array.from({ length: 5 }, async () => {
       while (assets.length) {
-        const [name, url] = assets.shift();
-        await new Promise((ok, fail) => {
-          const im = new Image();
-          im.onload = () => {
-            art[name] = im;
-            if (name === "vLogo") {
-              box(300, 143, 680, 235, ink);
-              g.drawImage(im, 340, 158, 600, 200);
-            }
-            ok();
-          };
-          im.onerror = () => {
-            if (optionalSubjectArt.has(name)) {
-              console.warn("과목 이미지 로드 실패", url);
-              return ok();
-            }
-            if (!url.startsWith("visual07/art/")) return fail(Error(name));
-            // Visual07 can display the title and portraits using the base assets.
-            if (name !== "vStage") return ok();
-            // Download the previous stage only when needed.
-            Promise.all(["sky","rooftop","bunting"].map(id => new Promise(done => {
-              const image = new Image();
-              image.onload = () => { art[id]=image; done(); };
-              image.onerror = () => done();
-              image.src = "assets/stage/" + id + ".webp";
-            }))).then(ok);
-          };
-          im.src = url;
-        });
+        const name = assets.shift();
+        const image = await loadArtwork(name);
+        if (!image) throw Error(sources[name]);
+        if (name === "vLogo") {
+          box(300, 143, 680, 235, ink);
+          g.drawImage(image, 340, 158, 600, 200);
+        }
         done++;
         box(373, 390, (534 * done) / total, 12, yellow);
       }
     }),
   ]);
-  MotionAssets.load(selected);
-  change("home");
   const params = new URLSearchParams(location.search);
   const motion = params.get("motion"), subject = params.get("subject");
   const preview = {ruler:5,scatter:8,histogram:9,binomial:10}[motion];
-  if (motion==="demo" || motion==="impact" || motion==="impact-stats")
-    startDemo(motion==="impact-stats"?1:firstDemoFor(subject));
+  // The title only needs the menu artwork. A direct demo, however, must
+  // have the requested pair ready before its first input or animation.
+  if (motion==="demo" || motion==="impact" || motion==="impact-stats") {
+    const page = motion==="impact-stats" ? 1 : firstDemoFor(subject);
+    const {id, rival} = SHOWCASE[page];
+    await MotionAssets.load([subjectIndex(id), subjectIndex(rival)]);
+    startDemo(page);
+  }
   else if (motion==="gallery" && subjectIndex(subject)>=0) {
     change("gallery");
     galleryK=subjectIndex(subject);
@@ -217,12 +230,16 @@ async function loadGame() {
     const tab = params.get("tab");
     gallerySwitch(tab==="cut" ? 2 : tab==="model" || tab==="splash" ? 0 : 1);
     if (tab==="splash") toggleIllustration();
+    if (galleryMode===0) await loadArtwork(galleryImageKey());
   }
   else if (Number.isInteger(preview)) {
     change("gallery");
     galleryK = 1;
     galleryAction = preview;
     gallerySwitch(1);
+  } else {
+    MotionAssets.load(selected);
+    change("home");
   }
   requestAnimationFrame(loop);
 }

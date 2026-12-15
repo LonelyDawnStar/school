@@ -5,8 +5,7 @@
   const settings = stage?.cues.cutin;
   let lastHit = -Infinity;
 
-  // Return false only for a missing sheet, so a finished flash never reverts
-  // to the old animation while the corresponding damage label is still alive.
+  // A flash can finish before its damage label disappears.
   function flash(g, sheet, ms, x, y, dir, scale) {
     if (!sheet || !globalThis.CCMotion) return false;
     const image = MotionAssets.get(sheet.file);
@@ -50,7 +49,6 @@
   // simulation trajectory untouched and fade out only the initial palm delta.
   function scatterPoint(g, subject, {x,y,dir,n,age}) {
     const a = subject.pack.characters[subject.id].skill1;
-    if (MotionAssets.failed(a.file, subject.base)) return false;
     const position = pointAt(n, age);
     let offset;
     if (age < .09) {
@@ -93,26 +91,6 @@
 
   function skid(p, dir) {
     if (fx.skid) effect("skid", p, fx.skid.ms / 1000, {dir});
-  }
-  const dashSheets = {calculus:"tangent", statistics:"ribbon"};
-  function trail(g, k, dir, ms, x, y, scale) {
-    const sheet = dashSheets[Roster[k].id];
-    if (sheet) return flash(g, fx[sheet], ms, x, y, dir, scale * .72);
-  }
-  // The caller has already applied position, facing and gallery zoom.
-  function hand(g, k, action, ms, grip) {
-    if (!grip) return;
-    if (Roster[k].id === "calculus" && action === "skill2") {
-      flash(g, fx.slope, ms - 40, grip.x, grip.y, 1, .56);
-    } else if (Roster[k].id === "statistics" && action === "skill1") {
-      // Follow the actual shot schedule. Start a fresh pulse for each shot.
-      for (let i = SCATTER.times.length - 1; i >= 0; i--) {
-        const age = ms - SCATTER.times[i] * 1000;
-        if (age < -1e-6) continue;
-        flash(g, fx.scatter, Math.max(0, age), grip.x, grip.y, 1, .54);
-        break;
-      }
-    }
   }
 
   // Gameplay emits a single timed event per effect. A shortened flight
@@ -177,5 +155,9 @@
     }
     return Math.min(1, opacity) * settings.opacity;
   }
-  globalThis.MotionFX = {contact, worldFX, skid, trail, hand, behind, paint, sheetFX, onEffect, reset, crowd, overlay, dim};
+  globalThis.drawFX = (g, event, phase) => {
+    if (!g || !event || !Number.isFinite(phase)) return;
+    if (!worldFX(g, event)) contact(g, event, clamp(phase));
+  };
+  globalThis.MotionFX = {skid, behind, paint, sheetFX, onEffect, reset, crowd, overlay, dim};
 })();

@@ -1,3 +1,4 @@
+const royal = "#3325be";
 let guideStick = null;
 // Front view in 1280 x 720 canvas coordinates. The legend lights up for either pad.
 function controllerGuide(print = false) {

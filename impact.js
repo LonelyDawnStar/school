@@ -5,15 +5,6 @@ const Combat = Roster.map(({id}) => {
   return combatById[id];
 });
 const STRINGS = Combat.map(c => c.normals);
-const COMBO_CELS = {
-  calculus: [null, [37,65,66,65,70,71,55,49], [71,55,49,37,65,66,67,65]],
-  statistics: [null, [37,49,50,52,53,54,48,63], [62,61,58,35,36,37,38,39]],
-};
-const SWING_GRIP=[[310,152],[306,144],[284,94],[310,126],[315,229],[292,267],[279,234],[279,227]];
-const SQUARE_GRIP=[[275,201],[281,161],[292,151],[346,151],[341,150],[310,152],[284,166],[268,224]];
-const STEPS = [[22,23,24,25,25,26,27,22],[28,29,30,31,31,30,29,28]];
-const stepCel = (back,t) => STEPS[+back][Math.min(7,Math.floor(8*clamp(t)))];
-const chainCel = (k,n,f) => COMBO_CELS[Roster[k].id]?.[n-1]?.[f] ?? 32+f;
 const BUFFER = Combat12.rules.buffer, WAKE = .30, COMBO_TIME = 1.05;
 let hitStop=0, kick=null;
 const lowMotion=typeof matchMedia==="function" ? matchMedia("(prefers-reduced-motion: reduce)") : {matches:false};
