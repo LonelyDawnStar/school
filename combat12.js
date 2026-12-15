@@ -50,7 +50,7 @@ const Combat12 = (() => {
     if (p.volley) return p.volley.next===0 && p.duration-p.remain+1e-8<SCATTER.times[0];
     const cast=p.cast;
     if (cast && !cast.fired) {
-      const start={call:.283,refrain:REFRAIN.cast,linebreak:LINEBREAK.active}[cast.kind];
+      const start=cast.active ?? {call:.283,refrain:REFRAIN.cast,linebreak:LINEBREAK.active}[cast.kind];
       return start!==undefined && p.duration-p.remain+1e-8<start;
     }
     return false;

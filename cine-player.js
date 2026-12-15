@@ -53,6 +53,12 @@ const Cinema = (() => {
     ctx.save();
     ctx.fillStyle = ink;
     ctx.fillRect(0, 0, 1280, 720);
+    // During the projection, battleLayer adds the selected name. Keep this
+    // temporary background clear if both the film and layers are unavailable.
+    if (projectedSubject(k, frame)) {
+      ctx.restore();
+      return false;
+    }
     ctx.textAlign = "center";
     ctx.fillStyle = paper;
     ctx.font = "48px Pop";
@@ -154,13 +160,15 @@ const Cinema = (() => {
   }
   function paint(k, frame, x = 0, y = 0, w = 1280, h = 720) {
     const v = current?.v;
+    const panel=mode==="cut" && Roster[k].id==="informatics" && frame>=192;
+    // Keep projected text within the moving brackets when a decoder lags.
     // A late movie frame can be drawn directly from the same subject’s layers.
     if (
       current?.k === k &&
       !current.failed &&
       v.readyState >= 2 &&
       !v.seeking &&
-      Math.abs(v.currentTime - frame / fps) < 0.36
+      Math.abs(v.currentTime - frame / fps) < (panel && Roster[k].cutRenderer.ready("informatics") ? .05 : .36)
     ) {
       // Absorb a one-off decoder startup delay gradually. Never seek midway.
       if (mode === "cut" && frame > 9 && frame < 175) {
@@ -178,11 +186,58 @@ const Cinema = (() => {
     }
     g.drawImage(sample, x, y, w, h);
   }
+  // Result is selected exactly once by the fighter. Draw outside the frame
+  // cache so the same movie can show different results in successive rounds.
+  function projectedSubject(k, frame) {
+    if (mode !== "cut" || Roster[k].id !== "informatics" || frame < 198 || frame >= 231) return;
+    const p = players[cutOwner];
+    const subject = Roster[p?.callK];
+    if (p?.k === k && subject?.id !== "informatics") return subject;
+  }
+  function callSign(k,frame) {
+    const subject = projectedSubject(k, frame);
+    if (!subject) return;
+    const t=clamp((frame-174)/26);
+    const x=636-6*Math.cos(.12*frame),y=377+31*t*t*(3-2*t);
+    const alpha=clamp((frame-197)/3)*clamp((231-frame)/6);
+    g.save();
+    g.globalAlpha*=alpha;
+    g.translate(x,y);
+    g.transform(1,0,-.066,1,0,0);
+    g.textAlign="center";
+    g.textBaseline="alphabetic";
+    g.lineJoin="round";
+    const label=subject.name;
+    const font=size=>size+'px Pop,"Malgun Gothic",sans-serif';
+    g.font=font(128);
+    const width=g.measureText(label).width;
+    g.font=font(Math.floor(128*Math.min(1,476/Math.max(1,width))));
+    const m=g.measureText(label);
+    const dy=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;
+    const dx=(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2;
+    g.strokeStyle="#01cce9";
+    g.lineWidth=12;
+    g.strokeText(label,dx,dy+6);
+    g.strokeStyle="#081b37";
+    g.lineWidth=10;
+    g.strokeText(label,dx,dy);
+    const color=g.createLinearGradient(0,-45,0,51);
+    color.addColorStop(0,"#ffffff");
+    color.addColorStop(.55,"#e2ffff");
+    color.addColorStop(1,"#60f4ff");
+    g.fillStyle=color;
+    g.fillText(label,dx,dy);
+    g.restore();
+  }
+  function battleLayer(k,frame) {
+    paint(k,frame);
+    callSign(k,frame);
+  }
   function battle(k, elapsed) {
     cutFrame = Math.min(count - 1, Math.floor((elapsed * fps) / 1000));
     const open = Math.min(1, elapsed / 95, (duration * 1000 - elapsed) / 225);
     if (open >= 1) {
-      paint(k, cutFrame);
+      battleLayer(k, cutFrame);
       return;
     }
     arena();
@@ -204,7 +259,7 @@ const Cinema = (() => {
     panel(5, c);
     panel(1, paper);
     g.clip();
-    paint(k, cutFrame);
+    battleLayer(k, cutFrame);
     g.restore();
   }
   function review() {

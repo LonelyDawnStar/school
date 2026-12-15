@@ -32,7 +32,8 @@ let waves = [];
     return d>=0 && d<=range && o.y<=height;
   }
   function resolveFront(p,o,id,damage,range,height) {
-    cue(p,id,{y:ground});
+    const k=subjectIndex(id==="litUltimate" ? "literature" : "speech-language");
+    cue(p,id,{y:ground,k},Roster[k].pack.fx[id].ms/1000);
     if (inFront(p,o,range,height)) hit(p,damage,98,{ultimate:true});
   }
 

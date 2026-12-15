@@ -23,11 +23,26 @@ const ArcadeAI=(()=>{
   let active=false, grade=2, row=0, bot;
   const labels=profiles.map(p=>p[0]);
   const cpu=i=>active && i===1;
+  const spellReach={call:467,counter:315,linebreak:238,english1:350,english2:320,japanese1:520,japanese2:235};
+  const ultReach={calculus:815,statistics:1081,literature:836,"speech-language":478,
+    english:1081,japanese:606,informatics:380};
+  function hazards(){
+    return typeof NewClass==="undefined" ? [] : NewClass.hazards;
+  }
   function incoming(p,o,d) {
     if(o.pending && d<STRINGS[o.k][o.chain-1].range+26 && Math.abs(o.y-p.y)<165) return true;
     if((o.dash || o.arc) && !o.connected && d<318) return true;
-    if(o.cast && !o.cast.fired && d<({call:467,counter:315,linebreak:238}[o.cast.kind]||0))return true;
+    if(o.cast && !o.cast.fired && d<(spellReach[o.cast.kind]||0))return true;
     if(o.volley && d<265) return true;
+    for(const h of hazards()) {
+      if(h.owner===p)continue;
+      const dx=p.x-h.x;
+      if(h.kind==="ball" && dx*h.dir>=-40 && dx*h.dir<219) return true;
+      if(h.kind==="smash" && !h.fired && Math.abs(dx)<=138) return true;
+      if(h.kind==="sakura" && h.index<5 && dx*h.dir>=0 && dx*h.dir<=610) return true;
+      if(h.kind==="panel" && Math.abs(dx)<=95 && h.t>.09) return true;
+      if(h.kind==="loop" && Math.abs(dx)<=112 && h.t>.25 && h.t<.82) return true;
+    }
     if(shots.some(s=>s.owner!==p.i && Math.abs((p.x-s.x)*s.dir-pointAt(s.n,s.age).x)<166))return true;
     if(pillars.some(h=>h.owner!==p.i && !h.fired && h.age<HIST.end && d<299))return true;
     return waves.some(w=>w.owner!==p.i && Math.abs(w.x-p.x)<155 &&
@@ -57,8 +72,32 @@ const ArcadeAI=(()=>{
         if(!p.stepTime)press("step");
         return;
       }
+      if(!p.y && level>=3 && !p.blockTime) {
+        for(const h of hazards()) {
+          if(h.owner===p) continue;
+          const dx=h.x-p.x;
+          if(h.kind==="smash" && !h.fired && h.t<.18 && Math.abs(dx)<=138) {
+            const away=p.x<250 ? 1 : p.x>1030 ? -1 : -Math.sign(dx)||-dir;
+            if(away!==dir || d>270){
+              move=away;
+              if(!p.stepTime)press("step");
+              return;
+            }
+          }
+          if(h.kind==="loop" && Math.abs(dx)<114 && h.t<.70) {
+            // The marker stays put. Escape by the nearer edge when possible.
+            move=p.x<290 ? 1 : p.x>990 ? -1 : -Math.sign(dx)||-dir;
+            if(!p.stepTime)press("step");
+            return;
+          }
+          if(h.kind==="panel" && h.t<2.96 && dx*dir>=-94 && dx*dir<250 &&
+              (d>reach+12 || Math.abs(dx)<97 && h.t<.14)) {
+            move=dir;press("jump");return;
+          }
+        }
+      }
       if(top && !p.y && d>305 && d<620 && !p.blockTime &&
-         (o.volley || o.cast?.kind==="refrain" && !o.cast.fired)){
+         (o.volley || ["refrain","english1"].includes(o.cast?.kind) && !o.cast.fired)){
         // Advance over a telegraphed low projectile instead of trading into it.
         move=dir;press("jump");return;
       }
@@ -75,12 +114,23 @@ const ArcadeAI=(()=>{
         else if(d<reach-65)move=-dir;
         return;
       }
-      const maxRange={calculus:815,statistics:1081,literature:836,"speech-language":478}[id]||400;
+      // Random Call targets a safe distance for all donors. Its draw is
+      // deliberately absent here and in all other controller decisions.
+      const maxRange=ultReach[id]||400;
       const opportunity=o.stun || o.lock || o.y || !o.guard || o.hp<=65;
-      const height={calculus:4*(d/820)*(1-d/820)*420+25,literature:180,"speech-language":280}[id]??350;
+      const height={calculus:4*(d/820)*(1-d/820)*420+25,literature:180,"speech-language":280,japanese:279,informatics:180}[id]??350;
       if(unlocked && p.meter>=100 && d<=maxRange && o.y<=height &&
         opportunity && p.dir===dir && chance(.36+.64*skills)) { press("ult");return; }
       const closing=(o.moveDir===-dir && !o.lock && !o.guard);
+      if(level>=2 && !p.y && o.stun && p.dir===dir) {
+        // Confirm a lifted opponent before following up a bounced ball or
+        // triggered tile. Both follow-ups use the ordinary pad command path.
+        if(id==="english" && usable(1) && p.cd[0]>3.8 && o.y && d<308 && o.y<208 &&
+           chance(skills)){press("skill2");return;}
+        if(id==="informatics" && usable(0) && p.cd[1]>1.9 && o.y && chance(skills)){
+          press("skill1");return;
+        }
+      }
       // At point blank, give a free opponent a short opening to swing.
       // Punish visible recovery. Do not wait on a defender or loop forever.
       if(top && d<reach+36 && !o.y && !p.y && !o.guard && !o.lock && !o.stun &&
@@ -112,6 +162,16 @@ const ArcadeAI=(()=>{
         return;
       }
       if(!o.wake && o.y<165 && p.dir===dir && chance(skills)){
+        if(id==="japanese" && usable(0) && d>reach+48 && d<514 && (!top || !closing || o.lock)){
+          press("skill1");return;
+        }
+        if(id==="english" && usable(0) && d>385 && d<815 && (!top || o.stun || o.lock>.12 || d>785 && !closing)){
+          press("skill1");return;
+        }
+        if(id==="informatics"){
+          if(usable(1) && d>382 && d<625 && closing){press("skill2");return;}
+          if(usable(0) && d>450 && (!closing || o.lock || !top)){press("skill1");return;}
+        }
         if(id==="statistics" && usable(0) && (!top || o.lock || o.stun || d>750) && d>330 && d<810){press("skill1");return;}
         if(id==="literature" && usable(0) && d>(top?490:310) && d<552 && !closing){press("skill1");return;}
         if(id==="speech-language" && usable(0) && d>320 && d<455 && !closing && (!top || o.lock || o.stun) && !o.volley && o.cast?.kind!=="refrain"){press("skill1");return;}
@@ -131,11 +191,9 @@ const ArcadeAI=(()=>{
       if(mode!=="fight" || !p || !o || dt<=0)return;
       if(p.stun || p.recover){sequence=null;move=0;guard=false;wait=Math.min(wait,delay);return;}
       if(sequence){
+        const cmd=Links.step(sequence,p,o,Combat12.skillsLocked);
+        if(cmd){press(cmd);return;}
         if(!p.lock && !p.arc && !p.dash && !p.inputs.length)sequence=null;
-        else {
-          const cmd=Links.step(sequence,p,o,Combat12.skillsLocked);
-          if(cmd){press(cmd);return;}
-        }
       }
       if(hitStop>0){hold();return;}
       wait-=dt;retreat-=dt;

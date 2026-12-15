@@ -15,6 +15,10 @@ const SHOWCASE = [
     cues:[.4,1.03,1.25,1.475]},
   {id:"speech-language", rival:"literature", x:[505,740], title:"평타 받아치기 · 반론", keys:[7],
     cues:[.69], rivalHitAt:.64},
+  {id:"english",rival:"japanese",x:[470,735],title:"비교급 · 도치 구문",keys:[6,7],cues:[.37,.88]},
+  {id:"japanese",rival:"informatics",x:[510,704],title:"촉음 · 장음",keys:[7,6],cues:[.36,.8]},
+  {id:"informatics",rival:"english",x:[460,650],title:"조건문 · 반복문",keys:[7,6],cues:[.36,.82]},
+  ...["english","japanese","informatics"].map((id,i)=>({id,rival:["statistics","literature","calculus"][i],x:[505,692],title:["3형식","아이우","입력"][i]+" · 평타 3단",keys:[5,5,5]})),
 ].filter(({id,rival})=>subjectIndex(id)>=0 && subjectIndex(rival)>=0);
 let reel=null;
 function firstDemoFor(id) {

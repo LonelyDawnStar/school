@@ -88,7 +88,14 @@ globalThis.MotionFighter = (() => {
       layer("front");
       return true;
     }
-    return CCMotion.draw(g, image, a, frame, x, y, dir, scale, view.outline);
+    const ok=CCMotion.draw(g, image, a, frame, x, y, dir, scale, view.outline);
+    if (ok && trails && Roster[k].fxRenderer===NewFX) {
+      const subject=Roster[k].id;
+      if (subject==="informatics")
+        NewFX.pixel(x,y,dir,scale/SCALE,mode==="gallery"?ms/1000:world,id,ms);
+      NewFX.hands(subject,id,ms,x,y,dir,scale);
+    }
+    return ok;
   }
 
   function drawPlayer(p, ceiling) {

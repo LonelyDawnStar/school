@@ -120,6 +120,7 @@ function resolveNormals() {
   for (const {p,a,n} of contacts) {
     const y=ground-p.y-a.height;
     const landed=hit(p,a.damage,a.push,{normal:n,contactY:y,lift:!!Combat[p.k].launcher && n===3});
+    if (landed) Combat[p.k].confirm?.(p,players[1-p.i],n);
     p.landed=landed && !p.stun;
   }
 }

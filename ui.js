@@ -242,8 +242,9 @@ function arena(elapsed=0) {
   g.translate(W/2,ground);
   g.scale(zoom,zoom);
   g.translate(-W/2,-ground);
-  for (const b of fields) drawFX(g,{kind:"columns",owner:b.owner,x:b.x,y:ground,age:b.age},0);
+  for (const b of fields) drawFX(g,{kind:"columns",owner:b.owner,k:b.k,x:b.x,y:ground,age:b.age},0);
   for (const h of pillars) drawFX(g,{kind:"hist",...h,y:ground},0);
+  NewFX.hazards(true);
   paintEffects(true);
   // The attacking hand and its prop stay together in front of the target.
   const striking = p => p.remain && p.action===32 && !p.stun;
@@ -275,6 +276,7 @@ function arena(elapsed=0) {
   }
   for (const s of shots) drawFX(g,{kind:"point",...s},0);
   for (const b of fields) drawColumnLabels(b.x,ground,b.age,zoom);
+  NewFX.hazards(false);
   paintEffects(false);
   combatAccents();
   const shown=[];
@@ -289,7 +291,7 @@ function arena(elapsed=0) {
     // Reserve a separate slot for each number, including corner juggles.
     for(const shift of [0,94,-94,188,-188,282,-282]) {
       const testX=clamp(e.x+dir*(offset+shift),60,1220);
-      if (!underBadge(testX,y,42,25) &&
+      if (!underBadge(testX,y,42,25) && !NewFX.reserved(testX,y,42) &&
           shown.every(p=>Math.abs(p.y-y)>46 || Math.abs(p.x-testX)>84)) {
         x=testX;
         break;
@@ -303,6 +305,7 @@ function arena(elapsed=0) {
   }
   // Give damage priority and suppress ambiguous markers as the fighters cross.
   for (const {i,x,y} of tags) {
+    if (NewFX.reserved(x,y)) continue;
     if (tags.some(t=>t.i!==i && Math.abs(t.x-x)<62 && Math.abs(t.y-y)<45)) continue;
     if (shown.some(n=>Math.abs(n.x-x)<75 && Math.abs(n.y-y)<48)) continue;
     poly([[x-9,y+10],[x+9,y+10],[x,y+23]],colors[i],3);
@@ -366,7 +369,7 @@ function galleryTrack(k,id,action) {
   if (galleryTracks.has(action)) return galleryTracks.get(action);
   const subject = Roster[k];
   const marks = Object.fromEntries((action.events || []).map(e=>[e.tag,e.ms]));
-  const track = {subject,duration:action.ms,cues:[]};
+  const track = {subject,duration:NewFX.durations[subject.id]?.[id] ?? action.ms,cues:[]};
   // Request just this action and its effects before the first active frame.
   // MotionAssets shares requests and decoded sheets with the arena.
   MotionAssets.get(action.file,subject.base);
@@ -394,6 +397,7 @@ function galleryTrack(k,id,action) {
   return track;
 }
 function galleryEffects(track, behind, ms, x, y, origin, floor, dir, scale) {
+  if (track.subject.fxRenderer===NewFX) NewFX.gallery(galleryK,sequences[galleryAction],ms,x,y,dir,scale*SCALE,behind);
   for (const {sheet,start} of track.cues) {
     const age = ms-start;
     if ((sheet.layer==="behind")!==behind || age<0 || age>=sheet.ms) continue;
@@ -409,6 +413,9 @@ function galleryEffects(track, behind, ms, x, y, origin, floor, dir, scale) {
 // Each entry gives the origin when facing right and the fighter scale.
 // The frame holds both the starting location and the far end of the effect.
 const galleryFraming = {
+  english: {skill1:[350,.72],skill2:[481,.94],ultimate:[401,.86]},
+  japanese: {skill1:[417,.98],skill2:[560,1.12],ultimate:[395,.92]},
+  informatics: {skill1:[442,1],skill2:[513,1.15],ultimate:[479,1]},
   literature: {skill1:[350,.88],skill2:[668,1],ultimate:[320,.74]},
   "speech-language": {skill1:[446,1],skill2:[530,1.04],ultimate:[450,.94]},
   calculus: {skill2:[485,.88]},
@@ -571,7 +578,7 @@ function gallery() {
       g.restore();
     }
     // On return the graph can outlive the fighter's 550 ms action.
-    const rest = (calc || stat) && isUlt && ms>=action.ms;
+    const rest = ((calc || stat) && isUlt || subject.fxRenderer===NewFX) && ms>=action.ms;
     if (!MotionFighter.draw(k,rest?"idle":id,rest?ms-action.ms:ms,x,y,dir,sc))
       waitingFighter(k,x,y,dir,sc);
     galleryEffects(track,false,ms,x,y,origin,floor,dir,sc/SCALE);
@@ -586,7 +593,12 @@ function gallery() {
     if (id === "hurt")
       drawFX(g, { kind:"hit", normal:2, x:x+95*dir, y:369, dir:-dir, k }, phase);
     g.restore();
-    pill(action.label, 640-302*dir, 137, 285, 51, yellow, 28);
+    if (subject.id==="japanese" && id.startsWith("normal")) {
+      const cx=640-302*dir;
+      pill("",cx,137,285,51,yellow,28);
+      say("아이우  ·",cx-18,137,28,ink);
+      NewIcons.letter(Number(id.at(-1))-1,cx+56,137,.54,ink);
+    } else pill(action.label, 640-302*dir, 137, 285, 51, yellow, 28);
     badge(451, 586, 378, 51, ink, 16, 0);
     say(
       "FRAME   " + (index+1) + " / " + count + "      ·      " + Math.floor(ms) + " ms",

@@ -108,6 +108,7 @@
   }
   function paint(g, e) {
     const phase = clamp(1 - e.ttl / e.dur);
+    if (e.kind==="class") return NewFX.paint(e,phase);
     const sheet = eventSheet(e);
     if (!sheet) return drawFX(g, e, phase);
     const actor = sheet.anchor === "actor" && players[e.owner];

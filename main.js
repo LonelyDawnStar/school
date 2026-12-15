@@ -144,6 +144,7 @@ function loop(now) {
     curtain += dt;
     decay(dt);
     // Let the finishing hit fade, but never resolve more hits after K.O.
+    NewClass.fade(dt);
     shots = [];
     pillars = pillars.filter(h => h.fired && (h.age+=dt)<HIST.duration);
     fields = fields.filter(b => b.fired && (b.age+=dt)<BINOMIAL.delay+.48);

@@ -350,6 +350,7 @@ function ultimate(i) {
   for (const p of players) p.stepTime = 0;
   cutOwner = i;
   players[i].targetX = players[1-i].x;
+  Combat[players[i].k].prepare?.(players[i]);
   players[i].meter = 0;
   cutFrame = 0;
   change("cut");
@@ -525,7 +526,7 @@ registerCombat("calculus", {
   },
   resolve(p, o, dist) {
     const pos = clamp(dist / 820);
-    effect("integral", p, .68);
+    effect("integral", p, .68, {k:subjectIndex("calculus")});
     if (dist >= 0 && dist <= 820 && o.y <= 4 * pos * (1 - pos) * 420 + 25)
       hit(p, 300, 98, {ultimate:true});
   },
@@ -537,7 +538,7 @@ registerCombat("statistics", {
   skill:startStatsSkill,
   tick:tickStats,
   resolve(p) {
-    fields.push({owner:p.i, x:p.targetX, age:0, fired:false});
+    fields.push({owner:p.i, k:subjectIndex("statistics"), x:p.targetX, age:0, fired:false});
   },
 });
 
@@ -650,8 +651,8 @@ function fightTick(dt) {
   if (
     Math.abs(a.x - b.x) < 118 &&
     Math.abs(a.y - b.y) < 90 &&
-    !a.dash &&
-    !b.dash
+    !a.dash && !a.cast?.crossing &&
+    !b.dash && !b.cast?.crossing
   ) {
     let mid = clamp((a.x + b.x) / 2, 159, 1121),
       side = a.x <= b.x ? 1 : -1;

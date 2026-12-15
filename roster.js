@@ -8,6 +8,7 @@ const sources = {
 };
 const Roster = (() => {
   const renderers = new Map([
+    ["newClass", {cutRenderer:globalThis.NewCut, iconRenderer:NewIcons, fxRenderer:NewFX}],
     ["math", {flow:true, cutRenderer:FlowCut, fxRenderer:FlowFX}],
     ["language", {cutRenderer:DuoCut, iconRenderer:DuoIcons, fxRenderer:DuoFX}],
   ]);
