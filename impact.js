@@ -1,25 +1,19 @@
 // IMPACT — combat timings are in simulation seconds. Only the impact pause and
 // the camera impulse run on the display clock. Each press is consumed once.
-const STRINGS = [
-  [
-    {damage:50, range:258, push:14, start:.10, duration:.36, step:0},
-    {damage:40, range:272, push:19, start:.128, duration:.33, step:16},
-    {damage:60, range:302, push:53, start:.18, duration:.46, step:22},
-  ],[
-    {damage:45, range:RULER_REACH, push:17, start:.10, duration:.36, step:0},
-    {damage:35, range:299, push:19, start:.128, duration:.33, step:18},
-    {damage:65, range:325, push:182, start:.18, duration:.46, step:22},
-  ]
-];
-const COMBO_CELS=[
-  [null, [37,65,66,65,70,71,55,49], [71,55,49,37,65,66,67,65]],
-  [null, [37,49,50,52,53,54,48,63], [62,61,58,35,36,37,38,39]],
-];
+const Combat = Roster.map(({id}) => {
+  if (!combatById[id]) throw Error("Missing combat profile: " + id);
+  return combatById[id];
+});
+const STRINGS = Combat.map(c => c.normals);
+const COMBO_CELS = {
+  calculus: [null, [37,65,66,65,70,71,55,49], [71,55,49,37,65,66,67,65]],
+  statistics: [null, [37,49,50,52,53,54,48,63], [62,61,58,35,36,37,38,39]],
+};
 const SWING_GRIP=[[310,152],[306,144],[284,94],[310,126],[315,229],[292,267],[279,234],[279,227]];
 const SQUARE_GRIP=[[275,201],[281,161],[292,151],[346,151],[341,150],[310,152],[284,166],[268,224]];
 const STEPS = [[22,23,24,25,25,26,27,22],[28,29,30,31,31,30,29,28]];
 const stepCel = (back,t) => STEPS[+back][Math.min(7,Math.floor(8*clamp(t)))];
-const chainCel = (k,n,f) => n>1 ? COMBO_CELS[k][n-1][f] : 32+f;
+const chainCel = (k,n,f) => COMBO_CELS[Roster[k].id]?.[n-1]?.[f] ?? 32+f;
 const BUFFER = .16, WAKE = .30, COMBO_TIME = 1.05;
 let hitStop=0, kick=null;
 const lowMotion=typeof matchMedia==="function" ? matchMedia("(prefers-reduced-motion: reduce)") : {matches:false};
@@ -73,17 +67,18 @@ function readCommand(p,dt) {
   }
   const queued=p.inputs[0];
   if (!queued) return;
+  const profile=Combat[p.k];
   const a=queued.name, normal=p.action===32 && p.remain && !p.stun;
   const elapsed=p.duration-p.remain;
   const next=normal && p.chain<3 && a==="hit";
   const link=normal && p.landed && (a==="skill1" || a==="skill2") &&
-    (p.chain<3 || (!p.k && a==="skill1" && elapsed<.34));
+    (p.chain<3 || profile.finisherCancel?.(a,elapsed));
   const threshold=normal ? STRINGS[p.k][p.chain-1].start + (next ? .061 : .035) : 0;
   const canCancel=(next || link) && elapsed+1e-8>=threshold;
   const ready=a!=="ult" && !p.stun && !p.dash && !p.guard &&
-    (!p.arc || (!p.k && a==="skill2")) && (!p.lock || canCancel) &&
-    (a!=="skill1" || (!p.cd[0] && (p.k || !p.y))) &&
-    (a!=="skill2" || !p.cd[1]);
+    (!p.arc || (profile.cancelArc && a==="skill2")) && (!p.lock || canCancel) &&
+    (a!=="skill1" || (!p.cd[0] && (!p.y || !profile.groundOnly?.[0]))) &&
+    (a!=="skill2" || (!p.cd[1] && (!p.y || !profile.groundOnly?.[1])));
   if (!ready) {
     if ((queued.ttl-=dt)<=-1e-8) p.inputs.shift();
     return;
@@ -101,7 +96,7 @@ function startNormal(p) {
   animate(p,32,a.duration);
   p.lock=a.duration;
   p.pending=true;
-  tone(p.k?530:340,105,.075,"triangle");
+  tone(Combat[p.k].tones[0],105,.075,"triangle");
 }
 function resolveNormals() {
   // Snapshot both contacts first so a same-frame trade works in either slot.
@@ -111,13 +106,14 @@ function resolveNormals() {
     const a=STRINGS[p.k][p.chain-1];
     if (p.duration-p.remain+1e-8<a.start) continue;
     p.pending=false;
+    Combat[p.k].normalFX?.(p,p.chain);
     const o=players[1-p.i], d=(o.x-p.x)*p.dir;
     if (d>=0 && d<a.range && Math.abs(o.y-p.y)<146)
       contacts.push({p,a,n:p.chain});
   }
   for (const {p,a,n} of contacts) {
-    const y=ground-p.y-(p.k?[186,171,184]:[141,155,142])[n-1];
-    const landed=hit(p,a.damage,a.push,{normal:n,contactY:y,lift:!p.k && n===3});
+    const y=ground-p.y-a.height;
+    const landed=hit(p,a.damage,a.push,{normal:n,contactY:y,lift:!!Combat[p.k].launcher && n===3});
     p.landed=landed && !p.stun;
   }
 }
@@ -142,7 +138,7 @@ function registerHit(p,o,power,opt) {
     kick={age:0,amp,dir:opt.dir||p.dir,duration:.12+.02*strength};
   if (!o.guard) {
     tone(135+strength*9,38,.10+strength*.022,"triangle");
-    tone(p.k?1080:780,100+strength*32,.046,"square");
+    tone(Combat[p.k].tones[1],100+strength*32,.046,"square");
   }
   return strength;
 }

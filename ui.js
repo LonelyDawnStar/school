@@ -2,11 +2,37 @@
 const hot = "#ff245f",
   royal = "#3325be";
 function sprite(k, id, x, y, dir = 1, scale = 0.88) {
+  const image = art["sheet" + k + "_" + Math.floor(id / 16)];
+  if (!image) {
+    // Add-on fighters have no legacy sheets. Keep the same subject visible
+    // if a sheet is still downloading or couldn't be decoded.
+    if (globalThis.MotionFighter) {
+      if (id >= 72 && id < 76 && MotionFighter.draw(k,"victory",0,x,y,dir,scale)) return;
+      for (const action of ["idle","guard","run"])
+        if (MotionFighter.draw(k,action,0,x,y,dir,scale)) return;
+    }
+    const portrait = art["portrait"+k] || art["hud"+k];
+    g.save();
+    g.translate(x,y);
+    g.scale(scale,scale);
+    if (portrait) {
+      const h = 252*portrait.height/portrait.width;
+      g.save();
+      g.scale(dir,1);
+      box(-132,-h-51,264,h+12,ink);
+      box(-126,-h-45,252,h,Roster[k].color);
+      g.drawImage(portrait,-126,-h-45,252,h);
+      g.restore();
+    }
+    pill(names[k],0,portrait?-27:-120,235,53,Roster[k].color,29);
+    g.restore();
+    return;
+  }
   g.save();
   g.translate(x, y);
   g.scale(dir * scale, scale);
   g.drawImage(
-    art["sheet" + k + "_" + Math.floor(id / 16)],
+    image,
     (id % 4) * 384,
     Math.floor((id % 16) / 4) * 384,
     384,
@@ -95,15 +121,17 @@ function notifyPad(s) {
   noticeEnd = performance.now() + 3100;
 }
 function drawPose(k, celId, action, t, x, y, dir, scale=SCALE, chain=1) {
+  const {id}=Roster[k], stat=id==="statistics";
+  if (!stat && id!=="calculus") return sprite(k,celId,x,y,dir,scale);
   const frame = action===32 ? Math.min(7,Math.floor(t*8)) : celId % 8;
-  let kind = action===32 ? (k?"ruler":"slash")
-    : !k && action===48 ? "arc" : !k && action===56 ? "dash" : "";
-  if (action===32 && chain>1) kind=(k?["swing","square"]:["reverse","upper"])[chain-2];
+  let kind = action===32 ? (stat?"ruler":"slash")
+    : !stat && action===48 ? "arc" : !stat && action===56 ? "dash" : "";
+  if (action===32 && chain>1) kind=(stat?["swing","square"]:["reverse","upper"])[chain-2];
   g.save();
   g.translate(x,y);
   g.scale(dir*scale/SCALE,scale/SCALE);
   if (kind) drawFX(g,{kind,frame,x:0,y:0,k},t);
-  if(k && action===48 && frame>0 && frame<6) {
+  if(stat && action===48 && frame>0 && frame<6) {
     const h=palm(POINT_GRIP,frame);
     circle(h.x,h.y,20,"#cf60ff72",2,"#fee8ff");
     spark(h.x+12,h.y-8,9,paper);
@@ -216,15 +244,22 @@ function speedTrail(k, x, y, facing, dir, t, scale = 0.88) {
   for (let j = 0; j < 6; j++) {
     const a = -16 - ((j * 31 + t * 80) % 64), b = -32 - j * 28;
     const tail = a - (0.74 + 0.21 * Math.cos(j * 7)) * length;
-    poly([[a,b-3],[a+15,b],[a-12,b+4],[tail,b+1]], j%2 ? paper : colors[k], 2);
+    poly([[a,b-3],[a+15,b],[a-12,b+4],[tail,b+1]], j%2 ? paper : Roster[k].color, 2);
   }
   const foot = -length;
   for (let j = 0; j < 4; j++) {
     const off = foot - (j * 15 + 10) * t;
     const rise = (8 + j * 8) * Math.sin(t * Math.PI);
-    poly([[off-22,-rise-6],[off+8,-rise],[off-2,1],[off-27,2]], j%2 ? colors[k] : paper, 2);
+    poly([[off-22,-rise-6],[off+8,-rise],[off-2,1],[off-27,2]], j%2 ? Roster[k].color : paper, 2);
   }
   g.restore();
+}
+function paintEffects(behind) {
+  for (const e of effects) {
+    if (globalThis.MotionFX) {
+      if (MotionFX.behind(e)===behind) MotionFX.paint(g,e);
+    } else if ((e.kind==="integral")===behind) drawFX(g,e,1-e.ttl/e.dur);
+  }
 }
 function arena() {
   g.save();
@@ -246,8 +281,7 @@ function arena() {
   g.translate(-W/2,-ground);
   for (const b of fields) drawFX(g,{kind:"columns",x:b.x,y:ground,age:b.age},0);
   for (const h of pillars) drawFX(g,{kind:"hist",...h,y:ground},0);
-  for (const e of effects)
-    if(e.kind==="integral") drawFX(g,e,1-e.ttl/e.dur);
+  paintEffects(true);
   // The attacking hand and its prop stay together in front of the target.
   const striking = p => p.remain && p.action===32 && !p.stun;
   const bodies = striking(players[0]) && !striking(players[1]) ?
@@ -282,9 +316,7 @@ function arena() {
   }
   for (const s of shots) drawFX(g,{kind:"point",...s},0);
   for (const b of fields) drawColumnLabels(b.x,ground,b.age,zoom);
-  for (const e of effects) {
-    if(e.kind!=="integral") drawFX(g,e,1-e.ttl/e.dur);
-  }
+  paintEffects(false);
   const shown=[];
   for (const e of effects) {
     if (!e.damage) continue;
@@ -357,18 +389,68 @@ let galleryDir = 1;
 function flipGallery() {
   galleryDir *= -1;
 }
+// Reuse the pack's event markers and effect sheets for scrubbing. No
+// simulated attacks are started and no battle state is advanced here.
+const galleryTracks = new WeakMap();
+function galleryTrack(k,id,action) {
+  if (!action) return null;
+  if (galleryTracks.has(action)) return galleryTracks.get(action);
+  const subject = Roster[k];
+  const marks = Object.fromEntries((action.events || []).map(e=>[e.tag,e.ms]));
+  const track = {subject,duration:action.ms,cues:[]};
+  for (const sheet of Object.values(subject.pack.fx || {})) {
+    if (sheet.character!==subject.id || sheet.action!==id) continue;
+    let start = 0;
+    switch (sheet.startOn) {
+      case "firstActiveFrame": start = marks.active; break;
+      case "cast": start = marks.cast ?? marks.active; break;
+      case "counterHit": start = marks.counter; break;
+      case "outbound": start = marks.cast; break;
+      case "turn": start = marks.cast + REFRAIN.out*1000; break;
+      case "return": start = marks.cast + (REFRAIN.out+REFRAIN.turn)*1000; break;
+    }
+    if (!Number.isFinite(start)) continue;
+    track.cues.push({sheet,start});
+    track.duration = Math.max(track.duration,start+sheet.ms);
+  }
+  galleryTracks.set(action,track);
+  return track;
+}
+function galleryEffects(track, behind, ms, x, y, origin, floor, dir, scale) {
+  if (!track) return;
+  for (const {sheet,start} of track.cues) {
+    const age = ms-start;
+    if ((sheet.layer==="behind")!==behind || age<0 || age>=sheet.ms) continue;
+    let anchor = sheet.anchor==="actor" ? x : origin;
+    if (sheet.anchor==="projectile") {
+      const t = age / sheet.ms;
+      const travel = sheet.startOn==="outbound" ? t : sheet.startOn==="return" ? 1-t : 1;
+      anchor += dir*REFRAIN.range*travel*scale;
+    }
+    globalThis.MotionFX?.sheetFX(g,track.subject,sheet,age,anchor,sheet.anchor==="actor"?y:floor,dir,scale);
+  }
+}
+// Each entry gives the origin when facing right and the fighter scale.
+// The frame holds both the starting location and the far end of the effect.
+const galleryFraming = {
+  literature: {skill1:[350,.88],skill2:[668,1],ultimate:[320,.74]},
+  "speech-language": {skill1:[446,1],skill2:[530,1.04],ultimate:[450,.94]},
+};
 // The gallery loops the entire move even for one-shot combat actions. Seek
 // along the same nonuniform frame boundaries used by the fighter renderer.
 function galleryFrame() {
   const [name, first, oldCount, fps, id] = sequences[galleryAction];
   const data = typeof MotionFighter !== "undefined" && MotionFighter.action(galleryK,id);
-  const action = data && MotionAssets.get(data.file) ? data : null;
+  const action = data && (MotionAssets.get(data.file,Roster[galleryK].base) || !art["sheet"+galleryK+"_0"]) &&
+    globalThis.CCMotion ? data : null;
   const count = action?.count ?? oldCount;
-  const duration = action?.ms ?? oldCount*1000/fps;
+  const track = galleryTrack(galleryK,id,action);
+  // Keep playing a returning wave after the cast animation has ended.
+  const duration = track?.duration ?? oldCount*1000/fps;
   const ms = (galleryTime*1000 + 1e-7) % duration;
-  const phase = ms / duration;
+  const phase = Math.min(1,ms/(action?.ms ?? duration));
   const index = action ? CCMotion.at(action,ms) : Math.floor(phase*count);
-  return {name, first, id, action, count, index, phase, ms, duration};
+  return {name, first, id, action, count, index, phase, ms, duration, track};
 }
 function gallerySeek(delta) {
   const {action,count,index,duration} = galleryFrame();
@@ -391,8 +473,7 @@ function gallery() {
     return;
   }
   striped();
-  const k = galleryK,
-    c = colors[k];
+  const k = galleryK, subject = Roster[k], c = subject.color;
   say("아트룸", 44, 47, 41, yellow, "left");
   ["설정화", "전투 동작", "궁극기 컷인"].forEach((s, i) => {
     const x = 323 + i * 215;
@@ -405,17 +486,11 @@ function gallery() {
     });
     pill(s, x, 45, 192, 49, i === galleryMode ? c : paper, 24);
   });
-  buttons.push({
-    x: 956,
-    y: 15,
-    w: 289,
-    h: 55,
-    fn: () => {
-      Cinema.switchActor();
-    },
-  });
   pill(names[k], 1100, 45, 287, 49, c, 24);
-  for(const d of [-1,1]) Visual07.arrow(1100+d*112,45,d,8);
+  for(const d of [-1,1]) {
+    Visual07.arrow(1100+d*112,45,d,8);
+    buttons.push({x:d<0?956:1100, y:15, w:144, h:55, fn:()=>Cinema.switchActor(d)});
+  }
   const frame = Math.floor(galleryTime * Cinema.fps) % Cinema.count;
   if (galleryMode === 0 || galleryMode === 2) {
     const a = art["design" + k];
@@ -431,7 +506,17 @@ function gallery() {
           galleryFull = true;
         },
       });
-    } else g.drawImage(a, 139, 91, 1002, 558);
+    } else if (a) {
+      // The model sheets include both 16:9 and 3:2 drawings.
+      const scale = Math.min(1002/a.width,558/a.height);
+      const w = a.width*scale, h = a.height*scale;
+      box(139,91,1002,558,paper);
+      g.drawImage(a,640-w/2,370-h/2,w,h);
+    } else {
+      box(139,91,1002,558,ink);
+      say("설정화를 불러오지 못했습니다",640,141,25,paper);
+      sprite(k,16,640,600,1,1.25);
+    }
     if (galleryMode === 2)
       pill(
         String(frame + 1).padStart(3, "0") + " / " + Cinema.count,
@@ -443,7 +528,7 @@ function gallery() {
         24,
       );
   } else {
-    const {name,first,id,action,count,index,phase,ms} = galleryFrame();
+    const {name,first,id,action,count,index,phase,ms,track} = galleryFrame();
     const dir = galleryDir;
     badge(143, 99, 994, 537, c, 25, 6);
     g.save();
@@ -460,23 +545,34 @@ function gallery() {
     box(169, 107, 942, 522, "#15163063");
     // Leave headroom for the raised hands and keep both ends of graphs visible.
     const back=id==="dashBack", chain=id==="normal2"?2:id==="normal3"?3:1;
-    const step=id==="dashForward"||back, isUlt=id==="ultimate", isArc=!k&&id==="skill1";
-    const sc = isArc ? .76 : id==="jump" ? 1.24 : chain>1 ? .98 : isUlt || (k && first===56) ? 1.10 :
-      (first===48||first===56||first===72) ? 1.16 : 1.33;
-    const origin = step ? (back ? 730-stepOffset(phase) : 550+stepOffset(phase)) : isUlt ? (k?360:385) : isArc ? 370+phase*660*.78*sc/SCALE :
-      k && first===48 ? 401 : first>=32 && first<72 ? 540 : 640;
-    const x = dir===1 ? origin : W-origin;
+    const calc=subject.id==="calculus", stat=subject.id==="statistics";
+    const step=id==="dashForward"||back, isUlt=id==="ultimate", isArc=calc&&id==="skill1";
+    const framing = galleryFraming[subject.id]?.[id];
+    const sc = framing?.[1] ?? (isArc ? .76 : id==="jump" ? 1.24 : chain>1 ? .98 :
+      isUlt || (stat && first===56) || (track?.cues.length && first===32) ? 1.10 :
+      (first===48||first===56||first===72) ? 1.16 : 1.33);
+    const cx = framing?.[0] ?? (step ? (back ? 730-stepOffset(phase) : 550+stepOffset(phase)) :
+      isUlt ? (stat?360:385) : isArc ? 370+phase*660*.78*sc/SCALE :
+      stat && first===48 ? 401 : first>=32 && first<72 ? 540 : 640);
+    const origin = dir===1 ? cx : W-cx;
     const landing = id==="jump" && action ? action.edges[action.landingIndex] : 0;
     const jump = landing ? Math.min(ms/landing,1) : 0;
-    const y=573-(isArc ? 4*phase*(1-phase)*228*sc/SCALE : 4*jump*(1-jump)*65);
+    const floor = 573;
+    let x = origin, y=floor-(isArc ? 4*phase*(1-phase)*228*sc/SCALE : 4*jump*(1-jump)*65);
+    if (subject.id==="literature" && id==="skill2") {
+      const offset = linebreakPose(clamp((ms/1000-LINEBREAK.active)/LINEBREAK.retreat));
+      x += dir*offset.dx*sc/SCALE;
+      y -= offset.y*sc/SCALE;
+    }
     if(step) speedTrail(k,x,y,dir,back?-dir:dir,phase,sc);
-    if (action && (step || (landing && ms>=landing))) {
+    if (action && globalThis.CC_MOTION && (step || (landing && ms>=landing))) {
       const kind = step ? "skid" : "land";
       const dur = CC_MOTION.fx[kind].ms/1000;
       drawFX(g,{kind,x,y,dir:back?-dir:dir,dur},(step?ms:ms-landing)/(1000*dur));
     }
-    if(isUlt) {
-      if(k) {
+    galleryEffects(track,true,ms,x,y,origin,floor,dir,sc/SCALE);
+    if(isUlt && (stat || calc)) {
+      if(stat) {
         g.save();g.translate(640+170*dir,y);g.scale(.70,.87);
         const age=action ? ms/1000 : phase*.88;
         drawFX(g,{kind:"columns",x:0,y:0,age},0);
@@ -488,18 +584,20 @@ function gallery() {
         g.restore();
       }
     }
-    if (k && first===56) {
+    if (stat && first===56) {
       g.save();g.translate(x,y);g.scale(dir*sc/SCALE,sc/SCALE);
       drawFX(g,{kind:"hist",x:0,y:0,age:phase*HIST.duration},0);
       g.restore();
     }
-    if (action) MotionFighter.draw(k,id,ms,x,y,dir,sc);
-    else if (step) stepBody(k,x,y,dir,back,phase,sc);
+    if (action) {
+      if (!MotionFighter.draw(k,id,ms,x,y,dir,sc)) sprite(k,first,x,y,dir,sc);
+    } else if (step) stepBody(k,x,y,dir,back,phase,sc);
     else {
       const cell=first===32 ? chainCel(k,chain,index) : pose(k,first,index);
       drawPose(k,cell,first,phase,x,y,dir,sc,chain);
     }
-    if(k && first===48) {
+    galleryEffects(track,false,ms,x,y,origin,floor,dir,sc/SCALE);
+    if(stat && first===48) {
       g.save();g.translate(x,y);g.scale(dir*sc/SCALE,sc/SCALE);
       SCATTER.times.forEach((start,n)=>{
         const age=phase*SCATTER.duration-start;
@@ -508,18 +606,18 @@ function gallery() {
       g.restore();
     }
     if (id === "hurt")
-      drawFX(g, { kind:"hit", normal:2, x:x+95*dir, y:369, dir:-dir, k:1-k }, phase);
+      drawFX(g, { kind:"hit", normal:2, x:x+95*dir, y:369, dir:-dir, k:nextSubject(k) }, phase);
     g.restore();
-    const title = action?.label ?? (
+    const title = subject.pack?.characters?.[subject.id]?.[id]?.label ?? (
       first === 48
         ? labels[k][0]
         : first === 56
           ? labels[k][1]
           : first === 64
             ? moves[k]
-            : chain>1 ? (chain===2 ? (k?"2타 · 자 휘두르기":"2타 · 역베기") :
-            (k?"3타 · 삼각자":"3타 · 올려 베기"))
-          : k && first===32 ? "눈금 타격" : name);
+            : chain>1 && (stat || calc) ? (chain===2 ? (stat?"2타 · 자 휘두르기":"2타 · 역베기") :
+            (stat?"3타 · 삼각자":"3타 · 올려 베기"))
+          : stat && first===32 ? "눈금 타격" : name);
     pill(title, 640-302*dir, 137, 285, 51, yellow, 28);
     badge(451, 586, 378, 51, ink, 16, 0);
     say(

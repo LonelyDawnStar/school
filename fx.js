@@ -145,7 +145,7 @@
     const {frame}=fx;
     const hand=fx.hand ?? palm(SQUARE_GRIP,frame);
     const ext=smooth(p/.37)*(1-smooth((p-.60)/.34));
-    const len=24+(STRINGS[1][2].range-hand.x-24)*ext;
+    const len=24+(STRINGS[fx.k][2].range-hand.x-24)*ext;
     g.translate(hand.x,hand.y);
     g.rotate(fx.rotationRad ?? [.24,.10,.04,0,-.04,-.09,-.17,-.22][frame]);
     g.scale(len/185, .15+.85*ext);
@@ -175,8 +175,13 @@
     spark(g,180,73,13,WHITE,.29);
     spark(g,117,-28,8,WHITE);
   }
+  function impactColor(k, fallback) {
+    const actor = Roster[k];
+    if (!actor || actor.id==="calculus") return fallback;
+    return actor.id==="statistics" ? MAGENTA : actor.color;
+  }
   function fracture(g,p,fx) {
-    const s=fx.strength, accent=fx.k?MAGENTA:ICE;
+    const s=fx.strength, accent=impactColor(fx.k, ICE);
     const t=1-(1-p)**3, spread=fx.point ? .72 : 1;
     const radius=spread*(31+(65+s*23)*t);
     g.save();
@@ -211,7 +216,7 @@
     g.translate(hand.x, hand.y);
     const angle = swing ? [-.18,-.5,-.64,-.12,.28,.36,.25,.14][frame] : [.28,.16,-.025,-.035,-.045,-.04,-.015,.2][frame];
     g.rotate(fx.rotationRad ?? angle);
-    const end=swing?STRINGS[1][1].range:RULER_REACH;
+    const end=swing?STRINGS[fx.k][1].range:RULER_REACH;
     const reach = 24 + (end - hand.x - 28)*thrust*(swing && frame===2 ? .57 : 1);
     // Keep the raised wind-up under the HUD; the active frame reaches full length.
     const length = swing && fx.hand && (frame===3 || frame===4) ? Math.min(reach,118*SCALE) : reach;
@@ -642,7 +647,7 @@
     const shock = smooth(p / 0.32),
       reach = (shield ? 56 : 76) * (0.38 + 0.64 * shock + 0.14 * p);
     const bright = shield ? ICE : GOLD,
-      mid = shield ? "#2768e4" : k === 1 ? MAGENTA : "#fd752a";
+      mid = shield ? "#2768e4" : impactColor(k, "#fd752a");
     if (shield) {
       g.save();
       g.scale(0.8, 1);

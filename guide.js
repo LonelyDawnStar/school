@@ -284,7 +284,7 @@ function controllerGuide(print = false) {
   padKey("Menu", 579, 509, 33);
   say("일시정지", 615, 510, 26, ink, "left");
   say(
-    "X 세 번은 3단 공격!   1·2타가 맞으면 Y 또는 B로 이어 가자.",
+    "X 세 번으로 3단 공격!   1·2타 명중 후 Y 또는 B로 연계   ·   연습 중 LB로 과목 변경",
     640,
     601,
     23,

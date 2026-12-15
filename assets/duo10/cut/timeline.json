@@ -1,0 +1,536 @@
+{
+  "speechTiming": {
+    "id": "speech-language",
+    "size": [
+      768,
+      768
+    ],
+    "anchor": [
+      436,
+      742
+    ],
+    "frames": [
+      {
+        "file": "000.webp",
+        "start": 45,
+        "endExclusive": 53,
+        "phase": "headphones",
+        "eye": [
+          448,
+          217
+        ],
+        "mic": [
+          592,
+          508
+        ],
+        "mouth": [
+          461,
+          269
+        ],
+        "bounds": [
+          149,
+          94,
+          683,
+          741
+        ]
+      },
+      {
+        "file": "001.webp",
+        "start": 53,
+        "endExclusive": 56,
+        "phase": "headphones",
+        "eye": [
+          442,
+          224
+        ],
+        "mic": [
+          591,
+          510
+        ],
+        "mouth": [
+          453,
+          280
+        ],
+        "bounds": [
+          108,
+          94,
+          681,
+          741
+        ]
+      },
+      {
+        "file": "002.webp",
+        "start": 56,
+        "endExclusive": 59,
+        "phase": "headphones",
+        "eye": [
+          438,
+          229
+        ],
+        "mic": [
+          590,
+          508
+        ],
+        "mouth": [
+          451,
+          286
+        ],
+        "bounds": [
+          95,
+          94,
+          681,
+          741
+        ]
+      },
+      {
+        "file": "003.webp",
+        "start": 59,
+        "endExclusive": 62,
+        "phase": "headphones",
+        "eye": [
+          432,
+          229
+        ],
+        "mic": [
+          590,
+          508
+        ],
+        "mouth": [
+          443,
+          286
+        ],
+        "bounds": [
+          92,
+          93,
+          680,
+          741
+        ]
+      },
+      {
+        "file": "004.webp",
+        "start": 62,
+        "endExclusive": 65,
+        "phase": "headphones",
+        "eye": [
+          440,
+          235
+        ],
+        "mic": [
+          591,
+          507
+        ],
+        "mouth": [
+          455,
+          291
+        ],
+        "bounds": [
+          101,
+          91,
+          681,
+          740
+        ]
+      },
+      {
+        "file": "005.webp",
+        "start": 65,
+        "endExclusive": 68,
+        "phase": "headphones",
+        "eye": [
+          442,
+          252
+        ],
+        "mic": [
+          591,
+          507
+        ],
+        "mouth": [
+          451,
+          307
+        ],
+        "bounds": [
+          163,
+          91,
+          681,
+          740
+        ]
+      },
+      {
+        "file": "006.webp",
+        "start": 68,
+        "endExclusive": 74,
+        "phase": "mic lift",
+        "eye": [
+          452,
+          253
+        ],
+        "mic": [
+          542,
+          562
+        ],
+        "mouth": [
+          461,
+          298
+        ],
+        "bounds": [
+          166,
+          103,
+          697,
+          741
+        ]
+      },
+      {
+        "file": "007.webp",
+        "start": 74,
+        "endExclusive": 80,
+        "phase": "mic lift",
+        "eye": [
+          448,
+          233
+        ],
+        "mic": [
+          511,
+          463
+        ],
+        "mouth": [
+          470,
+          279
+        ],
+        "bounds": [
+          162,
+          102,
+          672,
+          741
+        ]
+      },
+      {
+        "file": "008.webp",
+        "start": 80,
+        "endExclusive": 86,
+        "phase": "mic lift",
+        "eye": [
+          446,
+          220
+        ],
+        "mic": [
+          502,
+          366
+        ],
+        "mouth": [
+          470,
+          266
+        ],
+        "bounds": [
+          165,
+          101,
+          679,
+          742
+        ]
+      },
+      {
+        "file": "009.webp",
+        "start": 86,
+        "endExclusive": 90,
+        "phase": "mic lift",
+        "eye": [
+          444,
+          216
+        ],
+        "mic": [
+          505,
+          332
+        ],
+        "mouth": [
+          462,
+          267
+        ],
+        "bounds": [
+          164,
+          98,
+          695,
+          742
+        ]
+      },
+      {
+        "file": "010.webp",
+        "start": 90,
+        "endExclusive": 94,
+        "phase": "mic lift",
+        "eye": [
+          444,
+          216
+        ],
+        "mic": [
+          503,
+          321
+        ],
+        "mouth": [
+          463,
+          270
+        ],
+        "bounds": [
+          164,
+          98,
+          701,
+          742
+        ]
+      },
+      {
+        "file": "011.webp",
+        "start": 94,
+        "endExclusive": 104,
+        "phase": "mic lift",
+        "eye": [
+          444,
+          216
+        ],
+        "mic": [
+          510,
+          290
+        ],
+        "mouth": [
+          462,
+          272
+        ],
+        "bounds": [
+          164,
+          97,
+          717,
+          742
+        ]
+      },
+      {
+        "file": "012.webp",
+        "start": 104,
+        "endExclusive": 107,
+        "phase": "release",
+        "eye": [
+          428,
+          241
+        ],
+        "mic": [
+          498,
+          313
+        ],
+        "mouth": [
+          450,
+          295
+        ],
+        "bounds": [
+          129,
+          102,
+          697,
+          742
+        ]
+      },
+      {
+        "file": "013.webp",
+        "start": 107,
+        "endExclusive": 115,
+        "phase": "gesture",
+        "eye": [
+          430,
+          217
+        ],
+        "mic": [
+          499,
+          309
+        ],
+        "mouth": [
+          439,
+          271
+        ],
+        "bounds": [
+          83,
+          99,
+          697,
+          740
+        ]
+      },
+      {
+        "file": "014.webp",
+        "start": 115,
+        "endExclusive": 124,
+        "phase": "gesture",
+        "eye": [
+          419,
+          226
+        ],
+        "mic": [
+          486,
+          313
+        ],
+        "mouth": [
+          430,
+          275
+        ],
+        "bounds": [
+          17,
+          102,
+          688,
+          740
+        ]
+      },
+      {
+        "file": "015.webp",
+        "start": 124,
+        "endExclusive": 132,
+        "phase": "gesture",
+        "eye": [
+          433,
+          227
+        ],
+        "mic": [
+          493,
+          318
+        ],
+        "mouth": [
+          440,
+          286
+        ],
+        "bounds": [
+          86,
+          106,
+          680,
+          741
+        ]
+      },
+      {
+        "file": "016.webp",
+        "start": 132,
+        "endExclusive": 136,
+        "phase": "lean",
+        "eye": [
+          500,
+          255
+        ],
+        "mic": [
+          546,
+          341
+        ],
+        "mouth": [
+          494,
+          311
+        ],
+        "bounds": [
+          120,
+          110,
+          719,
+          741
+        ]
+      },
+      {
+        "file": "017.webp",
+        "start": 136,
+        "endExclusive": 155,
+        "phase": "lean",
+        "eye": [
+          588,
+          267
+        ],
+        "mic": [
+          624,
+          358
+        ],
+        "mouth": [
+          579,
+          324
+        ],
+        "bounds": [
+          121,
+          118,
+          756,
+          740
+        ]
+      }
+    ],
+    "gestureRig": {
+      "time": [
+        107,
+        132
+      ],
+      "body": 13,
+      "forearm": [
+        13,
+        15
+      ],
+      "clench": 124
+    },
+    "micRig": {
+      "time": [
+        68,
+        104
+      ],
+      "forearm": 11,
+      "lift": [
+        65,
+        94
+      ]
+    }
+  },
+  "literature": {
+    "slots": [
+      0,
+      5,
+      13
+    ],
+    "source": [
+      "00.webp",
+      "05.webp",
+      "13.webp"
+    ],
+    "sky": "sky.webp",
+    "segments": [
+      {
+        "time": [
+          45,
+          111
+        ],
+        "layers": [
+          "face",
+          "sleeve",
+          "grip",
+          "folding fan"
+        ],
+        "lift": [
+          51,
+          82
+        ],
+        "unfold": [
+          78,
+          101
+        ],
+        "foldCount": 18
+      },
+      {
+        "time": [
+          98,
+          124
+        ],
+        "layers": [
+          "crest"
+        ]
+      },
+      {
+        "time": [
+          111,
+          153
+        ],
+        "layers": [
+          "torso",
+          "shoulder",
+          "fan"
+        ]
+      },
+      {
+        "time": [
+          153,
+          240
+        ],
+        "layers": [
+          "whale",
+          "waves"
+        ]
+      }
+    ]
+  }
+}

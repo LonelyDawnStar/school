@@ -2,21 +2,18 @@
 // gameplay events here: a hit stop, pause or gallery seek holds the same cel.
 globalThis.MotionFighter = (() => {
   "use strict";
-  const actors = [
-    {
-      key: "calculus",
-      fx: { normal1: "slash", normal2: "reverse", normal3: "upper", skill1: "arc", skill2: "dash" },
-    },
-    {
-      key: "statistics",
-      fx: { normal1: "ruler", normal2: "swing", normal3: "square" },
-    },
-  ];
+  // Only the original two fighters need procedural props. Pack effects are
+  // drawn in world space, outside the sprite's facing and size transforms.
+  const props = {
+    calculus: { normal1: "slash", normal2: "reverse", normal3: "upper", skill1: "arc", skill2: "dash" },
+    statistics: { normal1: "ruler", normal2: "swing", normal3: "square" },
+  };
   const attacks = { 48: "skill1", 56: "skill2", 64: "ultimate" };
   const tiredHP = 250;
 
   function action(k, id) {
-    return globalThis.CC_MOTION?.characters?.[actors[k]?.key]?.[id];
+    const subject = Roster[k];
+    return subject?.pack?.characters?.[subject.id]?.[id];
   }
 
   function pose(p) {
@@ -59,8 +56,8 @@ globalThis.MotionFighter = (() => {
   // sheet returns false before emitting any effects, for the v0.5 fallback.
   function draw(k, id, ms, x, y, dir = 1, scale = SCALE, trails = true) {
     const a = action(k, id);
-    if (!a || !Number.isFinite(ms)) return false;
-    const image = MotionAssets.get(a.file);
+    if (!a || !globalThis.CCMotion || !Number.isFinite(ms)) return false;
+    const image = MotionAssets.get(a.file, Roster[k].base);
     if (!image) return false;
     const frame = CCMotion.at(a, ms);
     if (trails && (id === "dashForward" || id === "dashBack")) {
@@ -73,7 +70,7 @@ globalThis.MotionFighter = (() => {
     g.save();
     g.translate(x, y);
     g.scale(dir * scale / SCALE, scale / SCALE);
-    const kind = actors[k].fx[id];
+    const kind = props[Roster[k].id]?.[id];
     const hand = CCMotion.grip(a, frame, 0, 0, 1, SCALE);
     if (kind) {
       const rotationRad = a.frames[frame].rotationRad;

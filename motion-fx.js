@@ -1,15 +1,14 @@
 // MOTION effects use simulation time. Sprite cues never deal damage or spawn shots.
 (() => {
   "use strict";
-  const data = globalThis.CC_MOTION;
-  if (!data) return;
-  const {fx, stage} = data;
-  const settings = stage.cues.cutin;
+  const {fx = {}, stage} = globalThis.CC_MOTION || {};
+  const settings = stage?.cues.cutin;
   let lastHit = -Infinity;
 
   // Return false only for a missing sheet, so a finished flash never reverts
   // to the old animation while the corresponding damage label is still alive.
   function flash(g, sheet, ms, x, y, dir, scale) {
+    if (!sheet || !globalThis.CCMotion) return false;
     const image = MotionAssets.get(sheet.file);
     if (!image) return false;
     if (ms < 0 || ms >= sheet.ms) return true;
@@ -17,6 +16,7 @@
   }
 
   function contact(g, event, phase) {
+    if (!stage) return false;
     const {kind, normal, point, ultimate, dir, x, y} = event;
     let sheet, scale = .8;
     if (kind === "hit") {
@@ -33,17 +33,19 @@
   }
 
   function skid(p, dir) {
-    effect("skid", p, fx.skid.ms / 1000, {dir});
+    if (fx.skid) effect("skid", p, fx.skid.ms / 1000, {dir});
   }
+  const dashSheets = {calculus:"tangent", statistics:"ribbon"};
   function trail(g, k, dir, ms, x, y, scale) {
-    return flash(g, k ? fx.ribbon : fx.tangent, ms, x, y, dir, scale * .72);
+    const sheet = dashSheets[Roster[k].id];
+    if (sheet) return flash(g, fx[sheet], ms, x, y, dir, scale * .72);
   }
   // The caller has already applied position, facing and gallery zoom.
   function hand(g, k, action, ms, grip) {
     if (!grip) return;
-    if (!k && action === "skill2") {
+    if (Roster[k].id === "calculus" && action === "skill2") {
       flash(g, fx.slope, ms - 40, grip.x, grip.y, 1, .56);
-    } else if (k && action === "skill1") {
+    } else if (Roster[k].id === "statistics" && action === "skill1") {
       // Follow the actual shot schedule. Start a fresh pulse for each shot.
       for (let i = SCATTER.times.length - 1; i >= 0; i--) {
         const age = ms - SCATTER.times[i] * 1000;
@@ -54,6 +56,28 @@
     }
   }
 
+  // Gameplay emits a single timed event per effect. A shortened flight
+  // near a wall still uses the full sheet, including the final foam frames.
+  function eventSheet(e) {
+    return e.id && Roster[e.k]?.pack?.fx?.[e.id];
+  }
+  function behind(e) {
+    return e.kind === "integral" || eventSheet(e)?.layer === "behind";
+  }
+  function sheetFX(g, subject, sheet, ms, x, y, dir, scale = 1) {
+    if (!sheet || ms < 0 || ms >= sheet.ms) return;
+    const image = MotionAssets.get(sheet.file, subject.base);
+    if (image) subject.fxRenderer?.draw(g, sheet, image, ms, x, y, dir, scale);
+  }
+  function paint(g, e) {
+    const phase = clamp(1 - e.ttl / e.dur);
+    const sheet = eventSheet(e);
+    if (!sheet) return drawFX(g, e, phase);
+    const actor = sheet.anchor === "actor" && players[e.owner];
+    sheetFX(g, Roster[e.k], sheet, phase * sheet.ms,
+      actor ? actor.x : e.x, actor ? ground - actor.y : e.y, e.dir);
+  }
+
   function onEffect(kind) {
     if (kind === "hit") lastHit = world;
   }
@@ -61,7 +85,7 @@
     lastHit = -Infinity;
   }
   function crowd(t) {
-    if (mode === "gallery") return null;
+    if (!stage || mode === "gallery") return null;
     const ko = mode === "end" && players.some(p => p.hp <= 0);
     const cue = ko ? stage.cues.ko : stage.cues.hit;
     const ms = (ko ? curtain : t - lastHit) * 1000;
@@ -81,11 +105,11 @@
     flash(g, cue.sheet, cue.ms, 0, -size * 282 / 398, 1, size / 398);
   }
   function dim() {
-    if (mode === "gallery") return 0;
+    if (!settings || mode === "gallery") return 0;
     // The cut-in itself covers the screen. Fade the rooftop alone on return.
     let opacity = 0;
     for (const e of effects) {
-      if (e.kind === "integral") opacity = Math.max(opacity, Math.min(
+      if (behind(e)) opacity = Math.max(opacity, Math.min(
         (e.dur - e.ttl) * 1000 / settings.fadeIn, e.ttl * 1000 / settings.fadeOut));
     }
     for (const b of fields) {
@@ -94,5 +118,5 @@
     }
     return Math.min(1, opacity) * settings.opacity;
   }
-  globalThis.MotionFX = {contact, skid, trail, hand, onEffect, reset, crowd, overlay, dim};
+  globalThis.MotionFX = {contact, skid, trail, hand, behind, paint, sheetFX, onEffect, reset, crowd, overlay, dim};
 })();

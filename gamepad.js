@@ -1,3 +1,10 @@
+// The menu and the physical controllers share one selection cursor per side.
+function cycleSelection(i, delta) {
+  if (mode !== "select" || Pad.confirmed[i]) return;
+  selected[i] = nextSubject(selected[i], delta);
+  MotionAssets.load([selected[i]]);
+}
+
 // Read the two supported controller layouts once per animation frame.
 // The device index may be sparse. A player's slot stays fixed during play.
 const Pad = (() => {
@@ -262,9 +269,10 @@ const Pad = (() => {
       if (practice && actions.some((a) => a.has("LB"))) {
         for (let i = 0; i < 2; i++)
           if (actions[i].has("LB")) {
-            selected[i] = 1 - selected[i];
-            if (!present(1)) selected[1] = 1 - selected[0];
+            selected[i] = nextSubject(selected[i]);
+            if (!present(1)) selected[1] = nextSubject(selected[0]);
           }
+        selected.forEach(k => Cinema.prepare?.(k));
         startRound();
         change("fight");
         return;
@@ -296,8 +304,11 @@ const Pad = (() => {
             return;
           }
         } else if (!confirmed[i]) {
-          if (a.has("Left") || a.has("Right")) selected[i] = 1 - selected[i];
-          if (a.has("A")) confirmed[i] = true;
+          if (a.has("Left") !== a.has("Right")) cycleSelection(i,a.has("Left") ? -1 : 1);
+          if (a.has("A")) {
+            confirmed[i] = true;
+            Cinema.prepare?.(selected[i]);
+          }
         }
       }
       if (count() === 2 && confirmed.every(Boolean)) start(false);

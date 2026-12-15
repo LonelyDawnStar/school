@@ -1,28 +1,38 @@
 // A pad-free demonstration using the same input edges, timers and collision
 // tests as a match. Each move is one physical press, never scripted damage.
 const SHOWCASE = [
-  [0,"평타 3단 · 띄우기", [5,5,5]],
-  [1,"평타 3단 · 밀어내기", [5,5,5]],
-  [0,"공중 연계 · 포물선 베기", [5,5,5,6]],
-  [1,"연속 사격 · 산점도", [5,5,6]],
-  [0,"추격 · 접선 돌진", [5,7]],
-  [1,"띄우기 · 히스토그램", [5,5,7]],
-  [0,"전방 대시 · 백대시", ["▶","▶","◀","◀"]],
-];
+  {id:"calculus", rival:"statistics", x:[528,715], title:"평타 3단 · 띄우기", keys:[5,5,5]},
+  {id:"statistics", rival:"calculus", x:[490,735], title:"평타 3단 · 밀어내기", keys:[5,5,5]},
+  {id:"calculus", rival:"statistics", x:[528,715], title:"공중 연계 · 포물선 베기", keys:[5,5,5,6]},
+  {id:"statistics", rival:"calculus", x:[555,735], title:"연속 사격 · 산점도", keys:[5,5,6]},
+  {id:"calculus", rival:"statistics", x:[528,715], title:"추격 · 접선 돌진", keys:[5,7]},
+  {id:"statistics", rival:"calculus", x:[490,735], title:"띄우기 · 히스토그램", keys:[5,5,7]},
+  {id:"calculus", rival:"statistics", x:[330,907], title:"전방 대시 · 백대시", keys:["▶","▶","◀","◀"],
+    cues:[.45,.57,1.32,1.44]},
+  {id:"literature", rival:"speech-language", x:[470,700], title:"왕복 파도 · 후렴구", keys:[5,5,6], duration:3.05},
+  {id:"literature", rival:"speech-language", x:[590,775], title:"후퇴 · 행갈이", keys:[5,5,7]},
+  {id:"speech-language", rival:"literature", x:[440,850], title:"호명 · 음절 조립 3단", keys:[6,5,5,5],
+    cues:[.4,1.03,1.25,1.475]},
+  {id:"speech-language", rival:"literature", x:[505,740], title:"평타 받아치기 · 반론", keys:[7],
+    cues:[.69], rivalHitAt:.64},
+].filter(({id,rival})=>subjectIndex(id)>=0 && subjectIndex(rival)>=0);
 let reel=null;
+function firstDemoFor(id) {
+  return Math.max(0,SHOWCASE.findIndex(page=>page.id===id));
+}
 function startDemo(page=0) {
   const before=reel?.before || {selected,practice,score};
-  const index=(page+SHOWCASE.length)%SHOWCASE.length;
-  const [k,title,keys]=SHOWCASE[index];
+  const index=(page%SHOWCASE.length+SHOWCASE.length)%SHOWCASE.length;
+  const {id,rival,x,title,keys,cues=[.40,.62,.845,1.16],rivalHitAt,
+    duration=keys.length===4?3.05:2.65}=SHOWCASE[index];
+  const k=subjectIndex(id);
   const movement=typeof keys[0]==="string";
-  reel={before,index,k,title,keys,paused:false,age:0,played:0,movement,
-    cues:movement?[.45,.57,1.32,1.44]:[.40,.62,.845,1.16]};
-  selected=[k,1-k];
+  reel={before,index,k,title,keys,paused:false,age:0,played:0,movement,cues,rivalHitAt,duration};
+  selected=[k,subjectIndex(rival)];
   score=[0,0];
   practice=true;
   startRound(true);
-  players[0].x=movement?330:index===3?555:k?490:528;
-  players[1].x=movement?907:(k?735:715);
+  players.forEach(p=>p.x=x[p.i]);
   change("demo");
 }
 function leaveDemo() {
@@ -35,8 +45,13 @@ function demoTick(dt) {
   const r=reel;
   if (r.paused || document.hidden) return;
   r.age+=dt;
-  if (r.age>=2.65+(r.keys.length===4 ? .4 : 0)) return startDemo(r.index+1);
+  if (r.age>=r.duration) return startDemo(r.index+1);
   held.clear();
+  // The counter needs a real incoming strike. Only 1P's keys go on the panel.
+  if (r.rivalHitAt && r.age>=r.rivalHitAt) {
+    taps.add(controls[1].hit);
+    r.rivalHitAt=null;
+  }
   if (r.played<r.keys.length && r.age>=r.cues[r.played]) {
     const code=r.keys[r.played++], key=controls[0];
     if (r.movement) {
@@ -49,7 +64,7 @@ function demoTick(dt) {
 function demoPanel() {
   const r=reel;
   badge(409,570,463,137,ink,17,4);
-  badge(431,564,421,40,colors[r.k],10,3);
+  badge(431,564,421,40,Roster[r.k].color,10,3);
   say((r.index+1)+" / "+SHOWCASE.length,482,585,22,ink);
   say(r.title,668,585,23,ink);
   for (let i=0;i<r.keys.length;i++) {

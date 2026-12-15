@@ -3,13 +3,6 @@
 const Visual07 = (() => {
   "use strict";
   const rose = "#ff195e", snow = "#fffdf3", navy = "#211937";
-  // Subject artwork and framing are independent of the player's side.
-  const portraits = [
-    {image:"vCalc", anchor:.62, left:false, face:[607,25,580,414], design:[1246,34,323,236],
-     tip:"포물선으로 뛰어올라 접선으로 돌진하기"},
-    {image:"vStat", anchor:.49, left:true, face:[427,30,580,414], design:[1190,39,309,228],
-     tip:"산점도로 견제하고 히스토그램으로 밀어내기"}
-  ];
   const side = (i,x) => i ? W-x : x;
   const mirror = i => { if (i) { g.translate(W,0); g.scale(-1,1); } };
   const point = (x,y,w,h,fn) => buttons.push({x,y,w,h,fn,pointerOnly:true});
@@ -124,11 +117,62 @@ const Visual07 = (() => {
     }
   }
   function portrait(k,i,x,y,h){
-    const {image,anchor,left}=portraits[k], w=h*4/3;
-    if(!art[image]) return sprite(k,16,x,y+h*.74,i?-1:1,h/435);
+    const {portrait:crop,pack,id}=Roster[k], menu=pack?.menu?.[id];
+    const img=art[crop?.image ?? "portrait"+k];
+    if(!img) return sprite(k,16,x,y+h*.74,i?-1:1,h/435);
+    const anchor=crop?.anchor ?? menu?.portraitAnchorX ?? .5;
+    const left=crop?.left ?? (menu?.faceRight===false);
+    const w=h*img.width/img.height;
     g.save();g.translate(x,y);if(Boolean(i)!==left)g.scale(-1,1);
-    g.drawImage(art[image],-w*anchor,0,w,h);
+    g.drawImage(img,-w*anchor,0,w,h);
     g.restore();
+  }
+  // The HUD and selector share inward-facing crops. Packed faces are ready to draw.
+  function face(k,x,y,w,h){
+    const {portrait:crop,pack,id,color}=Roster[k];
+    const img=art["hud"+k];
+    if(img) return g.drawImage(img,x,y,w,h);
+    if(crop && art[crop.image]){
+      g.save();
+      if(crop.left){g.translate(2*x+w,0);g.scale(-1,1);}
+      g.drawImage(art[crop.image],...crop.face,x,y,w,h);
+      g.restore();
+    } else if(crop && art["design"+k]){
+      g.drawImage(art["design"+k],...crop.design,x,y,w,h);
+    } else if(art["portrait"+k]){
+      const full=art["portrait"+k], anchor=pack?.menu?.[id]?.portraitAnchorX ?? .5;
+      const left=clamp(anchor-.2,0,.6)*full.width;
+      g.drawImage(full,left,.02*full.height,.4*full.width,.38*full.height,x,y,w,h);
+    } else spark(x+w/2,y+h/2,h*.38,color);
+  }
+  // Keep the row and click areas inside each player's half as the roster grows.
+  function choices(i,x){
+    const k=selected[i], count=Math.min(5,Roster.length), spacing=94;
+    const first=clamp(k-Math.floor(count/2),0,Roster.length-count);
+    for(let n=0;n<count;n++){
+      const index=first+n, active=index===k;
+      const cx=x+(n-(count-1)/2)*spacing, over=hover===buttons.length;
+      const w=active?84:76, h=active?58:52, y=active?547:552;
+      const border=active?colors[i]:over?yellow:"#716a88";
+      g.save();
+      badge(cx-w/2,y,w,h,paper,10,0);
+      g.clip();
+      if(i){g.translate(2*cx,0);g.scale(-1,1);}
+      face(index,cx-w/2,y,w,h);
+      if(!active && !over) box(cx-w/2,y,w,h,"#100d2155");
+      g.restore();
+      badge(cx-w/2,y,w,h,null,10,0);
+      g.strokeStyle=border;
+      g.lineWidth=active?5:2;
+      g.stroke();
+      point(cx-spacing/2,543,spacing,66,()=>cycleSelection(i,index-k));
+    }
+    for(const dir of [-1,1]){
+      const cx=x+dir*(count*spacing/2+28);
+      badge(cx-22,556,44,41,hover===buttons.length?yellow:colors[i],8,0);
+      arrow(cx,576,dir,10);
+      point(cx-25,548,50,57,()=>cycleSelection(i,dir));
+    }
   }
   function backdrop(){
     box(0,0,W,H,ink);
@@ -156,21 +200,25 @@ const Visual07 = (() => {
       g.restore();
       portrait(k,i,side(i,365),42,618);g.restore();
       badge(x-102,17,204,41,ink,16,0);
-      say(i+1+"P",x,38,33,c);
+      say(i+1+"P",x-39,38,33,c);
+      line([[x+4,25],[x-4,50]],"#726580",2);
+      say((k+1)+" / "+Roster.length,x+41,38,23,paper);
       badge(x-287,450,574,89,ink,35,3);
-      say(names[k],x+3,457,68,c,"center",14);
-      say(names[k],x,450,68,paper,"center",10);
-      say(portraits[k].tip,x,510,22,c);
+      const {name,tip=""}=Roster[k], size=Math.min(68,490/name.length);
+      say(name,x+3,457,size,c,"center",14);
+      say(name,x,450,size,paper,"center",10);
+      if(tip) say(tip,x,510,Math.min(22,488/tip.length),c);
+      if(!ready) choices(i,x);
       if(!on) {
-        say("패드를 연결하고 버튼을 눌러 주세요",x,588,24,paper);
+        say("패드를 연결하고 버튼을 눌러 주세요",x,632,21,paper);
+      } else if(ready){
+        badge(x-153,549,306,55,yellow,17,3);
+        say("준비 완료",x,579,29,ink);
+        promptKey(Pad.key("B",i),"준비 취소",x-48,631,30,21);
       } else {
-        badge(x-153,549,306,55,ready?yellow:c,17,3);
-        say(ready?"준비 완료":"과목 변경",x,579,29,ink);
-        if(!ready) {
-          for(const dir of [-1,1]) poly([[x+dir*122,576],[x+dir*106,565],[x+dir*106,587]],ink);
-          promptKey(Pad.key("A",i),"준비",x-91,631,30,21);
-          promptKey(Pad.key("B",i),"뒤로",x+24,631,30,21);
-        } else promptKey(Pad.key("B",i),"준비 취소",x-48,631,30,21);
+        say("좌우로 과목 변경",x-108,632,20,paper);
+        promptKey(Pad.key("A",i),"준비",x+10,631,30,21);
+        promptKey(Pad.key("B",i),"뒤로",x+110,631,30,21);
       }
     }
     poly([[713,0],[627,252],[659,245],[553,521],[631,289],[602,302]],yellow,4);
@@ -210,16 +258,12 @@ const Visual07 = (() => {
     g.save();
     poly([[34,14],[143,14],[116,101],[9,101]],paper,2);g.clip();
     print(6,12,140,90);
-    // Base crop is always facing right, then the entire panel faces inward.
-    const {image,face,design,left}=portraits[k];
-    if(art[image] && left){g.translate(156,0);g.scale(-1,1);}
-    if(art[image]) g.drawImage(art[image],...face,7,8,139,99.2);
-    else g.drawImage(art["design"+k],...design,7,8,139,99.2);
+    face(k,7,8,139,99.2);
     g.restore();g.restore();
     const tx=side(i,151), x=side(i,45);
     badge(x-34,80,68,32,c,10,4);
     say((i+1)+"P",x,97,24,ink);
-    say(names[k],tx,30,26,snow,align);
+    say(names[k],tx,30,Math.min(26,260/names[k].length),snow,align);
     say(Math.ceil(Math.max(0,p.hp))+" HP",side(i,529),30,23,p.hp<200?yellow:c,i?"left":"right");
   }
   function clock(){
@@ -235,19 +279,31 @@ const Visual07 = (() => {
     say(mode==="demo"?"시범":practice?"연습":"ROUND "+(1+score[0]+score[1]-(mode==="end"&&winner>=0?1:0)),0,44,18,paper);
     g.restore();
   }
-  // Six scalable silhouettes, indexed by subject and actual move slot.
-  function glyph(k,j,c){
-    g.save();g.lineJoin="round";g.lineCap="round";
-    if(!k && !j){
+  // Draw the subject's icon in the actual skill slot, independent of player side.
+  function glyph({k,i},j,c){
+    const {id,iconRenderer}=Roster[k];
+    // Leave the outside corner clear for the controller button, especially RT.
+    g.save();
+    g.translate((i?-1:1)*(j===2?7:4),j===2?0:2);
+    if(id!=="calculus" && id!=="statistics"){
+      const scale=j===2 ? .76 : .85;
+      g.scale(scale,scale);
+      if(!iconRenderer?.glyph(g,id,j,c)) spark(0,0,20,c);
+      g.restore();
+      return;
+    }
+    const calculus=id==="calculus";
+    g.lineJoin="round";g.lineCap="round";
+    if(calculus && !j){
       for(let i=0;i<2;i++){
         g.beginPath();g.moveTo(-32,18+i*6);g.quadraticCurveTo(-2,-55+i*9,32,17+i*5);
         g.lineWidth=i?2:7;g.strokeStyle=i?c:snow;g.stroke();
       }
       spark(18,-6,11,yellow);
-    } else if(!k && j===1) {
+    } else if(calculus && j===1) {
       poly([[-37,15],[6,-6],[0,-13],[38,-18],[14,10],[12,0]],snow);
       line([[-15,17],[6,6]],c,4);line([[-31,4],[-9,-6]],c,3);
-    } else if(!k){
+    } else if(calculus){
       g.beginPath();g.moveTo(-14,17);g.bezierCurveTo(3,23,-4,-30,14,-22);
       g.lineWidth=7;g.strokeStyle=snow;g.stroke();spark(15,5,7,c);
     } else if(!j) {
@@ -277,7 +333,7 @@ const Visual07 = (() => {
     g.save();badge(-46,-37,96,79,navy,10,0);g.clip();
     poly([[-57,35],[62,-25],[64,-18]],c);
     poly([[-39,18],[47,-34],[43,-26]],"#ffffff24");
-    glyph(k,j,c);
+    glyph(p,j,c);
     if(left>0){
       box(-55,-37,112,72,"#0b042180");
       const top=32-69*clamp(left/(5+j));
@@ -287,7 +343,8 @@ const Visual07 = (() => {
     }
     g.restore();
     badge(-57,31,111,30,ink,6,2);
-    say(labels[k][j],-2,48,18,paper);
+    const label=Roster[k].skills[j];
+    say(label,-2,48,Math.min(18,108/label.length),paper);
     padKey(Pad.key(j?"B":"Y",i,"fight"),i?37:-35,-34,35);
     g.restore();
   }
@@ -299,10 +356,11 @@ const Visual07 = (() => {
     circle(0,0,52,navy,7,"#494260");
     g.beginPath();g.arc(0,0,52,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp(p.meter/100));
     g.strokeStyle=c;g.lineWidth=8;g.stroke();
-    g.translate(0,-12);glyph(k,2,c);g.translate(0,12);
+    g.translate(0,-12);glyph(p,2,c);g.translate(0,12);
     say(ready?"MAX":Math.floor(p.meter)+"%",0,23,27,ready?yellow:paper,"center",6);
     badge(-53,43,106,28,ready?yellow:ink,8,3);
-    say(moves[k],0,58,19,ready?ink:snow);
+    const label=Roster[k].ultimate;
+    say(label,0,58,Math.min(19,95/label.length),ready?ink:snow);
     padKey(Pad.key("RT",i,"fight"),i?39:-39,-41,35);
     if(ready)spark(i?-36:36,-32,lowMotion.matches?10:11+2*Math.cos(world*5),snow);
     g.restore();
@@ -344,7 +402,7 @@ const Visual07 = (() => {
     g.restore();
     poly([[798,0],[911,0],[734,299],[823,255],[585,696],[639,345],[571,389]],ink);
     say(winner+1+"P  WIN!",945,172,127,yellow,"center",19,-.16);
-    say(names[k],944,277,57,paper,"center",9);
+    say(names[k],944,277,Math.min(57,445/names[k].length),paper,"center",9);
     badge(807,336,269,69,c,25,5);
     say(score.join("  :  "),942,372,52,ink);
     // Continue the winner's original MOTION cel alongside the new key art.

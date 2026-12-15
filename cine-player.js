@@ -1,19 +1,35 @@
-// Both paths sample the same four-second timeline. The video decoder keeps the
-// game responsive. The handoff frames use already-composited WebPs, so pausing
-// never layers a second title, shutter or background over the illustration.
+// The decoder and the per-subject still renderer sample one four-second clock.
+// A frame is always complete, including transitions and lettering.
 const Cinema = (() => {
   const fps = 60,
     count = 240,
     duration = count / fps;
-  const media = movies.map(({ movie }) => {
-    const v = document.createElement("video");
-    v.playsInline = true;
-    v.preload = "auto";
-    v.volume = 0.82;
-    v.src = movie;
-    v.load();
-    return v;
-  });
+  // One decoder and one preparation request per chosen subject, including
+  // mirror matches. Loading artwork never holds up the game clock.
+  const media = Roster.map(({ cutRenderer }, k) => ({
+    cels: cutRenderer ? null : motionCels[k],
+    missing: false,
+  }));
+  function prepare(k) {
+    const clip = media[k], { movie, cutRenderer, id, base } = Roster[k];
+    if (!clip.video) {
+      const v = document.createElement("video");
+      v.playsInline = true;
+      v.preload = "auto";
+      v.volume = 0.82;
+      v.src = movie;
+      v.load();
+      clip.video = v;
+    }
+    if (cutRenderer && !clip.frames) {
+      clip.frames = cutRenderer.load(id, base + "cut/").catch((error) => {
+        // A missing pose must not freeze the gallery or disable the MP4.
+        clip.missing = true;
+        console.warn("Could not load cut-in artwork", id, error);
+      });
+    }
+    return clip.frames;
+  }
   const sample = document.createElement("canvas");
   sample.width = 1280;
   sample.height = 720;
@@ -28,7 +44,7 @@ const Cinema = (() => {
     last = 149,
     cache = new Map();
   function cel(k, f) {
-    if (f < first || f > last) return null;
+    if (!media[k].cels || f < first || f > last) return null;
     const id = k * count + f;
     let item = cache.get(id);
     if (item) {
@@ -50,18 +66,23 @@ const Cinema = (() => {
         if (!item.ok) console.warn("Could not load cut-in cel", k, f);
         resolve();
       };
-      image.src = motionCels[k][f];
+      image.src = media[k].cels[f];
     });
     return item;
   }
   function prime(k, f, playing) {
-    if (f < first - 12 || f > last + 3) return;
+    if (!media[k].cels || f < first - 12 || f > last + 3) return;
     const target = Math.max(first, Math.min(last, f));
     cel(k, target);
     for (let d = 1; d <= (playing ? 9 : 3); d++) cel(k, target + d);
     if (!playing) for (let d = 1; d <= 3; d++) cel(k, target - d);
   }
   function ready(k, f) {
+    const { cutRenderer, id } = Roster[k];
+    if (cutRenderer) {
+      prepare(k);
+      return cutRenderer.ready(id) || media[k].missing;
+    }
     prime(k, f, false);
     return cel(k, f)?.done ?? true;
   }
@@ -83,19 +104,48 @@ const Cinema = (() => {
       }
     originalCine(ctx, k, first - 1);
   }
-  // The renderer uses the original ccCine directly. In a running game clients
-  // can also await ccCine(ctx, subject, frame) for exact one-off stills.
+  function drawStill(ctx, k, frame) {
+    const { cutRenderer, id } = Roster[k];
+    if (cutRenderer) {
+      if (cutRenderer.draw(ctx, id, frame)) return true;
+    } else if (media[k].cels) {
+      originalCine(ctx, k, frame);
+      return true;
+    }
+    // Both the film and its frames may be missing. The model is optional too.
+    const model = art["design" + k];
+    if (model) ctx.drawImage(model, 0, 0, 1280, 720);
+    else {
+      ctx.save();
+      ctx.fillStyle = ink;
+      ctx.fillRect(0, 0, 1280, 720);
+      ctx.textAlign = "center";
+      ctx.fillStyle = paper;
+      ctx.font = "48px Pop";
+      ctx.fillText(Roster[k].name, 640, 290);
+      ctx.fillStyle = Roster[k].color;
+      ctx.font = "112px Pop";
+      ctx.fillText(Roster[k].ultimate, 640, 425);
+      ctx.restore();
+    }
+    return false;
+  }
+  // Clients can also await ccCine(ctx, subject, frame) for exact one-off stills.
   const requests = new WeakMap();
   window.ccCine = async (ctx, k, frame) => {
+    const request = {};
+    requests.set(ctx, request);
+    if (Roster[k].cutRenderer) await prepare(k);
     const item = cel(k, frame);
-    requests.set(ctx, item);
-    if (!item) return originalCine(ctx, k, frame);
-    if (!item.done) await item.loaded;
-    if (requests.get(ctx) === item) drawCel(ctx, k, frame, item);
+    if (item && !item.done) await item.loaded;
+    if (requests.get(ctx) !== request) return;
+    if (item) drawCel(ctx, k, frame, item);
+    else drawStill(ctx, k, frame);
   };
   function stop() {
     ++token;
     if (current) {
+      current.v.onerror = null;
       current.v.pause();
       // Decode the first frame again in the background between activations.
       if (current.v.readyState > 0 && current.v.currentTime > 0)
@@ -109,7 +159,8 @@ const Cinema = (() => {
   }
   function start(k, offset = 0) {
     stop();
-    const v = media[k],
+    prepare(k);
+    const v = media[k].video,
       id = token;
     current = { k, v, stamp: performance.now() - offset * 1000, failed: false };
     v.muted = !sound;
@@ -118,7 +169,7 @@ const Cinema = (() => {
       current.failed = true;
       prime(k, Math.max(first, Math.floor(offset * fps)), true);
       v.pause();
-      fallback = new Audio(movies[k].score);
+      fallback = new Audio(Roster[k].score);
       fallback.volume = 0.8;
       fallback.muted = !sound;
       fallback.currentTime = Math.min(
@@ -127,6 +178,8 @@ const Cinema = (() => {
       );
       fallback.play().catch(() => {});
     }
+    v.onerror = alternate;
+    if (v.error) return alternate();
     try {
       v.playbackRate = 1;
       if (offset > 0 || v.currentTime > 0.003) v.currentTime = offset;
@@ -166,6 +219,7 @@ const Cinema = (() => {
       g.drawImage(v, x, y, w, h);
       return;
     }
+    if (Roster[k].cutRenderer) prepare(k);
     prime(k, frame, !!current);
     const item = cel(k, frame);
     if (item) {
@@ -177,8 +231,7 @@ const Cinema = (() => {
       return;
     }
     if (cacheKey !== k + ":" + frame) {
-      originalCine(cg, k, frame);
-      cacheKey = k + ":" + frame;
+      cacheKey = drawStill(cg, k, frame) ? k + ":" + frame : "";
     }
     g.drawImage(sample, x, y, w, h);
   }
@@ -191,7 +244,7 @@ const Cinema = (() => {
     }
     arena();
     const h = 470 * open * open * (3 - 2 * open),
-      c = colors[k];
+      c = colors[cutOwner];
     g.save();
     function panel(d, color) {
       poly(
@@ -242,8 +295,8 @@ const Cinema = (() => {
     galleryPlay = !galleryPlay;
     review();
   }
-  function switchActor() {
-    galleryK = 1 - galleryK;
+  function switchActor(dir = 1) {
+    galleryK = nextSubject(galleryK, dir);
     if (galleryMode !== 2 || galleryPlay) galleryTime = 0;
     review();
   }
@@ -251,6 +304,7 @@ const Cinema = (() => {
     fps,
     count,
     duration,
+    prepare,
     ready,
     start,
     stop,

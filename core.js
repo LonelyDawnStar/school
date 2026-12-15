@@ -1,6 +1,6 @@
 const colors = ["#16e8ff", "#ff42a1"],
-  names = ["미적분", "확률과 통계"],
-  moves = ["정적분", "이항분포"];
+  names = Roster.map(r => r.name),
+  moves = Roster.map(r => r.ultimate);
 const ink = "#100d21",
   yellow = "#ffdc12",
   paper = "#fffef6",
@@ -166,10 +166,24 @@ function circle(x, y, r, c, edge = 0, s = ink) {
 }
 
 const art = Object.create(null);
-const labels = [
-  ["포물선 베기", "접선 돌진", "정적분"],
-  ["산점도", "히스토그램", "이항분포"],
-];
+const labels = Roster.map(r => [...r.skills, r.ultimate]);
+
+// Each subject registers its own moves by stable ID. impact.js binds the
+// profiles to roster indices once, after loading all combat modules.
+const combatById = Object.create(null);
+function registerCombat(id, profile) {
+  if (combatById[id]) throw Error("Duplicate combat profile: " + id);
+  combatById[id] = profile;
+}
+function normalString(damage, range, push, height, secondStep=16) {
+  return [
+    {start:.10, duration:.36, step:0},
+    {start:.128, duration:.33, step:secondStep},
+    {start:.18, duration:.46, step:22},
+  ].map((timing, i) => ({
+    ...timing, damage:damage[i], range:range[i], push:push[i], height:height[i],
+  }));
+}
 // IMPACT source pixels (384x384, pivot 192,368). Keep the original projectile
 // origins and fallback grips independent of the MOTION display frame count.
 const RULER_GRIP = [[270,224],[278,219],[313,152],[346,151],[341,150],[310,152],[284,166],[268,224]];
@@ -185,8 +199,8 @@ function palm(points, frame) {
 }
 // Statistics uses the open-arm poses for the volley and raised hands for bars.
 function pose(k, first, frame) {
-  if (k && first === 48) return 56 + frame;
-  if (k && first === 56) return 48 + frame;
+  if (Roster[k].id === "statistics" && first === 48) return 56 + frame;
+  if (Roster[k].id === "statistics" && first === 56) return 48 + frame;
   return first + frame;
 }
 let shots = [], pillars = [], fields = [];
@@ -221,8 +235,10 @@ const sequences = [
   ["저체력 대기", 16, 6, 8, "tired"],
 ];
 function startRound(demo=false) {
+  if (typeof MotionAssets !== "undefined") MotionAssets.load(selected);
   time = 60;
   clearImpact();
+  for (const profile of Combat) profile.reset?.();
   globalThis.MotionFX?.reset();
   effects = [];
   shots = [];
@@ -248,6 +264,7 @@ function startRound(demo=false) {
     arc: 0,
     dash: 0,
     volley: null,
+    cast: null,
     stepTime: 0,
     stepDir: 0,
     stride: 0,
@@ -269,6 +286,7 @@ function startRound(demo=false) {
   }
 }
 function start(isPractice) {
+  if (typeof Cinema !== "undefined") selected.forEach(k => Cinema.prepare?.(k));
   practice = isPractice;
   score = [0, 0];
   startRound();
@@ -279,7 +297,7 @@ function animate(p, action, duration) {
 }
 function effect(kind, p, dur, extras = {}) {
   globalThis.MotionFX?.onEffect(kind);
-  effects.push({
+  const event = {
     kind,
     x: p.x,
     y: ground - p.y,
@@ -288,12 +306,15 @@ function effect(kind, p, dur, extras = {}) {
     ttl: dur,
     dur,
     ...extras,
-  });
+  };
+  effects.push(event);
+  return event;
 }
 function hit(p, damage, push, options = {}) {
   const o = players[1 - p.i],
     power = o.guard ? Math.round(damage * 0.25) : damage;
   if (o.wake>0 || o.recover>0 || o.hp<=0) return false;
+  if (o.cast?.intercept?.(o,p,options)) return false;
   const strength=registerHit(p,o,Math.min(o.hp,power),options);
   const contactX = o.x, direction = options.dir || Math.sign(o.x - p.x) || p.dir;
   o.hp = Math.max(0, o.hp - power);
@@ -307,6 +328,8 @@ function hit(p, damage, push, options = {}) {
     o.arc = o.dash = o.stepTime = o.remain = o.lock = 0;
     o.pending = false;
     o.volley = null;
+    o.cast?.stop?.();
+    o.cast = null;
     o.vy = Math.min(o.vy, 0);
     if (options.lift) {
       o.vy = o.y > 140 ? 305 : 570;
@@ -339,17 +362,9 @@ function ultimate(i) {
   Cinema.start(players[i].k);
 }
 function resolve() {
-  const p = players[cutOwner],
-    o = players[1 - cutOwner],
-    dist = (o.x - p.x) * p.dir;
-  const pos = clamp(dist / 820);
-  if (!p.k) {
-    effect("integral", p, 0.68);
-    if (dist >= 0 && dist <= 820 && o.y <= 4 * pos * (1 - pos) * 420 + 25)
-      hit(p, 300, 98, {ultimate:true});
-  } else {
-    fields.push({ owner:p.i, x:p.targetX, age:0, fired:false });
-  }
+  if (mode !== "cut") return;
+  const p = players[cutOwner], o = players[1 - cutOwner];
+  Combat[p.k].resolve(p, o, (o.x - p.x) * p.dir);
   if (practice) p.meter = 100;
   animate(p, 64, 0.55);
   p.lock = 0.55;
@@ -487,6 +502,49 @@ function tickStats(dt) {
     return b.age < BINOMIAL.delay + .48;
   });
 }
+registerCombat("calculus", {
+  normals:normalString([50,40,60], [258,272,302], [14,19,53], [141,155,142]),
+  tones:[340,780],
+  launcher:true,
+  finisherCancel:(command,elapsed) => command==="skill1" && elapsed<.34,
+  groundOnly:[true,false],
+  cancelArc:true,
+  skill(p, slot) {
+    if (slot===0) {
+      p.arc = .78;
+      animate(p, 48, .78);
+      p.cd[0] = 5;
+      p.connected = false;
+      p.vy = 0;
+      tone(210, 880, .34);
+    } else {
+      p.dash = .22;
+      animate(p, 56, .43);
+      p.vy = p.arc ? (p.arc / .78 - .5) * 2100 : 0;
+      p.arc = 0;
+      p.connected = false;
+      p.cd[1] = 6;
+      tone(850, 140, .23);
+    }
+  },
+  resolve(p, o, dist) {
+    const pos = clamp(dist / 820);
+    effect("integral", p, .68);
+    if (dist >= 0 && dist <= 820 && o.y <= 4 * pos * (1 - pos) * 420 + 25)
+      hit(p, 300, 98, {ultimate:true});
+  },
+});
+
+registerCombat("statistics", {
+  normals:normalString([45,35,65], [RULER_REACH,299,325], [17,19,182], [186,171,184], 18),
+  tones:[530,1080],
+  skill:startStatsSkill,
+  tick:tickStats,
+  resolve(p) {
+    fields.push({owner:p.i, x:p.targetX, age:0, fired:false});
+  },
+});
+
 function fightTick(dt) {
   if (!practice) time = Math.max(0, time - dt);
   decay(dt);
@@ -504,6 +562,18 @@ function fightTick(dt) {
     p.guardTime = p.guard ? p.guardTime + dt : 0;
   }
   resolveNormals();
+  // Cast markers follow the same simulation clock as normals. Renderers
+  // can seek or redraw any number of times without reapplying a skill.
+  for (const p of players) {
+    const cast = p.cast;
+    if (!cast) continue;
+    cast.tick?.(p, players[1-p.i], p.duration - p.remain);
+    if (p.remain <= 1e-8 && p.cast === cast) {
+      cast.stop?.();
+      p.remain = p.lock = 0;
+      p.cast = null;
+    }
+  }
   // Hitstop begins on the frame that connects. A queued command cannot
   // replace the contact pose until the stop is over.
   // Resolve a ready cut-in atomically before consuming either normal.
@@ -529,38 +599,15 @@ function fightTick(dt) {
       wasAir = p.y > 0;
     const free = !p.stun && !p.guard && !p.lock && !p.dash && !p.arc;
     advanceRunner(p, o, key, dt, free);
+    const profile = Combat[p.k];
     if (free) {
       if (taps.has(key.jump) && !p.y) p.vy = JUMP_SPEED;
-      if (taps.has(key.hit)) {
-        startNormal(p);
-      } else if (!p.k && taps.has(key.skill1) && !p.cd[0] && !p.y) {
-        p.arc = 0.78;
-        animate(p, 48, 0.78);
-        p.cd[0] = 5;
-        p.connected = false;
-        p.vy = 0;
-        tone(210, 880, 0.34);
-      } else if (p.k) {
-        if (taps.has(key.skill1) && !p.cd[0]) startStatsSkill(p,0);
-        else if (taps.has(key.skill2) && !p.cd[1]) startStatsSkill(p,1);
-      }
-    }
-    if (
-      !p.k &&
-      !p.guard &&
-      !p.stun &&
-      !p.lock &&
-      !p.dash &&
-      !p.cd[1] &&
-      taps.has(key.skill2)
-    ) {
-      p.dash = 0.22;
-      animate(p, 56, 0.43);
-      p.vy = p.arc ? (p.arc / 0.78 - 0.5) * 2100 : 0;
-      p.arc = 0;
-      p.connected = false;
-      p.cd[1] = 6;
-      tone(850, 140, 0.23);
+      if (taps.has(key.hit)) startNormal(p);
+      else if (taps.has(key.skill1) && !p.cd[0]) profile.skill(p,0);
+      else if (taps.has(key.skill2) && !p.cd[1]) profile.skill(p,1);
+    } else if (p.arc && profile.cancelArc && !p.guard && !p.stun && !p.lock &&
+               !p.dash && !p.cd[1] && taps.has(key.skill2)) {
+      profile.skill(p,1);
     }
     if (p.arc) {
       p.arc = Math.max(0, p.arc - dt);
@@ -575,7 +622,7 @@ function fightTick(dt) {
         p.lock = 0.21;
         p.vy = 0;
       }
-    } else {
+    } else if (!p.cast?.airborne) {
       p.vy -= 1800 * dt;
       p.y += p.vy * dt;
     }
@@ -611,7 +658,7 @@ function fightTick(dt) {
     a.x = mid - 59 * side;
     b.x = mid + 59 * side;
   }
-  tickStats(dt);
+  for (const profile of Combat) profile.tick?.(dt);
   taps.clear();
   finish();
 }

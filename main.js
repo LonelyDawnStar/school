@@ -55,7 +55,7 @@ function menuInput(input) {
       else change("home");
     } else if (has("LB") || has("RB")) {
       gallerySwitch((galleryMode + (has("LB") ? 2 : 1)) % 3);
-    } else if (has("Left") || has("Right")) Cinema.switchActor();
+    } else if (has("Left") || has("Right")) Cinema.switchActor(has("Left") ? -1 : 1);
     else if (galleryMode === 1 && (has("Up") || has("Down")))
       galleryStep(has("Up") ? -1 : 1);
     else if (galleryMode === 1 && has("X")) flipGallery();
@@ -179,6 +179,10 @@ async function loadGame() {
             ok();
           };
           im.onerror = () => {
+            if (optionalSubjectArt.has(name)) {
+              console.warn("과목 이미지 로드 실패", url);
+              return ok();
+            }
             if (!url.startsWith("visual07/art/")) return fail(Error(name));
             // Visual07 can display the title and portraits using the base assets.
             if (name !== "vStage") return ok();
@@ -197,12 +201,19 @@ async function loadGame() {
       }
     }),
   ]);
-  MotionAssets.load();
+  MotionAssets.load(selected);
   change("home");
-  const motion = new URLSearchParams(location.search).get("motion");
+  const params = new URLSearchParams(location.search);
+  const motion = params.get("motion"), subject = params.get("subject");
   const preview = {ruler:5,scatter:8,histogram:9,binomial:10}[motion];
   if (motion==="demo" || motion==="impact" || motion==="impact-stats")
-    startDemo(motion==="impact-stats"?1:0);
+    startDemo(motion==="impact-stats"?1:firstDemoFor(subject));
+  else if (motion==="gallery" && subjectIndex(subject)>=0) {
+    change("gallery");
+    galleryK=subjectIndex(subject);
+    galleryAction=0;
+    gallerySwitch(params.get("tab")==="cut" ? 2 : 1);
+  }
   else if (Number.isInteger(preview)) {
     change("gallery");
     galleryK = 1;
