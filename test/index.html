@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; base-uri 'none'">
+<title>DHU-4500D 조이스틱 테스트 · 교과대전</title>
+<style>:root{--lime:#c1fa57;--ice:#72e6fc;--t:#f6f7fc;--soft:#abb1c6;--line:#343748;--dim:#11131d;--mono:"Consolas",monospace;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;color:var(--t);background:radial-gradient(ellipse 80% 540px at 42% -110px,#20283d,transparent),#0e1019;font:15px/1.55 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif;letter-spacing:-.03em}
+button,select{font:inherit;font-weight:700;color:inherit;letter-spacing:-.025em;cursor:pointer;border:1px solid #44485b;border-radius:9px;padding:10px 16px;background:#272a3a}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:disabled{cursor:default;opacity:.45}
+button:hover:enabled,select:hover{background:#35394c;border-color:#8489a6}
+button:focus-visible,select:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
+button:active:enabled{transform:translateY(1px)}
+[hidden]{display:none!important}
+button svg,.devices svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;fill:none;flex:none}
+header{background:#12141eee;border-bottom:1px solid var(--line)}
+.wrap{width:min(1190px,94%);margin:auto}
+.top,.bar,.heading,.vtop,.logo,.status,.devices,.title,.live,.topActions,.checks>div,.row{display:flex;align-items:center}
+.bar,.top,.heading,.vtop,.row{justify-content:space-between;gap:12px}
+.top{min-height:68px}
+.logo{gap:19px}
+.logo>span{font-weight:1000;font-size:23px;letter-spacing:-.075em;transform:skew(-12deg);text-shadow:2px 2px #000;-webkit-text-stroke:.7px}
+.logo>span span{color:var(--lime)}
+.logo b{font:bold 13px var(--mono);letter-spacing:2.1px;border-left:1px solid #414556;padding-left:17px;color:#c2c8da}
+.topActions{gap:10px;font-size:14px}
+.ghost,.text{background:transparent;border:1px solid transparent;color:#c3c8db}
+.heading{margin:25px 0 20px}
+.title{gap:16px}
+h1,h2,h3,p{margin:0}
+h1{font-size:30px;letter-spacing:-1.6px}
+h2{font-size:19px;letter-spacing:-.9px}
+h3{font-size:clamp(21px,2.1vw,27px);letter-spacing:-1.3px}
+.tag{font:700 14px var(--mono);letter-spacing:.1px;color:var(--ice);background:#15303d;border:1px solid #335463;border-radius:6px;padding:5px 9px}
+.devices{position:relative;width:min(365px,43%)}
+.devices svg{position:absolute;left:14px;color:var(--soft);width:23px;height:23px;pointer-events:none}
+select{width:100%;padding-left:48px;font-size:14px;background:#191c29;text-overflow:ellipsis;height:46px}
+.grid,.panels{display:grid;grid-template-columns:minmax(0,1.66fr) minmax(407px,1fr);gap:18px}
+.panel{border:1px solid var(--line);background:#1a1d2b;border-radius:18px;min-width:0;padding:22px 24px;box-shadow:0 6px 24px #0406111a}
+.visual{display:flex;flex-direction:column;justify-content:space-between;gap:6px;background:radial-gradient(ellipse at 46% 40%,#28304b64,transparent 75%),radial-gradient(#47507066 .9px,transparent 1px) 1px 1px / 12px 12px,#171b2a;overflow:hidden;position:relative;padding:18px 20px}
+.vtop{font-size:13px;color:#b1b9d2;font-weight:bold;letter-spacing:.03em}
+.status{gap:9px;border-radius:28px;background:#292d3d;border:1px solid #47495f;padding:5px 13px;color:#d3d7e5;letter-spacing:0}
+.status i{display:block;width:8px;height:8px;border-radius:50%;background:currentColor}
+.status.yes{color:var(--lime);background:#253623;border-color:#465c2b}
+.status.yes i{box-shadow:0 0 10px #bafa5799}
+.board{width:100%;margin:auto;max-width:710px}
+#board{display:block;width:100%;user-select:none;filter:drop-shadow(0 10px 13px #03041277)}
+#board text{font-family:Arial,sans-serif}
+#knob{transition:transform .068s ease-out}
+.act{cursor:pointer}
+.target .ring{stroke:var(--ice);stroke-width:5;fill:#123e47}
+.mapped .ring{stroke:var(--lime)}
+.mapped .face{fill:#ddf8c9}
+.pushed .face,.pushed .ring{fill:var(--lime);stroke:var(--lime)}
+.pushed{filter:drop-shadow(0 0 7px #bafb57bb)}
+.target .face{fill:var(--ice)}
+.act:hover .ring{stroke:white}
+.live{gap:14px;background:#0d101bdd;border-radius:11px;border:1px solid #353c52;padding:11px 16px;min-height:50px}
+.live span{color:var(--soft);font-size:13px;white-space:nowrap;font-weight:bold}
+.live strong{font-size:16px;color:var(--ice);line-height:1.4;overflow-wrap:anywhere}
+#multi{margin-left:auto}
+.guide{display:flex;flex-direction:column}
+.counter{color:var(--lime);font:700 17px var(--mono)}
+.steps{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;margin-top:14px}
+.steps i{height:6px;border-radius:2px;background:#393d50}
+.steps i.ok{background:var(--lime)}
+.steps i.next{background:var(--ice)}
+.prompt{margin:24px 0 18px;min-height:133px}
+.prompt small{color:var(--ice);font-size:13px;letter-spacing:1px;font-weight:bold;display:block;margin-bottom:7px}
+.prompt p,dialog p{margin-top:7px;color:#c2c7d9;word-break:keep-all;line-height:1.7}
+.cta{font-size:17px;border-radius:10px;border:0;color:#172009;background:var(--lime);width:100%;min-height:52px;font-weight:900}
+.cta:hover:enabled{background:#dbff93}
+.cta:disabled{background:#323747;color:#929bb4;opacity:1}
+.cta svg{width:16px}
+.sub{display:flex;gap:8px}
+.sub button{flex:1;height:52px;padding:6px;font-size:14px}
+#stop{color:#ff9ca6}
+.checks{border-top:1px solid var(--line);padding-top:20px;margin-top:23px;display:grid;gap:12px}
+.checks>div{gap:12px}
+.checks span{color:var(--soft);width:32px;font-size:14px;font-weight:700}
+.checks>div>div{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;flex:1}
+.checks button{height:36px;font:700 15px Arial,sans-serif;padding:0;background:#242838;border:1px solid #40455a;border-radius:8px;color:#c3c8db}
+.checks #checkKey button:last-child{font-size:11px}
+.checks .ok,.mapping button.ok{color:var(--lime);background:#27342a;border-color:#4b633a}
+.checks .next{color:var(--ice);border-color:var(--ice);background:#213c4a}
+.checks .push{background:var(--lime);color:#09160e}
+#tip{margin-top:auto;padding-top:17px;color:#acb5cc;font-size:13px;word-break:keep-all}
+.panels,.mapping{margin-top:18px}
+.text{font-size:13px;padding:3px 6px;gap:4px}
+.text svg{width:15px;height:15px}
+#counts,.muted,.details,footer{font-size:13px;color:var(--soft)}
+.muted{margin-top:14px;word-break:keep-all}
+#rawB{display:flex;gap:7px;flex-wrap:wrap}
+#rawB:not(:empty),#rawA:not(:empty){margin-top:14px}
+#rawB span{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:45px;height:41px;gap:2px;padding:4px;background:#262b3b;border-radius:7px;border:1px solid #3a4157;font:bold 14px var(--mono);color:#ced5ea}
+#rawB small{font-size:10px;font-weight:normal;opacity:.76}
+#rawB .pressed{color:#162108;background:var(--lime);border-color:transparent}
+#rawA{display:grid;grid-template-columns:1fr 1fr;gap:9px 22px}
+.ax{display:flex;align-items:center;gap:12px;font:13px var(--mono);color:#cad0e3}
+.track{flex:1;background:#383e55;border-radius:6px;height:8px;position:relative}
+.track:before{content:"";position:absolute;left:50%;top:-3px;height:14px;width:1px;background:#8890ac}
+.track b{display:block;background:var(--ice);position:absolute;width:5px;height:14px;top:-3px;border-radius:4px;transform:translateX(-50%)}
+.ax em{font-style:normal;text-align:right;width:58px;color:var(--ice)}
+.details:not(:empty){border-top:1px solid var(--line);margin-top:17px;padding-top:10px;overflow-wrap:anywhere}
+#log{max-height:214px;overflow:auto;margin-top:8px}
+.row{border-bottom:1px solid #2f3446;padding:8px 0;font-size:14px}
+.row small,.row code{color:#a6b2c9;font:12px var(--mono)}
+.row b{flex:1;text-align:right;color:var(--ice)}
+.row code{color:#f1f4ff;min-width:40px}
+.row.end b,.row.end code{color:#969fba}
+#mapping{display:grid;gap:7px;grid-template-columns:repeat(8,1fr);margin-top:17px}
+.mapping button{display:flex;flex-direction:column;padding:8px 4px;gap:3px;font-size:14px}
+.mapping button small{color:#bbc6d8;font:12px var(--mono);overflow-wrap:anywhere}
+footer{text-align:center;padding:24px}
+dialog{background:#202435;color:var(--t);padding:28px;border:1px solid #54596b;border-radius:15px;max-width:min(92vw,540px)}
+dialog::backdrop{background:#070913bb}
+dialog ol{padding-left:22px}
+dialog li{margin-bottom:10px}
+dialog .cta{margin-top:16px}
+@media(max-width:1050px){.grid,.panels{grid-template-columns:minmax(0,1.45fr) minmax(354px,1fr);gap:12px}.panel{padding:17px}.checks>div{gap:4px}.checks>div>div{gap:4px}.live{gap:8px;padding:9px}#multi{font-size:11px}.prompt{margin:15px 0;min-height:125px}}
+@media(max-width:820px){.wrap{max-width:680px}.grid,.panels{grid-template-columns:100%}.top{min-height:58px}.heading{margin:18px 0 12px;flex-wrap:wrap}.devices{width:100%}.logo b{display:none}.prompt{min-height:0}.checks{margin-top:16px;padding-top:14px}#mapping{grid-template-columns:repeat(4,1fr)}.topActions button{padding:7px 10px}h1{font-size:24px}.visual{padding:12px}.board{max-width:480px}}
+@media(max-width:500px){.live{flex-wrap:wrap}.live strong{font-size:13px}.visual{gap:2px}.guide{padding:15px}.vtop{font-size:11px}.status{padding:4px 8px}.logo>span{font-size:19px}.checks button{height:30px;font-size:13px}.prompt p{font-size:14px}#rawA{grid-template-columns:100%}.topActions{gap:1px}.tag{font-size:12px}.title{gap:8px}#mapping{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+select:disabled{opacity:1;color:#bec5d7}
+#dirMarks .pushed .face{fill:#0d1b17}
+#dirMarks .target .face{fill:#082836}
+#dirMarks .pushed .ring{stroke-width:4}
+.act.target{filter:drop-shadow(0 0 6px #72e6fc77)}
+.checks button:disabled{opacity:.72}
+@media(max-width:500px){.live{gap:6px}.live strong{width:70%}.guide .prompt{min-height:95px}.mapping button small{font-size:10px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-1 .8-2 1-2 3m0 3h.01"/></symbol>
+<symbol id="pad" viewBox="0 0 24 24"><path d="M4 7h16l2 9c.6 4-3 5-5 2l-2-3H9l-2 3c-2 3-5.6 2-5-2zM6 11h4m-2-2v4m8-1h.1m2-2h.1"/></symbol>
+<symbol id="again" viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4L19 12L6 20Z"/></symbol>
+</defs></svg>
+<header><div class="wrap top">
+<a href="../index.html" title="교과대전 열기" style="text-decoration:none;color:inherit" class="logo"><span>교과<span>대전</span></span><b>INPUT LAB</b></a>
+<div class="topActions"><button class="ghost" id="help"><svg><use href="#question"/></svg>사용법</button><button id="export"><svg><use href="#download"/></svg>결과 저장</button></div>
+</div></header>
+<main class="wrap">
+<div class="heading">
+<div class="title"><h1>조이스틱 테스트</h1><span class="tag">DHU-4500D</span></div>
+<div class="devices"><svg><use href="#pad"/></svg><select id="dev" aria-label="검사할 장치"><option>USB 조이스틱 연결 대기</option></select></div>
+</div>
+<section class="grid">
+<div class="visual panel">
+<div class="vtop"><div class="status" id="status" role="status"><i></i><span id="state">연결 대기</span></div><span id="modeLabel">다훈전자 · USB JOYSTICK</span></div>
+<div class="board"><svg id="board" viewBox="0 0 800 478" aria-label="다훈 DHU-4500D 실제 조이스틱 배치">
+<defs>
+<linearGradient id="rim" x2=".1" y2="1"><stop stop-color="#868999"/><stop offset=".08" stop-color="#11141e"/><stop offset=".92" stop-color="#292c38"/><stop offset="1" stop-color="#090b0f"/></linearGradient>
+<linearGradient id="body" x2=".54" y2="1"><stop stop-color="#4d5260"/><stop offset=".5" stop-color="#383b48"/><stop offset=".92" stop-color="#272b35"/><stop offset="1" stop-color="#1a1d25"/></linearGradient>
+<linearGradient id="but" x2=".25" y2="1"><stop stop-color="white"/><stop offset=".13" stop-color="#d7e2ee"/><stop offset=".85" stop-color="#becbdb"/><stop offset="1" stop-color="#939fb0"/></linearGradient>
+<radialGradient id="ball" cx=".32" cy=".23" r=".78"><stop stop-color="#616b80"/><stop offset=".4" stop-color="#2e3240"/><stop offset=".75" stop-color="#121620"/><stop offset=".9" stop-color="#080a0e"/><stop offset="1" stop-color="#252831"/></radialGradient>
+<radialGradient id="base"><stop stop-color="#10121a"/><stop offset=".84" stop-color="#262833"/><stop offset="1" stop-color="#131621"/></radialGradient>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(36)"><path d="M0 0V8" stroke="#8a8f9e" stroke-width="3"/></pattern>
+</defs>
+<path d="M203 34C193 7 181 -1 154 -8" stroke="#080b10" stroke-width="21" fill="none"/>
+<rect x="34" y="35" width="732" height="429" rx="34" fill="#000" opacity=".44"/>
+<rect x="35" y="24" width="730" height="425" rx="31" fill="url(#rim)" stroke="#0c0e15" stroke-width="5"/>
+<rect x="40" y="28" width="720" height="404" rx="26" fill="url(#body)" stroke="#6d707a" stroke-width="1.5"/>
+<path d="M40 139H760M41 379H437M41 394H442" stroke="#151820" stroke-width="4"/><path d="M40 142H760M41 382H437M41 397H442" stroke="#8b8f9b" stroke-width="1.4"/>
+<rect x="70" y="61" width="148" height="43" rx="6" fill="#1f222e" stroke="#888b96"/>
+<text x="144" y="89" font-size="22" fill="#fcfcfa" font-weight="900" font-style="italic" text-anchor="middle">DAHOON</text>
+<path d="M82 95h125l-14 4H82" fill="#c1fa57"/>
+<rect x="393" y="52" width="339" height="72" rx="4" fill="#2b2f3a" stroke="#90939e"/>
+<path d="M606 53H731V123H652Z" fill="url(#hatch)" opacity=".56"/>
+<text x="411" y="88" font-size="28" font-weight="900" font-style="italic" fill="#f9f9fa">DHU-4500D</text>
+<text x="412" y="108" font-size="12.5" letter-spacing="2" fill="#cdd2e1">USB ARCADE STICK</text>
+<g fill="#151820" stroke="#7d838e"><circle cx="286" cy="59" r="6"/><circle cx="354" cy="59" r="6"/><rect x="300" y="50" width="40" height="16" rx="3"/><rect x="318" y="49" width="19" height="18" rx="2" fill="#383c44"/></g>
+<circle id="led" cx="374" cy="60" r="5" fill="#676b78"/><circle cx="374" cy="83" r="5" fill="#212630"/><circle cx="374" cy="106" r="5" fill="#212630"/>
+<path d="M480 141L512 181 353 334 389 379 H612L598 351 739 212 697 141" fill="#181b24" fill-opacity=".43" stroke="#9fa3aa" stroke-width="3"/>
+<path d="M461 141l32 38 -159 154 37 47 M686 141l38 70 -141 139 13 30" fill="none" stroke="#7c808d" stroke-width="2.4"/>
+<path d="M632 361h94l-8 8h-94zm-16 15h68l-8 8h-68z" fill="#1b1e29" opacity=".78"/>
+<circle cx="200" cy="258" r="111" fill="url(#base)" stroke="#0e1016" stroke-width="5"/>
+<circle cx="200" cy="258" r="106" fill="none" stroke="#686c79" stroke-width="1.8"/>
+<circle cx="200" cy="258" r="84" fill="#10121a" stroke="#000" stroke-width="1.4"/>
+<g id="dirMarks"></g>
+<g id="knob" pointer-events="none">
+<ellipse cx="205" cy="269" rx="73" ry="70" fill="#000" opacity=".49"/>
+<circle cx="200" cy="253" r="71" fill="url(#ball)" stroke="#090a0f" stroke-width="2"/>
+<path d="M143 233q14-50 69-47q-41 7-58 52z" fill="#c5d9f4" opacity=".31"/>
+<ellipse cx="172" cy="211" rx="15" ry="6.5" transform="rotate(-35 172 211)" fill="#ebf6ff" opacity=".47"/>
+<path d="M148 296q55 37 107-5q-30 56-107 5" fill="#b6c7df" opacity=".15"/>
+</g><g id="keys"></g>
+</svg></div>
+<div class="live"><span>현재 입력</span><strong id="live">신호 대기 중</strong><span id="multi"></span></div>
+</div>
+<div class="panel guide">
+<div class="bar"><h2>작동 검사</h2><b class="counter" id="progress">0 / 16</b></div>
+<div id="steps" class="steps"></div>
+<div class="prompt" aria-live="polite"><small id="phase">STEP 01 &nbsp; / &nbsp; 연결</small><h3 id="task">USB를 연결해 주세요</h3><p id="desc">조이스틱을 PC에 연결한 뒤, 이 창에서 1번 버튼을 눌렀다 놓으세요.</p></div>
+<div id="action"><button id="start" class="cta" disabled><svg><use href="#play"/></svg><span>순서대로 검사</span></button>
+<div class="sub" id="sub" hidden><button id="prev">이전</button><button id="skip">건너뛰기</button><button id="stop">중지</button></div></div>
+<div class="checks"><div><span>버튼</span><div id="checkKey"></div></div><div><span>레버</span><div id="checkDir"></div></div></div>
+<div id="tip">검사 중에는 표시된 곳만 조작한 뒤 손을 떼세요.</div>
+</div>
+</section>
+<section class="panels">
+<div class="panel raw"><div class="bar"><h2>실시간 신호</h2><span id="counts">장치 미연결</span></div>
+<div id="rawEmpty" class="muted">연결되면 PC가 읽은 버튼 번호와 축 값을 여기에 표시해요.</div>
+<div id="rawB"></div><div id="rawA"></div>
+<div class="details" id="deviceName"></div>
+</div>
+<div class="panel history"><div class="bar"><h2>입력 기록</h2><button id="clear" class="text"><svg><use href="#again"/></svg>기록 지우기</button></div>
+<div id="log" aria-live="off"></div></div>
+</section>
+<section class="panel mapping"><div class="bar"><h2>실물 버튼과 PC 신호</h2><button class="text" id="reset">검사 초기화</button></div><div id="mapping"></div><p class="muted">B0는 브라우저의 첫 번째 버튼, AX0은 첫 번째 축이에요. 검사한 항목을 누르면 해당 위치만 다시 지정할 수 있어요.</p></section>
+<footer>교과대전 &nbsp; / &nbsp; DHU-4500D &nbsp; · &nbsp; 입력 정보는 이 PC에서만 처리됩니다. · <a style="color:#c1fa57" href="../index.html">교과대전 열기</a></footer>
+</main>
+<dialog id="modal"><h2>조이스틱 테스트 사용법</h2>
+<ol>
+<li>USB를 연결하고 이 창을 선택한 뒤 조이스틱 버튼을 한 번 눌렀다 놓으세요. 패드가 여러 개면 상단 목록에서 검사할 장치를 선택하세요.</li>
+<li>레버를 중앙에 놓고 버튼에서 손을 뗀 뒤 <b>순서대로 검사</b>를 누르세요. 순서대로 1~7번, SELECT, 8방향을 각각 한 번씩 조작하세요. 레버는 방향마다 중앙으로 돌려주세요.</li>
+<li>기록된 곳은 녹색으로 표시돼요. 신호가 없으면 건너뛰고, 잘못 등록했다면 해당 위치를 클릭해 다시 검사하세요. 같은 신호가 두 곳에 들어오면 알려 드려요.</li>
+<li>검사가 끝나면 버튼을 여러 개 눌러 동시 입력을 확인하세요. <b>결과 저장</b>으로 장치 정보·실제 입력 번호·누락 항목이 담긴 JSON을 받으세요. 두 대라면 각각 저장하세요.</li>
+</ol>
+<h3>아무 반응이 없을 때</h3>
+<p>테스트 링크를 PC용 Chrome 또는 Edge에서 직접 여세요. USB를 다시 연결한 뒤 버튼을 눌러 보세요. Windows에서는 <b>Win + R</b>을 눌러 <b>joy.cpl</b>을 실행하고 장치 속성의 테스트 화면에서 반응을 확인할 수 있어요.</p>
+<p>이 도구는 브라우저에서 받은 신호만 검사해요. 장치의 LED와 별도 스위치 자체는 판정하지 않아요.</p>
+<button id="ok" class="cta">확인</button></dialog>
+<script>'use strict';
+const $=id=>document.getElementById(id);
+const set=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t};
+const dirs=['↑','↗','→','↘','↓','↙','←','↖'];
+const dnames=['위','오른쪽 위','오른쪽','오른쪽 아래','아래','왼쪽 아래','왼쪽','왼쪽 위'];
+const short=['1','2','3','4','5','6','7','SEL',...dirs];
+const label=short.map((v,i)=>i<7?v+'번':i===7?'SELECT':dirs[i-8]+' '+dnames[i-8]);
+const order=[0,1,2,3,4,5,6,7,8,10,12,14,9,11,13,15];
+const points=[[502,374],[558,312],[613,250],[669,188],[446,312],[502,250],[558,188],[320,94]];
+const N=16, range=n=>Array.from({length:n},(_,i)=>i);
+const fmt=v=>String(v).padStart(2,'0');
+const S=(key,i)=>$(key+i);
+const svgWrap=(i,s)=>'<g class="act" id="key'+i+'">'+s+'</g>';
+$('keys').innerHTML=points.map(([x,y],i)=>{
+ const r=i===7?17:30;
+ return svgWrap(i,`<g transform="translate(${x} ${y})">
+ <circle cy="3" r="${r+6}" fill="#080913"/><circle class="ring" r="${r+4}" stroke="#606671" stroke-width="2" fill="#0f131a"/>
+ <circle class="face" r="${r}" fill="url(#but)" stroke="#878b99" stroke-width="1.8"/>
+ <text y="${i===7?34:8}" fill="${i===7?'#e9f0fb':'#232938'}" font-size="${i===7?13:23}" font-weight="900" text-anchor="middle">${i===7?'SELECT':i+1}</text>
+ </g>`);
+}).join('');
+$('dirMarks').innerHTML=dirs.map((d,i)=>svgWrap(i+8,`<g transform="rotate(${45*i} 200 258)"><path class="ring" d="M175 156 Q200 150 225 156 L219 174 Q200 169 181 174 Z" fill="#404556" stroke="#181a24" stroke-width="1.5"/><path d="M191 168L200 157L209 168Z" fill="#8993a9" class="face"/></g>`)).join('');
+for(const i of range(N)){
+ const el=document.createElement('button'); el.id='check'+i;el.textContent=short[i];el.title=label[i]+' 개별 검사';el.onclick=()=>begin(i);
+ $(i<8?'checkKey':'checkDir').append(el);
+ const b=document.createElement('button');b.id='map'+i;b.title=el.title;b.onclick=el.onclick;
+ b.append(i<8?label[i]:short[i],document.createElement('small'));$('mapping').append(b);
+ const tick=document.createElement('i');tick.id='tick'+i;$('steps').append(tick);
+ S('key',i).onclick=el.onclick;
+}
+let active=null, wizard=null, blocked='', reportNote='', noteUntil=0;
+let registry=new Map(), roster='', saved=new Map(), resetArmed=0;
+let current=()=>registry.get(active);
+const signatureKey=d=>'cc.dhu.v1.'+JSON.stringify([d.id,d.nb,d.na,d.index]);
+function flash(t){reportNote=t;noteUntil=performance.now()+3500}
+function remember(d){
+ const k=signatureKey(d),str=JSON.stringify({neutral:d.neutral,map:d.map});
+ saved.set(k,str);
+ try{localStorage.setItem(k,str)}catch{}
+}
+function restore(d){
+ try{
+  const k=signatureKey(d),item=JSON.parse(saved.get(k)||localStorage.getItem(k)||'null');
+  if(!item||item.map?.length!==16||item.neutral?.length!==d.na||!item.neutral.every(Number.isFinite))return;
+  if(!item.map.every(v=>v===null||(v.b?.every(i=>Number.isInteger(i)&&i>=0&&i<d.nb)&&v.a?.every(t=>Array.isArray(t)&&t.length===2&&Number.isInteger(t[0])&&t[0]>=0&&t[0]<d.na&&Number.isFinite(t[1])))))return;
+  d.map=item.map;d.neutral=item.neutral;d.restored=true;
+ }catch{}
+}
+const newStats=()=>({maxButtons:0,combo:[],maxLogical:0,logicalCombo:[],seen:[],presses:[],axisMin:[],axisMax:[],events:[],mappedHits:range(16).map(()=>0)});
+function newDevice(p){
+ const d={id:String(p.id||'USB Joystick'),index:p.index,mapping:p.mapping||'',nb:p.buttons.length,na:p.axes.length,
+  connected:true,neutral:Array.from(p.axes),map:range(N).map(()=>null),stats:newStats(),restored:false,
+  previous:new Set(),previousLogical:new Set(),bs:[],xs:[],held:[],now:[],last:'',lastAt:0};
+ restore(d);return d;
+}
+function log(d,code,desc,end=false){
+ const now=new Date();
+ d.stats.events.unshift({time:[now.getHours(),now.getMinutes(),now.getSeconds()].map(fmt).join(':')+'.'+String(now.getMilliseconds()).padStart(3,'0'),code,desc,end});
+ if(d.stats.events.length>150)d.stats.events.pop();
+ if(!end){d.last=code;d.lastAt=performance.now()}
+ if(d===current())paintLog();
+}
+function paintLog(){
+ const d=current(), panel=$('log');
+ panel.replaceChildren();
+ if(!d?.stats.events.length){const p=document.createElement('p');p.className='muted';p.textContent='버튼과 레버를 조작하면 최근 신호가 쌓여요.';panel.append(p);return;}
+ for(const ev of d.stats.events.slice(0,20)){
+  const row=document.createElement('div');row.className='row'+(ev.end?' end':'');
+  for(const [tag,v] of [['small',ev.time],['code',ev.code],['b',ev.desc]]){
+   const el=document.createElement(tag);el.textContent=v;row.append(el);
+  }panel.append(row);
+ }
+}
+function pick(n){
+ active=n;wizard=null;resetArmed=0;noteUntil=0;
+ const d=current();
+ $('dev').value=n===null?'':String(n);
+ $('rawB').innerHTML=range(d?.nb||0).map(i=>'<span id="rb'+i+'">B'+i+'<small id="rv'+i+'"></small></span>').join('');
+ $('rawA').innerHTML=range(d?.na||0).map(i=>'<div class="ax">AX'+i+'<div class="track"><b id="at'+i+'"></b></div><em id="av'+i+'"></em></div>').join('');
+ set('deviceName',d?d.id+'  ·  장치 #'+d.index+'  ·  '+(d.mapping||'비표준 배치'):'');
+ set('counts',d?'버튼 '+d.nb+'개  /  축 '+d.na+'개':'장치 미연결');
+ $('rawEmpty').hidden=!!d;
+ paintLog();paint();
+}
+function sync(devices){
+ const prev=current(),wasOn=prev?.connected;
+ for(const d of registry.values())d.connected=false;
+ for(const p of devices){
+  let d=registry.get(p.index);
+  if(!d||d.id!==String(p.id||'USB Joystick')||d.nb!==p.buttons.length||d.na!==p.axes.length){
+    d=newDevice(p);registry.set(p.index,d);
+  }
+  d.connected=true;
+ }
+ const all=Array.from(registry.values());
+ $('dev').replaceChildren();
+ if(!all.length)$('dev').add(new Option('USB 조이스틱 연결 대기',''));
+ for(const d of all)$('dev').add(new Option('#'+d.index+'  '+(d.connected?'':'[분리됨] ')+d.id,String(d.index)));
+ $('dev').disabled=!all.length;
+ if(!current()||(!current().connected&&devices.length))pick(devices[0]?.index??null);
+ else if(current()===prev&&wasOn&&prev.connected)$('dev').value=String(active);
+ else pick(active);
+}
+$('dev').onchange=()=>pick(Number($('dev').value));
+const code=s=>[...s.b.map(i=>'B'+i),...s.a.map(([i,v])=>'AX'+i+(v>0?'+':'')+Number(v.toFixed(2)))].join(' ');
+function signature(d){
+ return {b:[...d.held],a:d.xs.flatMap((v,i)=>Math.abs(v-d.neutral[i])>.16?[[i,+v.toFixed(4)]]:[])};
+}
+function same(s,t){
+ return s.b.length===t.b.length&&s.a.length===t.a.length&&s.b.every((n,i)=>n===t.b[i])&&
+   s.a.every(([n,v],i)=>n===t.a[i][0]&&Math.abs(v-t.a[i][1])<.13);
+}
+function matches(s,d){
+ return s.b.every(i=>d.held.includes(i))&&s.a.every(([i,v])=> {
+  const raw=d.xs[i],base=d.neutral[i];
+  if(Math.abs(base)>1.04 || d.map.slice(8).some(t=>t?.a.some(([j,x])=>j===i && Math.abs(x-v)>.13 && Math.sign(x-base)===Math.sign(v-base))))return Math.abs(raw-v)<.13;
+  return Math.sign(raw-base)===Math.sign(v-base)&&Math.abs(raw-base)>.4*Math.abs(v-base);
+ });
+}
+function read(d,p){
+ d.xs=Array.from(p.axes);
+ d.bs=Array.from(p.buttons,b=>typeof b==='number'?b:(b.value||Number(b.pressed)||0));
+ d.held=range(d.nb).filter(i=>p.buttons[i]?.pressed||d.bs[i]>.52);
+ const a=d.stats;
+ for(const [i,v] of d.xs.entries()){
+   a.axisMin[i]=Math.min(a.axisMin[i]??v,v);a.axisMax[i]=Math.max(a.axisMax[i]??v,v);
+ }
+ const ids=d.held.map(i=>'B'+i);
+ for(const [i,v] of signature(d).a)ids.push('AX'+i+(Math.abs(d.neutral[i])>1.04?'='+v.toFixed(2):v>d.neutral[i]?'+':'−'));
+ const signals=new Set(ids);
+ for(const k of d.previous)if(!signals.has(k))log(d,k,'해제',true);
+ for(const k of signals)if(!d.previous.has(k)){
+   if(k.startsWith('B')){
+    const i=+k.slice(1);if(!a.seen.includes(i))a.seen.push(i);
+    a.presses[i]=(a.presses[i]||0)+1;
+   }
+   log(d,k,k.startsWith('B')?'눌림':'축 이동');
+ }
+ d.previous=signals;
+ if(d.held.length>a.maxButtons){a.maxButtons=d.held.length;a.combo=[...d.held]}
+ const hits=range(N).filter(i=>d.map[i]&&matches(d.map[i],d));
+ const directions=hits.filter(i=>i>=8).sort((i,j)=>d.map[j].a.length+d.map[j].b.length-d.map[i].a.length-d.map[i].b.length);
+ d.now=hits.filter(i=>i<8);
+ if(directions.length)d.now.push(directions[0]);
+ if(d.now.filter(i=>i<8).length>=2&&d.now.some(i=>i>=8)&&(!a.mixedCombo||a.mixedCombo.length<d.now.length)) a.mixedCombo=d.now.map(i=>label[i]);
+ if(d.now.length>a.maxLogical){a.maxLogical=d.now.length;a.logicalCombo=d.now.map(i=>label[i])}
+ for(const n of d.now)if(!d.previousLogical.has(n))a.mappedHits[n]++;
+ d.previousLogical=new Set(d.now);
+}
+function begin(one=null){
+ const d=current();
+ if(!d?.connected)return;
+ resetArmed=0;noteUntil=0;
+ const single=one!==null;
+ if(!single && d.map.every(Boolean)){
+   d.map=range(N).map(()=>null);
+   d.restored=false;d.stats=newStats();d.last='';
+   remember(d);paintLog();
+ }
+ const first=single?one:order.find(i=>!d.map[i])??0;
+ wizard={pos:order.indexOf(first),single,base:!d.map.some(Boolean),phase:'center',since:performance.now(),prevAxes:[...d.xs],error:''};
+ if(wizard.base&&d.held.length)wizard.since=performance.now();
+}
+function next(pos){
+ if(wizard.single||pos>=N){
+   wizard=null;flash(current().map.every(Boolean)?'검사 완료! 결과 저장으로 JSON 파일을 받을 수 있어요.':'빈 항목을 눌러 개별 검사할 수 있어요.');
+ }else{
+   wizard={pos,single:false,phase:'release',since:0,error:''};
+ }
+}
+function retry(reason){
+ wizard.phase='release';wizard.error=reason;wizard.since=0;
+}
+function learn(d,now){
+ const w=wizard;if(!w||!d.connected)return;
+ const k=order[w.pos], s=signature(d);
+ if(w.phase==='center'){
+   if(d.held.length||d.xs.some((v,i)=>Math.abs(v-w.prevAxes[i])>.09)){
+    w.since=now;w.prevAxes=[...d.xs];return;
+   }
+   if(now-w.since<550)return;
+   if(w.base){d.neutral=[...d.xs];remember(d);}
+   w.phase='release';w.since=now-180;return;
+ }
+ const idle=!s.b.length&&!s.a.length;
+ if(w.phase==='release'){
+   if(!idle){w.since=0;return;}
+   if(!w.since)w.since=now;
+   if(now-w.since>=100)w.phase='wait';
+   return;
+ }
+ if(w.phase==='wait'){
+   if(idle)return;
+   w.phase='read';w.error='';w.first=now;w.frames=[];w.idleAt=0;
+ }
+ if(w.phase==='read'){
+   if(!idle){
+    w.idleAt=0;
+    let group=w.frames.find(g=>same(g.s,s));
+    if(!group){group={s,count:0};if(w.frames.length<128)w.frames.push(group)}
+    group.count++;
+    return;
+   }
+   if(!w.idleAt)w.idleAt=now;
+   if(now-w.idleAt<110)return;
+   const groups=w.frames.sort((u,v)=>v.count-u.count);
+   let sample=groups[0].s;
+   const isDiag=k>=8&&k%2===1;
+   if(isDiag){
+    const chord=groups.find(g=>g.s.b.length+g.s.a.length===2&&g.count>=2);
+    if(chord)sample=chord.s;
+   }
+   if(!isDiag && (sample.b.length>1||sample.a.length>1) && groups.length>1 && k<8){
+    retry('여러 신호가 겹쳤어요. 버튼 하나만 다시 누르세요.');return;
+   }
+   if(k<8&&sample.b.length>1){retry('버튼 두 개가 감지됐어요. 하나만 다시 누르세요.');return;}
+   if(isDiag && !sample.b.length && sample.a.length===1 && Math.abs(d.neutral[sample.a[0][0]])<.08 && d.map.slice(8).filter(v=>v?.a.length).some(v=>v.a[0][0]!==sample.a[0][0])){
+    retry('대각선에 잠깐 멈춘 뒤 레버를 놓으세요.');return;
+   }
+   const duplicate=d.map.findIndex((m,i)=>m&&i!==k&&same(m,sample));
+   if(duplicate>=0){retry(label[duplicate]+'과 같은 신호예요. 다시 시도하거나 건너뛰세요.');return;}
+   d.map[k]=sample;d.restored=false;remember(d);log(d,code(sample),label[k]+' 확인');
+   next(w.pos+1);
+ }
+}
+$('start').onclick=()=>begin();
+$('skip').onclick=()=>{if(wizard)next(wizard.pos+1)};
+$('prev').onclick=()=>{if(wizard&&wizard.pos)next(wizard.pos-1)};
+$('stop').onclick=()=>{wizard=null;flash('완료한 항목은 유지했어요.')};
+$('reset').onclick=()=>{
+ const d=current();if(!d)return;
+ if(performance.now()>=resetArmed){resetArmed=performance.now()+3500;return}
+ d.map=range(N).map(()=>null);d.restored=false;d.neutral=[...d.xs];wizard=null;resetArmed=0;
+ remember(d);d.stats=newStats();d.last='';paintLog();flash('초기화했어요. 레버를 놓고 다시 검사하세요.');
+};
+$('clear').onclick=()=>{const d=current();if(!d)return;d.stats.events=[];d.last='';paintLog()};
+$('help').onclick=()=>{wizard=null;$('modal').showModal()};
+$('ok').onclick=()=>$('modal').close();
+function paint(){
+ const d=current(),on=!!d?.connected,w=wizard,k=w?order[w.pos]:-1;
+ const count=d?d.map.filter(Boolean).length:0, now=performance.now();
+ const held=on?d.held:[], hits=on?d.now:[];
+ const target=(i)=>w&&k===i;
+ $('status').classList.toggle('yes',on);
+ set('state',on?'연결됨 · #'+d.index:blocked?'사용 불가':d?'연결 끊김':'연결 대기');
+ set('modeLabel',on?(d.mapping==='standard'?'표준 배치':'직접 입력')+'  ·  '+Array.from(registry.values()).filter(x=>x.connected).length+'대 연결':'다훈전자 · USB JOYSTICK');
+ $('led').setAttribute('fill',on?'#c1fa57':'#676b78');
+ set('progress',count+' / 16');
+ for(let i=0;i<N;i++){
+  const mapped=!!d?.map[i],down=hits.includes(i),next=target(i);
+  const cls=(mapped?'ok ':'')+(next?'next ':'')+(down?'push':'');
+  S('check',i).className=cls;S('map',i).className=mapped?'ok':'';
+  S('tick',i).className=next?'next':mapped?'ok':'';
+  const c=S('map',i).lastChild,v=mapped?code(d.map[i]):'—';if(c.textContent!==v)c.textContent=v;
+  S('check',i).disabled=S('map',i).disabled=!on;
+  S('key',i).setAttribute('class','act'+(next?' target':mapped?' mapped':'')+(down?' pushed':''));
+ }
+ let dx=0,dy=0;
+ const dir=hits.find(i=>i>=8);
+ if(dir!==undefined){dx=Math.sin((dir-8)*Math.PI/4);dy=-Math.cos((dir-8)*Math.PI/4);}
+ else if(on&&!d.map.slice(8).some(Boolean)){
+  dx=Number(held.includes(15))-Number(held.includes(14))||d.xs[0]||0;
+  dy=Number(held.includes(13))-Number(held.includes(12))||d.xs[1]||0;
+  if(Math.abs(dx)>1.01||Math.abs(dx)<.18)dx=0;if(Math.abs(dy)>1.01||Math.abs(dy)<.18)dy=0;
+ }
+ const mag=Math.max(1,Math.hypot(dx,dy));
+ $('knob').setAttribute('transform','translate('+Math.round(28*dx/mag)+' '+Math.round(28*dy/mag)+')');
+ const raw=on?code(signature(d)):'';
+ const original=hits.map(i=>label[i]).join(' + ');
+ set('live',on?raw?(original?original+'  ·  ':'')+raw:(d.last&&now-d.lastAt<950?'직전 '+d.last:'중립'):'신호 대기 중');
+ set('multi',on?'최대 동시 버튼 '+d.stats.maxButtons+'개':'');
+ for(const [i,b] of (d?.bs||[]).entries()){
+  S('rb',i).className=held.includes(i)?'pressed':'';
+  set('rv'+i,on?b.toFixed(2):'—');
+ }
+ for(const [i,v] of (d?.xs||[]).entries()){
+  set('av'+i,on?v.toFixed(3):'—');
+  S('at',i).style.left=(on?Math.max(0,Math.min(100,50+50*v)):50)+'%';
+ }
+ $('reset').disabled=$('clear').disabled=!d;
+ set('reset',now<resetArmed?'한 번 더 눌러 초기화':'검사 초기화');
+ $('start').hidden=!!w;$('start').disabled=!on;$('sub').hidden=!w;
+ $('prev').disabled=!!w&&(w.pos===0||w.single);
+ const startText=count===16?'처음부터 다시 검사':count?'이어서 검사':'순서대로 검사';
+ if($('start').lastChild.textContent!==startText)$('start').lastChild.textContent=startText;
+ let phase='',task='',desc='',tip='';
+ if(!on){
+  phase='STEP 01  /  연결';
+  task=blocked?'입력을 읽을 수 없어요':d?'장치를 다시 연결하세요':'USB를 연결해 주세요';
+  desc=blocked||(d?'기록은 남아 있어요. 연결 후 조이스틱 버튼을 눌러 주세요.':'조이스틱을 PC에 연결한 뒤, 이 창에서 1번 버튼을 눌렀다 놓으세요.');
+  tip='장치가 보이지 않으면 오른쪽 위 사용법을 확인하세요.';
+ }else if(w){
+  phase=(w.single?'개별 검사':'TEST '+fmt(w.pos+1)+' / 16')+'  ·  '+(k<8?'버튼':'레버');
+  const key=label[k];
+  task=k<8?key+' 버튼을 누르세요':key+' 방향으로 미세요';
+  desc=k<8?'불이 켜진 버튼 하나를 눌렀다 놓으세요.':'해당 방향으로 잠깐 밀었다가 중앙으로 돌려주세요.';
+  if(w.phase==='center'){task='레버와 버튼을 놓으세요';desc='중앙 위치를 읽고 있어요. 잠시 손을 떼세요.'}
+  else if(w.phase==='read'){task=k>=8&&now-w.first<270?'방향을 잠깐 유지하세요':'이제 손을 떼세요';desc='입력 감지  ·  '+(raw||'중립 확인 중')}
+  else if(w.phase==='release'&&!w.error){task='중앙으로 돌려주세요';desc=raw?'남아 있는 신호  ·  '+raw:'다음 항목 준비 중'}
+  if(w.error){desc=w.error;task='다시 시도  ·  '+key;}
+  tip='신호가 없으면 건너뛰고 나중에 해당 위치만 다시 검사하세요.';
+ }else if(count===16){
+  phase=d.restored?'저장한 배치  /  16개':'완료  /  16개';
+  task=d.restored?'저장한 배치를 불러왔어요':'모든 위치의 신호를 확인했어요';
+  desc=d.stats.mixedCombo ?
+    '동시 입력 확인  ·  '+d.stats.mixedCombo.join(' + ') :
+    '레버를 움직이며 버튼 두 개를 같이 눌러 보세요. 입력이 동시에 표시되는지 확인하세요.';
+  tip='오른쪽 위 결과 저장을 누르면 검사 기록을 받을 수 있어요.';
+ }else{
+  phase='STEP 02  /  입력 확인';task=count?'남은 곳을 확인하세요':'장치가 연결됐어요';
+  desc=count?'빈 위치를 누르면 그곳만 검사할 수 있어요.':'레버를 중앙에 놓고 검사 버튼을 누르세요. 실물 번호와 PC 신호를 하나씩 맞춰요.';
+  tip='등록 전까지 레버 위치는 추정값이에요. 원시 신호는 아래에 표시돼요.';
+ }
+ set('phase',phase);set('task',task);set('desc',desc);
+ set('tip',noteUntil>now?reportNote:tip);
+}
+$('export').onclick=()=>{
+ const d=current();
+ const data={
+  version:'DHU-4500D-check-1',created:new Date().toISOString(),
+  interface:'Gamepad API',apiError:blocked||null,zeroBasedIndices:true,
+  connectedDevices:[...registry.values()].filter(v=>v.connected).map(v=>({id:v.id,index:v.index})),
+  device:d?{name:d.id,index:d.index,connected:d.connected,mapping:d.mapping,buttons:d.nb,axes:d.na}:null,
+  neutralAxes:d?.neutral||[],restoredProfile:!!d?.restored,
+  assigned:d?.map.filter(Boolean).length||0,
+  missing:label.filter((v,i)=>!d?.map[i]),
+  physicalToBrowser:label.map((v,i)=>({physical:i<7?String(i+1):i===7?'SELECT':['up','upRight','right','downRight','down','downLeft','left','upLeft'][i-8],label:v,
+   buttons:d?.map[i]?.b??null, axes:d?.map[i]?.a.map(([index,value])=>({index,value}))??null})),
+  currentSignal:d?.connected?{buttons:d.bs,axes:d.xs}:null,
+  observed:d?.stats||null
+ };
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ const link=document.createElement('a');link.href=url;
+ link.download='DHU-4500D-'+(d?'pad'+d.index:'no-device')+'-'+Date.now()+'.json';
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+ flash('JSON 파일을 내려받았어요.');
+};
+let lastDraw=-100,seen='';
+function sample(t){
+ let devices=[];
+ try{
+  if(typeof navigator.getGamepads!=='function')blocked='이 링크를 PC용 Chrome 또는 Edge에서 직접 열어 보세요.';
+  else{devices=Array.from(navigator.getGamepads()).filter(p=>p&&p.connected!==false);blocked=''}
+ }catch{blocked='브라우저가 장치 접근을 차단했어요. 이 링크를 새 탭에서 직접 열어 주세요.'}
+ const key=JSON.stringify(devices.map(p=>[p.index,p.id,p.buttons.length,p.axes.length]));
+ if(key!==roster){roster=key;sync(devices)}
+ for(const p of devices){
+  const d=registry.get(p.index);read(d,p);
+  if(d===current()&&wizard)learn(d,t);
+ }
+ const selection=current();
+ const raw=(selection?.previous&&Array.from(selection.previous).join())||'';
+ if(raw!==seen||t-lastDraw>=50){paint();lastDraw=t;seen=raw}
+ requestAnimationFrame(sample);
+}
+window.addEventListener('gamepaddisconnected',()=>{roster=''});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)wizard=null});
+pick(null);requestAnimationFrame(sample);
+</script>
+</body></html>

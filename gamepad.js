@@ -1,0 +1,339 @@
+// Read the two supported controller layouts once per animation frame.
+// The device index may be sparse. A player's slot stays fixed during play.
+const Pad = (() => {
+  const slots = [null, null];
+  const confirmed = [false, false];
+  // Timed independently of the render rate. Each pair consumes two fresh
+  // horizontal presses with a neutral sample in between.
+  const doubleTapMs = 250;
+  const firstTap = [null, null];
+  const heldAt = Array.from({ length: 2 }, () => new Map());
+  const lost = new Set();
+  let error = "",
+    incompatible = false,
+    suspended = false;
+  let hardPause = false,
+    waitForRelease = [false, false];
+  const labels = [
+    "A",
+    "B",
+    "X",
+    "Y",
+    "LB",
+    "RB",
+    "LT",
+    "RT",
+    "View",
+    "Menu",
+    "LS",
+    "RS",
+    "Up",
+    "Down",
+    "Left",
+    "Right",
+  ];
+  // DHU-4500D, USB fdff:5710. Slots in each array follow the measured
+  // browser order 0..7 = physical 1..7 and SELECT. Keep edge detection in
+  // that raw order so holding a button across a screen change never re-fires it.
+  const arcade = {
+    fight: ["A", "LT", "LB", "RT", "X", "Y", "B", "Menu"],
+    menu: ["A", "B", "View", "Y", null, null, null, "Menu"],
+    gallery: ["A", "B", "LB", "RB", "LT", "RT", "Y", "X"],
+    help: [null, null, null, null, "X", null, null, "B"],
+  };
+  const isDahoon = (p) =>
+    p.buttons?.length === 8 && p.axes?.length >= 2 &&
+    /dahoon|dhu[ -]?4500d|fdff.*5710/i.test(p.id);
+  const usable = (p) =>
+    p && p.connected !== false && (isDahoon(p) ||
+    (p.buttons?.length >= 16 && p.axes?.length >= 2 &&
+      (p.mapping === "standard" ||
+        (!p.mapping && /xbox|xinput|x-box/i.test(p.id)))));
+  const present = (i) => !!slots[i];
+  const count = () => Number(present(0)) + Number(present(1));
+  const axes = (i) => slots[i]?.axes || [0, 0];
+  const down = (i, n) => !!slots[i]?.buttons[n];
+  const required = () => present(0) && (practice || present(1));
+  const active = () => mode === "fight" || mode === "intro";
+  const missing = () =>
+    !present(0) ? "1P" : !practice && !present(1) ? "2P" : "";
+  const status = () =>
+    error ||
+    (incompatible && count() < 2
+      ? "다훈 DHU-4500D 또는 Xbox 호환 패드를 연결해 주세요"
+      : "");
+  let menuPlayer = 0;
+  const stickUI = (i = menuPlayer) => slots[i]?.stick ?? slots[1-i]?.stick ?? true;
+  const mixed = () => count() === 2 && stickUI(0) !== stickUI(1);
+  function key(code, i = menuPlayer, context = "menu") {
+    if (!stickUI(i)) return code;
+    const raw = arcade[context].indexOf(code);
+    return raw === 7 ? "SELECT" : raw < 0 ? code : String(raw + 1);
+  }
+  function snapshot(p, old) {
+    const stick = isDahoon(p);
+    const a = [0, 1].map((i) => clamp(Number(p.axes[i]) || 0, -1, 1));
+    const buttons = labels.map((name, index) => {
+      const b = p.buttons[index];
+      const value = typeof b === "number" ? b : Number(b?.value || 0);
+      if (!stick && (index === 6 || index === 7))
+        return value > (old?.buttons[index] ? 0.28 : 0.54) ||
+          (!!b?.pressed && !value);
+      return b?.pressed === true || value > 0.5;
+    });
+    const [x, y] = a;
+    const direction = (value, prev) => value > (prev ? 0.34 : 0.56);
+    const nav = buttons.slice();
+    if (Math.abs(x) > Math.abs(y)) {
+      nav[14] ||= direction(-x, old?.nav[14]);
+      nav[15] ||= direction(x, old?.nav[15]);
+    } else {
+      nav[12] ||= direction(-y, old?.nav[12]);
+      nav[13] ||= direction(y, old?.nav[13]);
+    }
+    const dx = Number(buttons[15]) - Number(buttons[14]);
+    const dpad = buttons[14] || buttons[15];
+    const analog = Math.abs(x) > (old?.move && !old.dpad ? 0.18 : 0.24);
+    const move = stick ? (Math.abs(x) > 0.5 ? Math.sign(x) : 0)
+      : dpad ? dx : analog ? Math.sign(x) : 0;
+    const vertical = buttons[12] || buttons[13] || Math.abs(y) > 0.5;
+    const horizontalPress = move && old?.move === 0 && !old.vertical;
+    const guard = stick ? buttons[arcade.fight.indexOf("LT")] || y > 0.5 : buttons[6];
+    return { index: p.index, id: p.id, stick, axes: a, buttons, nav, dpad, move, vertical, horizontalPress, guard };
+  }
+  function doubleTap(i, state, now, actions) {
+    const p = players[i];
+    if (state.vertical || state.guard || p.y || p.stun || p.lock ||
+        p.arc || p.dash || p.stepTime || actions.has("A") ||
+        actions.has("X") || actions.has("Y") || actions.has("B")) {
+      firstTap[i] = null;
+      return false;
+    }
+    const prev = firstTap[i];
+    if (prev && (now - prev.time > doubleTapMs || (state.move && prev.dir !== state.move)))
+      firstTap[i] = null;
+    if (!state.horizontalPress) return false;
+    if (firstTap[i]) {
+      firstTap[i] = null;
+      return true;
+    }
+    firstTap[i] = { dir: state.move, time: now };
+    return false;
+  }
+  function getDevices() {
+    let raw = [];
+    error = "";
+    if (!navigator.getGamepads)
+      error = "패드를 읽을 수 없어요. Chrome이나 Edge에서 게임 링크를 여세요";
+    else
+      try {
+        raw = Array.from(navigator.getGamepads()).filter(
+          (p) => p && p.connected !== false,
+        );
+      } catch {
+        error =
+          "패드 접근이 차단됐어요. 게임 링크를 새 탭에서 여세요";
+      }
+    incompatible = raw.some((p) => !usable(p));
+    return raw.filter(usable);
+  }
+  function clearMotion() {
+    held.clear();
+    taps.clear();
+    for (let i = 0; i < 2; i++) {
+      firstTap[i] = null;
+      if (slots[i]?.move || slots[i]?.guard) waitForRelease[i] = true;
+    }
+  }
+  function interrupt() {
+    clearMotion();
+    if (active()) change("pause");
+    else if (mode === "cut") hardPause = true;
+  }
+  function resume() {
+    if (!required() || suspended) return;
+    clearMotion();
+    change("fight");
+  }
+  function onChange(m) {
+    heldAt.forEach((t) => t.clear());
+    firstTap.fill(null);
+    if (m === "help") guideStick = null;
+    if (m === "select" || m === "home") confirmed.fill(false);
+    if (m === "home" || m === "intro") hardPause = false;
+    if (m === "cut" || m === "pause" || m === "home" || m === "intro")
+      clearMotion();
+  }
+  function canContinue() {
+    if (mode === "fight" && (hardPause || !required() || suspended)) {
+      hardPause = false;
+      interrupt();
+    }
+  }
+  function sample(now) {
+    const devices = getDevices();
+    const actions = [new Set(), new Set()];
+    let interrupted = false;
+    for (let i = 0; i < 2; i++) {
+      const old = slots[i];
+      if (!old) continue;
+      if (
+        lost.has(old.index) ||
+        !devices.some((p) => p.index === old.index && p.id === old.id)
+      ) {
+        if (players[i]) clearCommands(players[i]);
+        slots[i] = null;
+        firstTap[i] = null;
+        confirmed[i] = false;
+        heldAt[i].clear();
+        waitForRelease[i] = false;
+        if (i === 0 || !practice) interrupted = true;
+      }
+    }
+    lost.clear();
+    if (interrupted) interrupt();
+    // On the title screen a lone controller can start solo practice.
+    if (mode === "home" && !slots[0] && slots[1] && devices.length === 1) {
+      slots[0] = slots[1];
+      slots[1] = null;
+      heldAt.forEach((t) => t.clear());
+    }
+    const free = devices.filter(
+      (p) => !slots.some((s) => s?.index === p.index),
+    );
+    for (let i = 0; i < 2; i++) {
+      const prev = slots[i];
+      const p = prev
+        ? devices.find((p) => p.index === prev.index)
+        : free.shift();
+      if (!p) continue;
+      const state = (slots[i] = snapshot(p, prev));
+      if (!prev) {
+        // A first press can wake the browser. It must not start a match.
+        waitForRelease[i] = !!(state.move || state.guard);
+        continue;
+      }
+      if (!state.move && !state.guard) waitForRelease[i] = false;
+      const context = mode === "fight" || mode === "gallery" || mode === "help" ? mode : "menu";
+      for (let n = 0; n < labels.length; n++) {
+        const code = state.stick && n < 8 ? arcade[context][n] : labels[n];
+        if (!state.nav[n] || !code) {
+          heldAt[i].delete(n);
+          continue;
+        }
+        if (!prev.nav[n]) {
+          actions[i].add(code);
+          heldAt[i].set(n, now + 385);
+        } else if (
+          (mode === "home" || mode === "pause" || mode === "gallery") &&
+          (n === 12 ||
+            n === 13 ||
+            (mode === "gallery" && (code === "LT" || code === "RT"))) &&
+          now >= heldAt[i].get(n)
+        ) {
+          actions[i].add(code);
+          heldAt[i].set(n, now + (code === "LT" || code === "RT" ? 72 : 155));
+        }
+      }
+      if (actions[i].size && mode !== "fight" && mode !== "cut") menuPlayer = i;
+    }
+    if (active() && !required()) interrupt();
+    if (
+      suspended ||
+      document.hidden ||
+      mode === "loading" ||
+      mode === "cut" ||
+      mode === "end"
+    ) {
+      clearMotion();
+      return;
+    }
+    if (mode === "fight" && hardPause) {
+      canContinue();
+      return;
+    }
+    if (actions.some((a) => a.size)) audio();
+    if (actions.some((a) => a.has("View"))) toggleSound();
+    if (mode === "fight") {
+      if (actions.some((a) => a.has("Menu"))) {
+        interrupt();
+        return;
+      }
+      if (practice && actions.some((a) => a.has("LB"))) {
+        for (let i = 0; i < 2; i++)
+          if (actions[i].has("LB")) {
+            selected[i] = 1 - selected[i];
+            if (!present(1)) selected[1] = 1 - selected[0];
+          }
+        startRound();
+        change("fight");
+        return;
+      }
+      held.clear();
+      for (let i = 0; i < 2; i++) {
+        const s = slots[i],
+          a = actions[i],
+          k = controls[i];
+        if (!s) continue;
+        if (!waitForRelease[i]) {
+          if (s.move) held.add(s.move < 0 ? k.left : k.right);
+          if (s.guard) held.add(k.guard);
+          if (doubleTap(i, s, now, a)) taps.add(k.step);
+        }
+        if (a.has("A") || (s.stick && a.has("Up"))) taps.add(k.jump);
+        if (a.has("RT")) taps.add(k.ult);
+        if (a.has("X")) taps.add(k.hit);
+        if (a.has("Y")) taps.add(k.skill1);
+        if (a.has("B")) taps.add(k.skill2);
+      }
+    } else if (mode === "select") {
+      for (let i = 0; i < 2; i++) {
+        const a = actions[i];
+        if (a.has("B")) {
+          if (confirmed[i]) confirmed[i] = false;
+          else {
+            change("home");
+            return;
+          }
+        } else if (!confirmed[i]) {
+          if (a.has("Left") || a.has("Right")) selected[i] = 1 - selected[i];
+          if (a.has("A")) confirmed[i] = true;
+        }
+      }
+      if (count() === 2 && confirmed.every(Boolean)) start(false);
+    } else if (mode !== "intro") {
+      // Merge menu actions only. An input cannot cross a screen transition.
+      menuInput(new Set([...actions[0], ...actions[1]]));
+    }
+  }
+  window.addEventListener("gamepaddisconnected", (e) => {
+    if (e.gamepad) lost.add(e.gamepad.index);
+  });
+  window.addEventListener("blur", () => {
+    suspended = true;
+    interrupt();
+  });
+  window.addEventListener("focus", () => {
+    suspended = false;
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) interrupt();
+  });
+  return {
+    sample,
+    stickUI,
+    mixed,
+    key,
+    axes,
+    down,
+    count,
+    present,
+    status,
+    confirmed,
+    required,
+    missing,
+    onChange,
+    resume,
+    canContinue,
+  };
+})();
