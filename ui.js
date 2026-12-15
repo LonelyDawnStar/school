@@ -73,11 +73,14 @@ function promptKey(label, note, x, y, size = 30, fs = 20, col = paper) {
     "left",
   );
 }
-let menuNotice = "",
-  noticeEnd = 0;
+let menuNotice;
 function notifyPad(s) {
-  menuNotice = s;
-  noticeEnd = performance.now() + 3100;
+  menuNotice = {screen:mode, text:s, until:performance.now()+3100};
+}
+function padNotice() {
+  if (menuNotice?.screen!==mode || Pad.present(0) || performance.now()>=menuNotice.until)
+    menuNotice=null;
+  return menuNotice?.text || Pad.status();
 }
 function drawColumnLabels(x, y, age, zoom) {
   if (age > BINOMIAL.delay + .12) return;
@@ -97,14 +100,15 @@ function drawColumnLabels(x, y, age, zoom) {
 // Leave room below the round markers even at the peak of the combo animation.
 const comboY = 160;
 function counterPosition(p) {
-  return {x:p.i?W-96:96, y:p.combo.hits>=2?232:158};
+  return {x:p.i?W-96:96, y:p.combo.hits>=2?246:158};
 }
 function combatCue(p) {
-  if (!p.counterTime) return;
+  const ttl=ArcadeType.remaining(p.counterTime);
+  if (ttl<=0) return;
   g.save();
   const {x,y}=counterPosition(p);
   g.translate(x,y);
-  g.globalAlpha=clamp(p.counterTime/.1);
+  g.globalAlpha=clamp(ttl/.1);
   g.rotate(p.i ? .05 : -.05);
   badge(-71,-21,144,43,ink,12,3);
   badge(-65,-24,134,37,yellow,10,3);
@@ -139,27 +143,6 @@ function combatAccents() {
     }
     g.restore();
   }
-}
-function comboBadge(p) {
-  const {hits,damage,ttl}=p.combo;
-  if (hits<2 || ttl<=0) return;
-  const age=COMBO_TIME-ttl;
-  const accent=colors[p.i], pop=1+.12*Math.max(0,1-age/.13);
-  const slide=lowMotion.matches?0:16*(1-clamp(ttl/.16));
-  g.save();
-  g.globalAlpha=clamp(ttl/.16);
-  g.translate(p.i?W-260+slide:260-slide,comboY);
-  g.rotate(-.055);
-  if (!lowMotion.matches) g.scale(pop,pop);
-  poly([[-120,-18],[-82,-21],[-110,-31],[96,-24],[81,1],[118,2],[70,17],[-65,23]],ink,3);
-  badge(-82,-24,171,37,accent,11,3);
-  dots(-43,-23,112,32,"#0002",8);
-  badge(-54,10,118,32,ink,9,2);
-  say(damage+" 피해",5,27,21,paper);
-  say("연타",20,-5,29,ink);
-  say(String(hits),-62,1,74,yellow,"center",10,-.17);
-  spark(85,-25,13,paper);
-  g.restore();
 }
 function wakeRing(p,y) {
   const t=1-p.wake/WAKE;
@@ -247,9 +230,9 @@ function arena() {
   function underBadge(x,y,halfWidth,halfHeight) {
     const screenX=W/2+(x-W/2)*zoom, screenY=ground+(y-ground)*zoom;
     return players.some(a=>{
-      if (a.combo.hits>=2 && a.combo.ttl>0 && screenY<comboY+49+halfHeight &&
+      if (a.combo.hits>=2 && ArcadeType.remaining(a.combo.ttl)>0 && screenY<comboY+61+halfHeight &&
           Math.abs(screenX-(a.i?W-260:260))<150+halfWidth) return true;
-      if (!a.counterTime) return false;
+      if (ArcadeType.remaining(a.counterTime)<=0) return false;
       const pos=counterPosition(a);
       return Math.abs(screenX-pos.x)<76+halfWidth && Math.abs(screenY-pos.y)<30+halfHeight;
     });
@@ -275,7 +258,7 @@ function arena() {
     g.fill();
     if (p.stepTime && mode !== "end" && !lowMotion.matches)
       speedTrail(p.k, p.x, y, p.dir, p.stepDir, 1 - p.stepTime / STEP_TIME);
-    const act = p.remain && !p.stun && !p.recover && !(mode==="end"&&curtain>.22) ? p.action : 0;
+    const act = p.remain && !p.stun && !p.recover && !(mode==="end"&&curtain>RoundTiming.finishCue) ? p.action : 0;
     if (!MotionFighter.drawPlayer(p,ceiling)) waitingFighter(p.k,p.x,y,p.dir);
     if (p.wake>0) wakeRing(p,y);
     if (p.guard || p.blockTime) {
@@ -286,7 +269,7 @@ function arena() {
       g.restore();
     }
     const ty=y-(act===32 && p.chain>1?356:323)+3*Math.sin(world*5);
-    if (mode!=="end" && ground+(ty-ground)*zoom>141 && !underBadge(p.x,ty,30,25))
+    if (mode!=="end" && mode!=="intro" && ground+(ty-ground)*zoom>141 && !underBadge(p.x,ty,30,25))
       tags.push({i:p.i,x:p.x,y:ty});
   }
   for (const s of shots) drawFX(g,{kind:"point",...s},0);
@@ -322,12 +305,12 @@ function arena() {
     if (tags.some(t=>t.i!==i && Math.abs(t.x-x)<62 && Math.abs(t.y-y)<45)) continue;
     if (shown.some(n=>Math.abs(n.x-x)<75 && Math.abs(n.y-y)<48)) continue;
     poly([[x-9,y+10],[x+9,y+10],[x,y+23]],colors[i],3);
-    pill(i+1+"P",x,y,51,26,colors[i],21);
+    pill(ArcadeAI.tag(i),x,y,51,26,colors[i],21);
   }
   g.restore();
   g.restore();
   Visual07.hud();
-  players.forEach(comboBadge);
+  players.forEach(ArcadeType.combo);
   players.forEach(combatCue);
   if (mode==="demo") demoPanel();
 }
@@ -668,6 +651,7 @@ function draw(now) {
   const elapsed = Math.max(0, now - stamp);
   if (mode === "home") return home();
   if (mode === "select") return selectScreen();
+  if (mode === "cpu") return Visual07.cpuSelect();
   if (mode === "help") return help();
   if (mode === "gallery") return gallery();
   if (mode === "cut") {

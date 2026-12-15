@@ -1,0 +1,176 @@
+// ARCADE. Controllers see committed combat state, never the other player's
+// inputs. Output is limited to the same two sets used by the pad adapter.
+const ArcadeAI=(()=>{
+  "use strict";
+  // name, decision interval in seconds, guard, skill use, dash, hesitation,
+  // maximum input length, chance to complete a hit-confirmed string.
+  const profiles=[
+    ["5등급",.42,.06,.13,.04,.40,1,0],
+    ["4등급",.31,.18,.28,.18,.27,2,.54],
+    ["3등급",.21,.34,.44,.32,.16,3,.69],
+    ["2등급",.135,.53,.64,.54,.09,3,.82],
+    ["1등급",.105,.76,.83,.77,.03,5,.94],
+    ["올백",.033,1,1,1,0,5,1],
+  ];
+  const tips=[
+    "천천히 다가와 한 번씩 공격해요",
+    "두 번씩 이어 치고 가끔 방어해요",
+    "기본 콤보와 스킬을 섞어 써요",
+    "대시로 거리를 좁히고 빈틈을 노려요",
+    "방어에 성공하면 곧바로 반격해요",
+    "거리와 스킬 재사용 시간에 맞춰 콤보를 완성해요",
+  ];
+  let active=false, grade=2, row=0, bot;
+  const labels=profiles.map(p=>p[0]);
+  const cpu=i=>active && i===1;
+  function incoming(p,o,d) {
+    if(o.pending && d<STRINGS[o.k][o.chain-1].range+26 && Math.abs(o.y-p.y)<165) return true;
+    if((o.dash || o.arc) && !o.connected && d<318) return true;
+    if(o.cast && !o.cast.fired && d<({call:467,counter:315,linebreak:238}[o.cast.kind]||0))return true;
+    if(o.volley && d<265) return true;
+    if(shots.some(s=>s.owner!==p.i && Math.abs((p.x-s.x)*s.dir-pointAt(s.n,s.age).x)<166))return true;
+    if(pillars.some(h=>h.owner!==p.i && !h.fired && h.age<HIST.end && d<299))return true;
+    return waves.some(w=>w.owner!==p.i && Math.abs(w.x-p.x)<155 &&
+      !w.hits[world-w.start<w.out?0:1]);
+  }
+  function controller(i, level, random=Math.random){
+    const [,delay,block,skills,dash,idle,limit,finish]=profiles[level];
+    const keys=controls[i], top=level===5;
+    let wait=delay, move=0, guard=false, sequence=null, retreat=0, bait=0;
+    const chance=rate=>random()<rate;
+    const press=key=>taps.add(keys[key]);
+    function hold(){
+      if(guard)held.add(keys.guard);
+      else if(move)held.add(move>0?keys.right:keys.left);
+    }
+    function think(p,o){
+      const id=Roster[p.k].id, dx=o.x-p.x, d=Math.abs(dx), dir=Math.sign(dx)||p.dir;
+      const reach=STRINGS[p.k][0].range;
+      const unlocked=!Combat12.skillsLocked;
+      const usable=j=>unlocked && !p.cd[j] && (!p.y || !Combat[p.k].groundOnly?.[j]);
+      move=0;guard=false;
+      if(p.stun || p.recover || p.lock || p.arc || p.dash || p.inputs.length)return;
+      const field=fields.find(f=>f.owner!==i && !f.fired && Math.abs(f.x-p.x)<401);
+      if(field && level>=3 && !p.y && field.age<.3) {
+        // Escape the delayed centre column, even following a cinematic.
+        move=(p.x<300?1:p.x>980?-1:Math.sign(p.x-field.x)||-dir);
+        if(!p.stepTime)press("step");
+        return;
+      }
+      if(top && !p.y && d>305 && d<620 && !p.blockTime &&
+         (o.volley || o.cast?.kind==="refrain" && !o.cast.fired)){
+        // Advance over a telegraphed low projectile instead of trading into it.
+        move=dir;press("jump");return;
+      }
+      if(!p.y && incoming(p,o,d) && chance(block)){
+        if(id==="speech-language" && usable(1) && !p.blockTime && d<=298 && !p.wake && chance(skills))
+          press("skill2");
+        else guard=true;
+        return;
+      }
+      if(p.blockTime || chance(idle))return;
+      const invulnerable=o.wake>0 || o.recover>0;
+      if(invulnerable || o.cast?.kind==="listen" && level>=3){
+        if(d>reach-28)move=dir;
+        else if(d<reach-65)move=-dir;
+        return;
+      }
+      const maxRange={calculus:815,statistics:1081,literature:836,"speech-language":478}[id]||400;
+      const opportunity=o.stun || o.lock || o.y || !o.guard || o.hp<=65;
+      const height={calculus:4*(d/820)*(1-d/820)*420+25,literature:180,"speech-language":280}[id]??350;
+      if(unlocked && p.meter>=100 && d<=maxRange && o.y<=height &&
+        opportunity && p.dir===dir && chance(.36+.64*skills)) { press("ult");return; }
+      const closing=(o.moveDir===-dir && !o.lock && !o.guard);
+      // At point blank, give a free opponent a short opening to swing.
+      // Punish visible recovery. Do not wait on a defender or loop forever.
+      if(top && d<reach+36 && !o.y && !p.y && !o.guard && !o.lock && !o.stun &&
+        !o.blockTime && !p.wake && bait<.150 && time>2){
+        bait+=delay;
+        if(d>reach-18)move=dir;
+        return;
+      }
+      if(top && !p.y && d<reach+15 && !o.lock && !o.stun && !o.guard && !o.y && !o.blockTime &&
+         id==="speech-language" && usable(1) && closing){press("skill2");return;}
+      if(top && !p.y && d>reach && d<reach+70 && !o.stun && !o.lock && !p.stepTime && !closing){
+        move=dir;press("step");return;
+      }
+      if(d<reach+(closing && level>=3 ? 32 : -1) && Math.abs(o.y-p.y)<143 && p.dir===dir) {
+        bait=0;
+        const useSkills=unlocked && !p.y && chance(skills);
+        let route=Links.best(p,o,useSkills);
+        if(o.guard && level>=2 && !p.y){
+          // Defended moves do chip damage but cannot start a true combo.
+          if(d<reach-45 && retreat<=0 && chance(.27)){
+            retreat=.85; move=-dir; press("step");return;
+          }
+          if(id==="statistics" && usable(0) && chance(skills)){press("skill1");return;}
+        }
+        const length=chance(finish)?limit:1;
+        sequence=Links.open(route.slice(0,length),d);
+        const first=Links.step(sequence,p,o,!unlocked);
+        if(first)press(first);
+        return;
+      }
+      if(!o.wake && o.y<165 && p.dir===dir && chance(skills)){
+        if(id==="statistics" && usable(0) && (!top || o.lock || o.stun || d>750) && d>330 && d<810){press("skill1");return;}
+        if(id==="literature" && usable(0) && d>(top?490:310) && d<552 && !closing){press("skill1");return;}
+        if(id==="speech-language" && usable(0) && d>320 && d<455 && !closing && (!top || o.lock || o.stun) && !o.volley && o.cast?.kind!=="refrain"){press("skill1");return;}
+        if(id==="calculus" && usable(1) && d>310 && d<450 &&
+           (o.lock>.1 || o.stun || !top && chance(.36))){press("skill2");return;}
+      }
+      if(o.y>150 && d<reach+30 && !p.y && level>=2){
+        guard=o.vy<0;
+        if(!guard && d<135)move=-dir;
+        return;
+      }
+      move=dir;
+      if(!p.y && !p.stepTime && d>reach+73 && chance(dash))press("step");
+    }
+    return function tick(dt){
+      const p=players[i],o=players[1-i];
+      if(mode!=="fight" || !p || !o || dt<=0)return;
+      if(p.stun || p.recover){sequence=null;move=0;guard=false;wait=Math.min(wait,delay);return;}
+      if(sequence){
+        if(!p.lock && !p.arc && !p.dash && !p.inputs.length)sequence=null;
+        else {
+          const cmd=Links.step(sequence,p,o,Combat12.skillsLocked);
+          if(cmd){press(cmd);return;}
+        }
+      }
+      if(hitStop>0){hold();return;}
+      wait-=dt;retreat-=dt;
+      if(wait<=1e-8){
+        wait=Math.max(0,wait+delay);
+        think(p,o);
+      }
+      hold();
+    };
+  }
+  function onChange(m){
+    if(["home","select","demo","gallery","help"].includes(m))active=false;
+    if(m==="cpu"){active=true;row=0;MotionAssets.load(selected);}
+    // A fresh controller never replays an unfinished input after an interruption.
+    bot=active && m==="fight"?controller(1,grade):null;
+  }
+  function choose(field,value){
+    if(mode!=="cpu")return;
+    row=field;
+    if(field<2){selected[field]=value;MotionAssets.load([value]);}
+    if(field===2)grade=value;
+    tone(425,690,.062);
+  }
+  function startMatch(){
+    if(!Pad.present(0))return notifyPad("패드를 연결하고 버튼을 한 번 눌러 주세요");
+    start(false);
+  }
+  function input(keys){
+    if(keys.has("B"))return change("home");
+    if(keys.has("A")){if(row===3)return startMatch();row++;tone(500,720,.075);return;}
+    const dy=+keys.has("Down")-keys.has("Up"),dx=+keys.has("Right")-keys.has("Left");
+    if(dy){row=(row+dy+4)%4;tone(405,590,.06);}
+    else if(dx && row<3)choose(row,row===2?(grade+dx+labels.length)%labels.length:nextSubject(selected[row],dx));
+  }
+  return {labels,tips,cpu,onChange,input,choose,startMatch,controller,tick(dt){bot?.(dt);},
+    get active(){return active}, get row(){return row},get grade(){return grade},
+    tag(i){return cpu(i)?"AI":i+1+"P"}};
+})();

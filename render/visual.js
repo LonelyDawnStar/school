@@ -33,6 +33,11 @@ const Visual07 = (() => {
         poly([[3*dir,10],[5*dir,3],[10*dir,1],[16*dir,3],[19*dir,10]],c);
       }
       poly([[0,-14],[5,-14],[0,-2],[4,-2],[-4,14],[-1,2],[-5,2]],c);
+    } else if (which===4) {
+      badge(-16,-9,32,21,c,4,0);
+      box(-11,-5,21,10,ink);box(-8,-2,4,5,c);box(3,-2,4,5,c);
+      line([[0,-9],[2,-14]],c,3);circle(2,-15,3,c);
+      box(-20,-3,3,8,c);box(16,-3,3,8,c);
     } else if (which===1) {
       circle(0,0,12,"transparent",3.5,c);
       circle(0,0,4,c); for(let i=0;i<4;i++){box(-1.6,-17,3.2,8,c);g.rotate(Math.PI/2);}
@@ -86,18 +91,19 @@ const Visual07 = (() => {
   function home(){
     g.drawImage(art.vTitle,0,0,W,H);
     const rise=lowMotion.matches?0:2*Math.sin(2*world);
-    g.drawImage(art.vLogo,229,46+rise,822,274);
-    option("2인 대전",640,333,356,()=>change("select"),57,yellow,0);
-    option("기술 연습",640,403,356,()=>Pad.count()?start(true):notifyPad("연습하려면 패드를 연결하고 버튼을 눌러 주세요"),57,yellow,1);
-    option("조작법",640,473,356,()=>change("help"),57,yellow,2);
-    option("아트룸",640,543,356,()=>{change("gallery");gallerySwitch(0);},57,yellow,3);
+    g.drawImage(art.vLogo,250,26+rise,780,260);
+    option("2인 대전",640,291,356,()=>change("select"),55,yellow,0);
+    option("AI 대전",640,358,356,()=>change("cpu"),55,yellow,4);
+    option("기술 연습",640,425,356,()=>Pad.count()?start(true):notifyPad("연습하려면 패드를 연결하고 버튼을 눌러 주세요"),55,yellow,1);
+    option("조작법",640,492,356,()=>change("help"),55,yellow,2);
+    option("아트룸",640,559,356,()=>{change("gallery");gallerySwitch(0);},55,yellow,3);
     const needsClick=sound&&(ctx?.state==="suspended"||(!ctx&&!navigator.userActivation?.hasBeenActive));
     tool("패드 테스트",20,18,127,()=>location.assign("test/index.html"));
     tool(needsClick?"소리 켜기":sound?"소리 켜짐":"소리 꺼짐",985,18,142,()=>{
       if(needsClick){audio(true); Cinema.volume();} else toggleSound();
     },true);
     tool(document.fullscreenElement?"화면 축소":"전체 화면",1136,18,124,fullScreen);
-    const message=performance.now()<noticeEnd?menuNotice:Pad.status();
+    const message=padNotice();
     badge(261,652,758,51,ink,20,3);
     for(const i of [0,1]) {
       const x=288+75*i;
@@ -213,6 +219,74 @@ const Visual07 = (() => {
     say(Pad.status()||(Pad.count()<2?"2인 대전에는 패드가 2개 필요해요":"두 사람 모두 준비하면 대전이 시작돼요"),640,691,21,yellow);
     tool("돌아가기",26,672,126,()=>change("home"));
   }
+  function cpuSelect(){
+    const ai=ArcadeAI, focus=ai.row;
+    backdrop();
+    for(let i=0;i<2;i++){
+      const x=side(i,315), k=selected[i], c=colors[i], on=focus===i;
+      const panel=i?[[699,0],[W,0],[W,365],[594,390]]:[[0,0],[681,0],[570,388],[0,365]];
+      g.save();
+      poly(panel,c);g.clip();
+      print(i?590:0,0,690,390);
+      g.save();mirror(i);
+      poly([[0,290],[531,135],[148,212],[370,136],[0,215]],"#fff9");
+      poly([[0,68],[312,158],[0,91]],ink);
+      poly([[654,9],[421,173],[699,36]],paper);
+      g.restore();
+      portrait(k,i,side(i,321),10,507);
+      g.restore();
+      badge(x-90,15,180,42,on?yellow:ink,14,4);
+      say(i?"AI 상대":"내 과목",x,38,26,on?ink:paper);
+      badge(x-252,297,504,70,ink,21,4);
+      say(names[k],x,335,Math.min(48,352/names[k].length),on?yellow:paper);
+      for(const dir of [-1,1]){
+        const ax=x+dir*219;
+        badge(ax-23,310,46,46,on?yellow:c,9,2);
+        arrow(ax,332,dir,11);
+        point(ax-30,292,60,80,()=>ai.choose(i,nextSubject(k,dir)));
+      }
+      const spacing=93, count=Math.min(5,Roster.length);
+      const first=clamp(k-Math.floor(count/2),0,Roster.length-count);
+      for(let n=0;n<count;n++){
+        const faceId=first+n, cx=x+(n-(count-1)/2)*spacing, current=faceId===k;
+        const fh=current?62:53,fw=current?87:77;
+        g.save();badge(cx-fw/2,405-fh/2,fw,fh,paper,9,0);g.clip();
+        if(i){g.translate(2*cx,0);g.scale(-1,1);}
+        face(faceId,cx-fw/2,405-fh/2,fw,fh);
+        if(!current && hover!==buttons.length)box(cx-45,366,90,78,"#100d215c");
+        g.restore();
+        badge(cx-fw/2,405-fh/2,fw,fh,null,9,current?5:2,current?(on?yellow:c):"#756889");
+        point(cx-45,373,90,64,()=>ai.choose(i,faceId));
+      }
+    }
+    poly([[696,0],[626,159],[663,149],[569,383],[633,190],[599,200]],yellow,4);
+    say("VS",640,202,81,ink,"center",10,-.18);
+    say("VS",638,198,81,yellow,"center",6,-.18);
+    badge(512,-4,258,64,ink,23,3);
+    say("AI 대전",640,30,36,paper);
+    const choosing=focus===2;
+    say("난이도",163,493,28,choosing?yellow:paper);
+    ai.labels.forEach((name,i)=>{
+      const x=300+i*146, current=ai.grade===i, active=current && choosing;
+      const fill=current?yellow:hover===buttons.length?paper:"#362d55";
+      badge(x-67,active?460:465,138,active?61:51,fill,15,3,current?paper:ink);
+      say(name,x,493,current?31:26,current||hover===buttons.length?ink:paper);
+      if(active)poly([[x-11,442],[x+11,442],[x,455]],yellow);
+      point(x-71,456,143,67,()=>ai.choose(2,i));
+    });
+    const notice=padNotice();
+    say(notice||ai.tips[ai.grade],640,548,22,notice?yellow:paper);
+    const hot=focus===3 || hover===buttons.length;
+    badge(465,575,350,61,hot?yellow:paper,19,4);
+    say("대전 시작",634,608,35,ink);
+    arrow(770,605,1,13);
+    point(465,575,350,61,ai.startMatch);
+    box(0,660,W,60,navy);
+    tool("돌아가기",26,672,126,()=>change("home"));
+    say("상하로 항목 이동   ·   좌우로 변경",492,691,21,paper);
+    promptKey(Pad.key("A",0),focus===3?"시작":"다음",786,690,30,21,yellow);
+    promptKey(Pad.key("B",0),"뒤로",928,690,30,21);
+  }
   function health(p) {
     const {i,k}=p,c=colors[i], align=i?"right":"left";
     g.save();mirror(i);
@@ -246,7 +320,11 @@ const Visual07 = (() => {
     g.restore();g.restore();
     const tx=side(i,151), x=side(i,45);
     badge(x-34,80,68,32,c,10,4);
-    say((i+1)+"P",x,97,24,ink);
+    say(ArcadeAI.tag(i),x,97,24,ink);
+    if(ArcadeAI.cpu(i)){
+      badge(W-307,86,82,25,ink,8,2);
+      say(ArcadeAI.labels[ArcadeAI.grade],W-266,100,18,yellow);
+    }
     say(names[k],tx,30,Math.min(26,260/names[k].length),snow,align);
     say(Math.ceil(Math.max(0,p.hp))+" HP",side(i,529),30,23,p.hp<200?yellow:c,i?"left":"right");
   }
@@ -324,7 +402,7 @@ const Visual07 = (() => {
     badge(-57,31,111,30,ink,6,2);
     const label=Roster[k].skills[j];
     say(label,-2,48,Math.min(18,108/label.length),paper);
-    padKey(Pad.key(j?"B":"Y",i,"fight"),i?37:-35,-34,35);
+    if(!ArcadeAI.cpu(i))padKey(Pad.key(j?"B":"Y",i,"fight"),i?37:-35,-34,35);
     if(locked)lockMark(i?-31:34,-32);
     g.restore();
   }
@@ -341,7 +419,7 @@ const Visual07 = (() => {
     badge(-53,43,106,28,ready?yellow:ink,8,3);
     const label=Roster[k].ultimate;
     say(label,0,58,Math.min(19,95/label.length),ready?ink:snow);
-    padKey(Pad.key("RT",i,"fight"),i?39:-39,-41,35);
+    if(!ArcadeAI.cpu(i))padKey(Pad.key("RT",i,"fight"),i?39:-39,-41,35);
     if(locked)lockMark(i?-36:36,-32);
     else if(ready)spark(i?-36:36,-32,lowMotion.matches?10:11+2*Math.cos(world*5),snow);
     g.restore();
@@ -358,7 +436,7 @@ const Visual07 = (() => {
     badge(157,131,966,452,ink,72,6);
     badge(342,101,596,79,yellow,26,5);
     say(missing?missing+" 패드 연결 끊김":"일시정지",640,143,50,ink);
-    const rows=practice&&!Pad.present(1)?[0]:[0,1];
+    const rows=ArcadeAI.active || practice&&!Pad.present(1)?[0]:[0,1];
     rows.forEach((i,row)=>{
       const y=rows.length===1?278:237+row*75;
       const normal=Pad.present(i) && art["normal"+players[i].k];
@@ -388,7 +466,7 @@ const Visual07 = (() => {
     portrait(k,0,359,17,731);
     g.restore();
     poly([[798,0],[911,0],[734,299],[823,255],[585,696],[639,345],[571,389]],ink);
-    say(winner+1+"P  WIN!",945,172,127,yellow,"center",19,-.16);
+    say(ArcadeAI.tag(winner)+"  WIN!",945,172,127,yellow,"center",19,-.16);
     say(names[k],944,277,Math.min(57,445/names[k].length),paper,"center",9);
     badge(807,336,269,69,c,25,5);
     say(score.join("  :  "),942,372,52,ink);
@@ -400,7 +478,12 @@ const Visual07 = (() => {
       waitingFighter(k,0,0,1,.84);
     g.restore();
     box(0,561,W,159,ink);
-    option("재대결",454,596,300,()=>Pad.count()===2?start(false):change("select"));
+    if(ArcadeAI.active){
+      badge(832,440,224,47,ink,15,3);
+      say("AI  ·  "+ArcadeAI.labels[ArcadeAI.grade],943,464,28,yellow);
+      if(!Pad.present(0))say("패드를 다시 연결해 주세요",943,520,23,paper);
+    }
+    option("재대결",454,596,300,()=>ArcadeAI.active?ArcadeAI.startMatch():Pad.count()===2?start(false):change("select"));
     option("처음으로",826,596,300,()=>change("home"));
     promptKey(Pad.key("A"),"확인",526,688,28,19);
     promptKey(Pad.key("B"),"처음으로",674,688,28,19);
@@ -408,17 +491,7 @@ const Visual07 = (() => {
   function overlay(elapsed){
     if(mode==="pause")return pause();
     if(mode==="result")return result(elapsed);
-    const end=mode==="end";
-    if((end&&curtain<.55)||(!end&&mode!=="intro"))return;
-    const label=end?(winner<0?"DRAW":time<=0?"TIME OVER":"K.O.!"):
-      elapsed<920?(practice?"연습":"ROUND "+(1+score[0]+score[1])):"FIGHT!";
-    const t=end?1000:elapsed<920?elapsed:elapsed-920;
-    const a=lowMotion.matches?1:1+.18*Math.cos(t*.023)*Math.exp(-t/124);
-    g.save();g.translate(640,320);g.rotate(-.07);g.scale(a,a);
-    poly([[-414,23],[-241,-18],[-315,-42],[333,-57],[252,-17],[408,-23],[195,39],[-290,53],[-221,26]],ink,4);
-    say(label,3,6,end?117:93,rose,"center",17,-.18);
-    say(label,0,-3,end?117:93,elapsed<920&&!end?paper:yellow,"center",11,-.18);
-    g.restore();
+    ArcadeType.overlay(elapsed);
   }
-  return {home,select,hud,overlay,backdrop,option,arrow};
+  return {home,select,cpuSelect,hud,overlay,backdrop,option,arrow};
 })();

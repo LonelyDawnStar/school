@@ -20,8 +20,8 @@ globalThis.MotionFighter = (() => {
   }
 
   function pose(p) {
-    if (mode === "end" && winner >= 0 && curtain > .22) {
-      return { id: winner === p.i ? "victory" : "down", ms: (curtain - .22) * 1000 };
+    if (mode === "end" && winner >= 0 && curtain > RoundTiming.finishCue) {
+      return { id: winner === p.i ? "victory" : "down", ms: (curtain - RoundTiming.finishCue) * 1000 };
     }
     if (p.recover > RISE_TIME)
       return { id: "down", ms: (RECOVERY_TIME - p.recover) * 1000 };
@@ -84,16 +84,20 @@ globalThis.MotionFighter = (() => {
         options.shots = SCATTER.times.map(t => t * 1000);
       const layer = side => subject.fxRenderer.draw(g, subject.id, id, ms, x, y, dir, a, side, options);
       layer("back");
-      CCMotion.draw(g, image, a, frame, x, y, dir, scale);
+      CCMotion.draw(g, image, a, frame, x, y, dir, scale, view.outline);
       layer("front");
       return true;
     }
-    return CCMotion.draw(g, image, a, frame, x, y, dir, scale);
+    return CCMotion.draw(g, image, a, frame, x, y, dir, scale, view.outline);
   }
 
   function drawPlayer(p, ceiling) {
     const { id, ms } = pose(p);
-    return draw(p.k, id, ms, p.x, ground - p.y, p.dir, SCALE, true, {ceiling, vy:p.dash ? p.vy : 0});
+    const same=players.length===2 && players[0].k===players[1].k;
+    const outline=same ? (p.i===0 ? "#1268ff" : "#ff167d") : null;
+    const view={ceiling,vy:p.dash ? p.vy : 0,outline};
+    return draw(p.k,id,ms,p.x,ground-p.y,p.dir,SCALE,true,view) ||
+      (same && id!=="idle" && draw(p.k,"idle",0,p.x,ground-p.y,p.dir,SCALE,false,view));
   }
 
   return { action, sheet, pose, draw, drawPlayer };

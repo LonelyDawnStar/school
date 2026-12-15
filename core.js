@@ -27,7 +27,7 @@ function poly(points, c, border = 0, stroke = ink) {
     g.stroke();
   }
 }
-function badge(x, y, w, h, c, sl = 14, border = 5) {
+function badge(x, y, w, h, c, sl = 14, border = 5, stroke = ink) {
   poly(
     [
       [x + sl, y],
@@ -36,7 +36,7 @@ function badge(x, y, w, h, c, sl = 14, border = 5) {
       [x, y + h],
     ],
     c,
-    border,
+    border, stroke,
   );
 }
 function say(
@@ -144,6 +144,7 @@ function change(m) {
   if (mode === "cut" || mode === "gallery") Cinema.stop();
   if (m!=="fight" && m!=="demo") players.forEach(clearCommands);
   mode = m;
+  ArcadeAI.onChange(m);
   Pad.onChange(m);
   stamp = performance.now();
   Combat12.onChange(m, stamp);
@@ -212,6 +213,11 @@ const sequences = [
   "hurt", "down", "skill1", "skill2", "ultimate", "victory",
   "rise", "normal2", "normal3", "dashBack", "tired",
 ];
+// Intro follows the frame timestamp. The finish timer starts after hit stop.
+const RoundTiming = Object.freeze({
+  fightMs: 780, playMs: 1530,
+  finishCue: .22, finishEnd: 1.68,
+});
 function startRound(demo=false) {
   if (typeof MotionAssets !== "undefined") MotionAssets.load(selected);
   time = 60;

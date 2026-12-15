@@ -61,10 +61,10 @@ const Pad = (() => {
   const count = () => Number(present(0)) + Number(present(1));
   const axes = (i) => slots[i]?.axes || [0, 0];
   const down = (i, n) => !!slots[i]?.buttons[n];
-  const required = () => present(0) && (practice || present(1));
+  const required = () => present(0) && (practice || ArcadeAI.active || present(1));
   const active = () => mode === "fight" || mode === "intro";
   const missing = () =>
-    !present(0) ? "1P" : !practice && !present(1) ? "2P" : "";
+    !present(0) ? "1P" : !practice && !ArcadeAI.active && !present(1) ? "2P" : "";
   const status = () =>
     error ||
     (incompatible && count() < 2
@@ -161,19 +161,20 @@ const Pad = (() => {
   }
   function interrupt() {
     clearMotion();
-    if (active()) change("pause");
+    if (active()) {introPaused=mode==="intro";change("pause");}
     else if (mode === "cut") hardPause = true;
   }
   function resume() {
     if (!required() || suspended) return;
     clearMotion();
-    change("fight");
+    change(introPaused?"intro":"fight");
   }
-  let afterCut=false;
+  let afterCut=false, introPaused=false;
   function onChange(m) {
     heldAt.forEach((t) => t.clear());
     firstTap.fill(null);
     if (m === "intro" || m === "home") {
+      introPaused=false;
       releaseGuard.fill(false);
       releaseUp.fill(false);
     }
@@ -182,6 +183,7 @@ const Pad = (() => {
       waitForRelease.fill(false);
     }
     afterCut=m==="cut";
+    if (m === "cpu") menuPlayer=0;
     if (m === "help") guideStick = null;
     if (m === "select" || m === "home") confirmed.fill(false);
     if (m === "home" || m === "intro") hardPause = false;
@@ -205,19 +207,19 @@ const Pad = (() => {
         lost.has(old.index) ||
         !devices.some((p) => p.index === old.index && p.id === old.id)
       ) {
-        if (players[i]) clearCommands(players[i]);
+        if (!ArcadeAI.cpu(i) && players[i]) clearCommands(players[i]);
         slots[i] = null;
         firstTap[i] = null;
         confirmed[i] = false;
         heldAt[i].clear();
         waitForRelease[i] = releaseGuard[i] = releaseUp[i] = false;
-        if (i === 0 || !practice) interrupted = true;
+        if (i === 0 || (!practice && !ArcadeAI.active)) interrupted = true;
       }
     }
     lost.clear();
     if (interrupted) interrupt();
     // On the title screen a lone controller can start solo practice.
-    if (mode === "home" && !slots[0] && slots[1] && devices.length === 1) {
+    if ((mode === "home" || mode === "cpu") && !slots[0] && slots[1] && devices.length === 1) {
       slots[0] = slots[1];
       slots[1] = null;
       heldAt.forEach((t) => t.clear());
@@ -245,6 +247,7 @@ const Pad = (() => {
         continue;
       }
       if (!state.move && !state.guard) waitForRelease[i] = false;
+      if (ArcadeAI.cpu(i)) continue;
       const context = mode === "fight" || mode === "gallery" || mode === "help" ? mode : "menu";
       for (let n = 0; n < labels.length; n++) {
         const code = state.stick && n < 8 ? arcade[context][n] : labels[n];
@@ -306,7 +309,7 @@ const Pad = (() => {
         const s = slots[i],
           a = actions[i],
           k = controls[i];
-        if (!s) continue;
+        if (!s || ArcadeAI.cpu(i)) continue;
         if (!waitForRelease[i] && s.move) held.add(s.move < 0 ? k.left : k.right);
         // Button edges are sampled throughout the lock. A held skill must
         // be released before it can fire, and must not swallow a dash.

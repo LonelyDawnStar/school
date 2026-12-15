@@ -42,6 +42,7 @@ function seekFrame(delta) {
 }
 function menuInput(input) {
   if (!input.size) return;
+  if (mode==="cpu") return ArcadeAI.input(input);
   const has = (code) => input.has(code);
   if (mode==="demo") {
     if (has("B") || has("Menu")) leaveDemo();
@@ -101,12 +102,17 @@ function menuInput(input) {
   if (has("A")) entries[cursor]?.fn();
 }
 function loop(now) {
-  const dt = clamp((now - prev) / 1000, 0, 0.06);
+  const previousFrame = prev;
+  const dt = clamp((now - previousFrame) / 1000, 0, 0.06);
   prev = now;
   const was = mode;
   Combat12.clock(now);
   Pad.sample(now);
-  if (mode === "fight") update(was === mode ? dt : 0);
+  if (mode === "fight") {
+    const step = was === mode ? dt : 0;
+    ArcadeAI.tick(step);
+    update(step);
+  }
   else if (mode==="demo") demoTick(dt);
   else if (mode === "cut") {
     if (now - stamp >= Cinema.duration * 1000) {
@@ -121,6 +127,9 @@ function loop(now) {
       requestAnimationFrame(loop);
       return;
     }
+    if (curtain < RoundTiming.finishCue && curtain + dt >= RoundTiming.finishCue && winner >= 0 && time > 0) {
+      tone(164,38,.27,"sawtooth");tone(273,60,.38);
+    }
     curtain += dt;
     decay(dt);
     // Let the finishing hit fade, but never resolve more hits after K.O.
@@ -132,12 +141,20 @@ function loop(now) {
       p.remain = Math.max(0, p.remain - dt);
       p.y = Math.max(0, p.y - 920 * dt);
     });
-    if (curtain >= 1.68) {
+    if (curtain >= RoundTiming.finishEnd) {
       if (score.includes(2)) change("result");
       else startRound();
     }
   } else if (mode !== "pause") {
-    if (mode === "intro" && now - stamp >= 1530) change("fight");
+    if (mode === "intro") {
+      // A long frame can cross the signal outside the capped physics step.
+      const elapsed = now - stamp;
+      if (elapsed >= RoundTiming.playMs) change("fight");
+      else if (elapsed >= RoundTiming.fightMs && previousFrame - stamp < RoundTiming.fightMs) {
+        tone(145,710,.125,"square");
+        tone(230,48,.23);
+      }
+    }
     world += dt;
     if (mode === "gallery" && galleryPlay) {
       if (galleryMode === 2) Cinema.advance(now);
@@ -202,7 +219,9 @@ async function loadGame() {
       while (assets.length) {
         const name = assets.shift();
         const image = await loadArtwork(name);
-        if (!image) throw Error(sources[name]);
+        // ArcadeType can print the two signals as text when the art is missing.
+        if (!image && name !== "arcadeFight" && name !== "arcadeKO")
+          throw Error(sources[name]);
         if (name === "vLogo") {
           box(300, 143, 680, 235, ink);
           g.drawImage(image, 340, 158, 600, 200);
