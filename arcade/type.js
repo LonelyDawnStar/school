@@ -1,7 +1,6 @@
 // Stop-motion printed shapes, timed in seconds. This render pass does not
 // advance a fight, reset a combo, play audio or capture any inputs.
 sources.arcadeFight="assets/arcade/fight.webp?v=0.14.0";
-sources.arcadeKO="assets/arcade/ko.webp?v=0.14.0";
 const ArcadeType=(()=>{
   "use strict";
   const pink="#ff146c", blue="#10dcff";
@@ -96,9 +95,10 @@ const ArcadeType=(()=>{
       if(elapsed<fightMs)round(elapsed/1000);
       else splash(art.arcadeFight,(elapsed-fightMs)/1000,(playMs-fightMs)/1000,false,"FIGHT!");
     }else if(mode==="end"){
-      const label=winner<0?"DRAW":time<=0?"TIME OVER":"K.O.";
+      if (Knockout.active()) return Knockout.draw(elapsed);
+      const label=winner<0?"DRAW":"TIME OVER";
       const {finishCue,finishEnd}=RoundTiming;
-      splash(label==="K.O."?art.arcadeKO:null,curtain-finishCue,finishEnd-finishCue,true,label);
+      splash(null,curtain-finishCue,finishEnd-finishCue,true,label);
     }
   }
   // The combat clock freezes on the last hit. Finish both HUD animations

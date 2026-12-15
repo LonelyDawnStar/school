@@ -215,8 +215,9 @@ function paintEffects(behind) {
     if (MotionFX.behind(e)===behind) MotionFX.paint(g,e);
   }
 }
-function arena() {
+function arena(elapsed=0) {
   g.save();
+  if (Knockout.active()) Knockout.shake(elapsed);
   if (kick && !lowMotion.matches) shakeArena();
   else drawStage(g, art, world);
   // Keep body, hands, particles and collision space under one camera.
@@ -659,6 +660,6 @@ function draw(now) {
     return;
   }
   if (mode==="result") return Visual07.overlay(elapsed);
-  arena();
+  arena(elapsed);
   if (mode!=="fight" && mode!=="demo") Visual07.overlay(elapsed);
 }

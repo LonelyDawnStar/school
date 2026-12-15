@@ -120,15 +120,26 @@ function loop(now) {
       Pad.canContinue();
     }
   } else if (mode === "end") {
+    // Cross each sound cue once on the same clock as the letters, even
+    // during hit stop. Skip stale beats after a suspended tab resumes.
+    if (Knockout.active()) {
+      const {k,o,settle} = Knockout.times;
+      const age = now-stamp, before = previousFrame-stamp;
+      if (before < k && age >= k && age < o) {
+        tone(510,65,.09,"square");
+        tone(202,43,.23);
+      }
+      if (before < o && age >= o && age < settle) {
+        tone(337,48,.12,"sawtooth");
+        tone(148,32,.32);
+      }
+    }
     cameraMotion(dt);
     if(hitStop>0) {
       hitStop=Math.max(0,hitStop-dt);
       draw(now);
       requestAnimationFrame(loop);
       return;
-    }
-    if (curtain < RoundTiming.finishCue && curtain + dt >= RoundTiming.finishCue && winner >= 0 && time > 0) {
-      tone(164,38,.27,"sawtooth");tone(273,60,.38);
     }
     curtain += dt;
     decay(dt);
@@ -184,6 +195,7 @@ function loadArtwork(name) {
     image.onload = () => {
       image.onload = image.onerror = null;
       art[name] = image;
+      if (name === "arcadeKO") Knockout.masks(image);
       resolve(image);
     };
     image.onerror = () => {
