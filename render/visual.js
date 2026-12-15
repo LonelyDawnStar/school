@@ -279,7 +279,32 @@ const Visual07 = (() => {
     iconRenderer.glyph(g,id,j,c);
     g.restore();
   }
-  function skill(p,j) {
+  // Use the same lock on both skill slots and the ultimate. Keep cooldowns
+  // and meter visible beneath the temporary restriction.
+  function lockMark(x,y) {
+    circle(x,y,14,ink,2,yellow);
+    g.beginPath();
+    g.arc(x,y-2,5,Math.PI,2*Math.PI);
+    g.strokeStyle=yellow;
+    g.lineWidth=3;
+    g.stroke();
+    box(x-7,y-2,14,10,yellow);
+    box(x-1,y+1,2,4,ink);
+  }
+  function skillLockCue(){
+    g.save();
+    g.translate(W/2,637);
+    badge(-131,-32,262,62,ink,17,3);
+    badge(-126,-37,252,52,yellow,14,4);
+    lockMark(-66,-11);
+    say("스킬 잠금",18,-9,28,ink);
+    const length=102*Combat12.remaining/Combat12.rules.skillLockMs;
+    box(-102,19,204,6,"#524965");
+    box(-length,19,length,6,colors[0]);
+    box(0,19,length,6,colors[1]);
+    g.restore();
+  }
+  function skill(p,j,locked) {
     const {i,k}=p, c=colors[i],x=side(i,200+j*115),left=p.cd[j];
     g.save();g.translate(x,627);
     badge(-53,-39,109,96,ink,11,5);
@@ -300,9 +325,10 @@ const Visual07 = (() => {
     const label=Roster[k].skills[j];
     say(label,-2,48,Math.min(18,108/label.length),paper);
     padKey(Pad.key(j?"B":"Y",i,"fight"),i?37:-35,-34,35);
+    if(locked)lockMark(i?-31:34,-32);
     g.restore();
   }
-  function ultimate(p){
+  function ultimate(p,locked){
     const {i,k}=p,x=side(i,82),y=632,ready=p.meter>=100,c=ready?yellow:colors[i];
     g.save();g.translate(x,y);
     if(ready)burst(0,0,74,70,yellow,14);
@@ -316,11 +342,14 @@ const Visual07 = (() => {
     const label=Roster[k].ultimate;
     say(label,0,58,Math.min(19,95/label.length),ready?ink:snow);
     padKey(Pad.key("RT",i,"fight"),i?39:-39,-41,35);
-    if(ready)spark(i?-36:36,-32,lowMotion.matches?10:11+2*Math.cos(world*5),snow);
+    if(locked)lockMark(i?-36:36,-32);
+    else if(ready)spark(i?-36:36,-32,lowMotion.matches?10:11+2*Math.cos(world*5),snow);
     g.restore();
   }
   function hud(){
-    for(const p of players){health(p);ultimate(p);skill(p,0);skill(p,1);}
+    const locked=mode==="fight" && Combat12.skillsLocked;
+    for(const p of players){health(p);ultimate(p,locked);skill(p,0,locked);skill(p,1,locked);}
+    if(locked)skillLockCue();
     clock();
   }
   function pause(){
@@ -336,11 +365,13 @@ const Visual07 = (() => {
       pill(i+1+"P",normal?224:266,y,67,37,colors[i],24);
       if(normal) g.drawImage(normal,266,y-20,40,40);
       if(!Pad.present(i)){say("패드 연결 대기 중",330,y,21,paper,"left");return;}
-      const commands=[["X","평타"],["Y","스킬 1"],["B","스킬 2"],["RT","궁극기"],["A","점프"],["LT","방어"]];
+      const movement=Pad.stickUI(i)?["Dash","대시"]:["A","점프"];
+      const commands=[["X","평타"],["Y","스킬 1"],["B","스킬 2"],["RT","궁극기"],movement,["LT","방어"]];
       if(practice)commands.push(["LB","과목"]);
       commands.forEach(([code,text],n)=>promptKey(Pad.key(code,i,"fight"),text,329+n*(practice?100:115),y,28,18));
     });
-    say(missing?"패드를 다시 연결한 뒤 계속하기를 눌러 주세요":"같은 방향으로 두 번 밀면 대시",640,370,22,yellow);
+    const tip=rows.some(i=>Pad.stickUI(i))?"레버 위로 점프   ·   같은 방향으로 두 번 밀면 대시":"같은 방향으로 두 번 밀면 대시";
+    say(missing?"패드를 다시 연결한 뒤 계속하기를 눌러 주세요":tip,640,370,22,yellow);
     option(missing?"연결 대기 중":"계속하기",640,408,298,Pad.resume,51,missing?"#c9c3d9":yellow);
     option("처음으로",640,477,298,()=>change("home"),51);
     promptKey(Pad.key("A"),"선택",535,559,28,19);

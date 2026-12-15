@@ -111,23 +111,6 @@ function combatCue(p) {
   say("카운터!",0,-4,24,ink);
   g.restore();
 }
-function moveOnlyCue() {
-  if (mode!=="fight" || !Combat12.moveOnly) return;
-  // No persistent prompt. The bar vanishes on the same tick as the lock.
-  g.save();
-  g.translate(W/2,637);
-  badge(-131,-32,262,62,ink,17,3);
-  badge(-126,-37,252,52,yellow,14,4);
-  say("좌우 이동만",0,-9,27,ink);
-  for (const d of [-1,1]) {
-    poly([[104*d,-10],[86*d,-23],[86*d,3]],ink);
-  }
-  const length=102*Combat12.remaining/Combat12.rules.moveOnlyMs;
-  box(-102,19,204,6,"#524965");
-  box(-length,19,length,6,colors[0]);
-  box(0,19,length,6,colors[1]);
-  g.restore();
-}
 function combatAccents() {
   for (const e of effects) {
     const u=clamp(1-e.ttl/e.dur);
@@ -346,7 +329,6 @@ function arena() {
   Visual07.hud();
   players.forEach(comboBadge);
   players.forEach(combatCue);
-  moveOnlyCue();
   if (mode==="demo") demoPanel();
 }
 function btn(...args) { Visual07.option(...args); }

@@ -44,7 +44,7 @@ const Pad = (() => {
   // browser order 0..7 = physical 1..7 and SELECT. Keep edge detection in
   // that raw order so holding a button across a screen change never re-fires it.
   const arcade = {
-    fight: ["A", "LT", "LB", "RT", "X", "Y", "B", "Menu"],
+    fight: ["Dash", "LT", "LB", "RT", "X", "Y", "B", "Menu"],
     menu: ["A", "B", "View", "Y", null, null, null, "Menu"],
     gallery: ["A", "B", "LB", "RB", "LT", "RT", "Y", "X"],
     help: [null, null, null, null, "X", null, null, "B"],
@@ -109,13 +109,19 @@ const Pad = (() => {
     const guard = stick ? buttons[arcade.fight.indexOf("LT")] || y > 0.5 : buttons[6];
     return { index: p.index, id: p.id, stick, axes: a, buttons, nav, dpad, move, vertical, horizontalPress, guard };
   }
-  function doubleTap(i, state, now, actions) {
+  function dashPressed(i, state, now, actions) {
     const p = players[i];
     if (state.vertical || state.guard || p.y || p.stun || p.lock>Combat12.rules.dashBuffer ||
         p.arc || p.dash || p.stepTime || actions.has("A") ||
         actions.has("X") || actions.has("Y") || actions.has("B")) {
       firstTap[i] = null;
       return false;
+    }
+    // Button 1 is a single edge, including at neutral. It also consumes
+    // any partial double-tap so the next direction starts a fresh pair.
+    if (actions.has("Dash")) {
+      firstTap[i] = null;
+      return true;
     }
     const prev = firstTap[i];
     if (prev && (now - prev.time > doubleTapMs || (state.move && prev.dir !== state.move)))
@@ -229,7 +235,7 @@ const Pad = (() => {
       // Latch held controls even on the final cinematic frame. A stalled
       // display can skip the whole window. Track raw Up independently of
       // horizontal dominance so a diagonal cannot re-trigger a jump.
-      const restricted = mode === "cut" || Combat12.moveOnly;
+      const restricted = mode === "cut";
       releaseGuard[i] = state.guard && (restricted || releaseGuard[i]);
       releaseUp[i] = state.stick && (restricted || releaseUp[i]) &&
         direction(-state.axes[1], releaseUp[i]);
@@ -284,7 +290,7 @@ const Pad = (() => {
         interrupt();
         return;
       }
-      if (!Combat12.moveOnly && practice && actions.some((a) => a.has("LB"))) {
+      if (practice && actions.some((a) => a.has("LB"))) {
         for (let i = 0; i < 2; i++)
           if (actions[i].has("LB")) {
             selected[i] = nextSubject(selected[i]);
@@ -302,13 +308,16 @@ const Pad = (() => {
           k = controls[i];
         if (!s) continue;
         if (!waitForRelease[i] && s.move) held.add(s.move < 0 ? k.left : k.right);
-        if (Combat12.moveOnly) {
-          firstTap[i]=null;
-          continue;
+        // Button edges are sampled throughout the lock. A held skill must
+        // be released before it can fire, and must not swallow a dash.
+        if (Combat12.skillsLocked) {
+          a.delete("Y");
+          a.delete("B");
+          a.delete("RT");
         }
         if (!waitForRelease[i]) {
           if (s.guard && !releaseGuard[i]) held.add(k.guard);
-          if (doubleTap(i, s, now, a)) taps.add(k.step);
+          if (dashPressed(i, s, now, a)) taps.add(k.step);
         }
         if (a.has("A") || (s.stick && !releaseUp[i] && a.has("Up"))) taps.add(k.jump);
         if (a.has("RT")) taps.add(k.ult);

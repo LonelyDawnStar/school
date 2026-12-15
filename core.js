@@ -389,10 +389,12 @@ function advanceRunner(p, o, key, dt, free) {
   const cancel = !free || p.y > 0 || taps.has(key.jump) || taps.has(key.hit) ||
     taps.has(key.skill1) || taps.has(key.skill2);
   if (cancel) p.stepTime = 0;
-  else if (move && taps.has(key.step)) {
+  else if (!p.stepTime && taps.has(key.step)) {
     p.stepTime = STEP_TIME;
-    p.stepDir = move;
-    globalThis.MotionFX?.skid(p, move);
+    // A neutral button dash follows the fighter. A directional dash
+    // and the existing double-tap share the same curve and collision.
+    p.stepDir = move || p.dir;
+    globalThis.MotionFX?.skid(p, p.stepDir);
     p.land = 0;
     tone(390, 125, 0.10);
   }
@@ -534,8 +536,7 @@ registerCombat("statistics", {
 });
 
 function fightTick(dt) {
-  const restricted=Combat12.moveOnly;
-  if (restricted) Combat12.discard();
+  const skillsLocked = Combat12.skillsLocked;
   if (!practice) time = Math.max(0, time - dt);
   decay(dt);
   world += dt;
@@ -548,7 +549,7 @@ function fightTick(dt) {
     p.cd = p.cd.map((v) => Math.max(0, v - dt));
     if (!p.arc && !p.dash && !p.lock && !p.stun) p.dir = o.x >= p.x ? 1 : -1;
     p.guard =
-      !restricted && held.has(key.guard) && !p.stun && !p.lock && !p.arc && !p.dash && !p.y;
+      held.has(key.guard) && !p.stun && !p.lock && !p.arc && !p.dash && !p.y;
     p.guardTime = p.guard ? p.guardTime + dt : 0;
   }
   resolveNormals();
@@ -567,14 +568,14 @@ function fightTick(dt) {
   // Hitstop begins on the frame that connects. A queued command cannot
   // replace the contact pose until the stop is over.
   // Resolve a ready cut-in atomically before consuming either normal.
-  if (!hitStop && !restricted) for (const p of players) {
+  if (!hitStop && !skillsLocked) for (const p of players) {
     if (p.inputs[0]?.name==="ult" && p.meter>=100 && !p.stun && !p.blockTime && !p.lock && !p.dash && !p.arc) {
       p.wake=0;
       ultimate(p.i);
       return;
     }
   }
-  if (!hitStop && !restricted) for (const p of players) {
+  if (!hitStop) for (const p of players) {
     readCommand(p,dt);
     if (p.jumpBuffer>0) {
       if (!p.stun && !p.blockTime && !p.lock && !p.arc && !p.dash && !p.y && !p.guard) {
@@ -593,12 +594,12 @@ function fightTick(dt) {
     // The 550 ms return cel is visual only. Run, guard or jump may replace it.
     if (p.action===64 && p.remain && (p.moveDir || p.guard || taps.has(key.jump) || p.stepTime))
       p.remain=0;
-    if (free && !restricted) {
+    if (free) {
       if (taps.has(key.jump) && !p.y) p.vy = JUMP_SPEED;
       if (taps.has(key.hit)) startNormal(p);
-      else if (taps.has(key.skill1) && !p.cd[0]) profile.skill(p,0);
-      else if (taps.has(key.skill2) && !p.cd[1]) profile.skill(p,1);
-    } else if (!restricted && p.arc && profile.cancelArc && !p.guard && !p.stun && !p.lock &&
+      else if (!skillsLocked && taps.has(key.skill1) && !p.cd[0]) profile.skill(p,0);
+      else if (!skillsLocked && taps.has(key.skill2) && !p.cd[1]) profile.skill(p,1);
+    } else if (!skillsLocked && p.arc && profile.cancelArc && !p.guard && !p.stun && !p.lock &&
                !p.dash && !p.cd[1] && taps.has(key.skill2)) {
       profile.skill(p,1);
     }

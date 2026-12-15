@@ -3,7 +3,7 @@
 const Combat12 = (() => {
   "use strict";
   const rules = Object.freeze({
-    moveOnlyMs:500, guardStun:.090, counterStun:.060, counterStop:.025,
+    skillLockMs:500, guardStun:.090, counterStun:.060, counterStop:.025,
     buffer:.16, chainBuffer:.20, dashBuffer:.10, link:.025,
     landingDust:.26, counterLabel:.50,
   });
@@ -21,7 +21,7 @@ const Combat12 = (() => {
     else if (next!=="fight") reset();
   }
   function start(now) {
-    remaining=rules.moveOnlyMs;
+    remaining=rules.skillLockMs;
     last=now;
     for (const p of players) {
       clearCommands(p);
@@ -42,13 +42,6 @@ const Combat12 = (() => {
     held.clear();
     taps.clear();
   }
-  function discard() {
-    taps.clear();
-    for (const p of players) {
-      clearCommands(p);
-      held.delete(controls[p.i].guard);
-    }
-  }
   // A trade on the active frame, a guard and the listen stance are not
   // startup counters. The dedicated speech skill keeps its own rules.
   function windup(p) {
@@ -62,6 +55,6 @@ const Combat12 = (() => {
     }
     return false;
   }
-  return Object.freeze({rules,reset,clock,onChange,start,discard,windup,
-    get moveOnly(){return remaining>0},get remaining(){return remaining}});
+  return Object.freeze({rules,reset,clock,onChange,start,windup,
+    get skillsLocked(){return remaining>0},get remaining(){return remaining}});
 })();

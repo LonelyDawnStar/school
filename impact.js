@@ -19,7 +19,6 @@ function clearCommands(p) {
   p.bufferDir=0;
 }
 function collectInputs() {
-  if (Combat12.moveOnly) return Combat12.discard();
   for (const p of players) {
     const key=controls[p.i];
     // A reversal during hitstop must cancel a pending dash even when the
@@ -30,7 +29,9 @@ function collectInputs() {
       p.stepBuffered=Combat12.rules.dashBuffer;
       p.bufferDir=dir;
     }
-    const name=["ult","skill1","skill2","hit"].find(a=>taps.has(key[a]));
+    // Reject skills before buffering, including taps injected during hitstop.
+    const commands = Combat12.skillsLocked ? ["hit"] : ["ult","skill1","skill2","hit"];
+    const name = commands.find(a=>taps.has(key[a]));
     if (!name) continue;
     // Do not cash in a fourth mash as an automatic new chain.
     if (name==="hit" && p.action===32 && p.chain===3 && p.remain>BUFFER) continue;
@@ -64,8 +65,7 @@ function ageCombat(p,dt) {
 function readCommand(p,dt) {
   const key=controls[p.i];
   if (p.stepBuffered>0) {
-    if (p.stun || p.arc || p.dash || p.guard || p.y || p.inputs.length || p.jumpBuffer ||
-        !p.bufferDir) p.stepBuffered=0;
+    if (p.stun || p.arc || p.dash || p.guard || p.y || p.inputs.length || p.jumpBuffer) p.stepBuffered=0;
     else if (!p.lock && !p.blockTime) {
       taps.add(key.step);
       p.stepBuffered=0;
@@ -152,7 +152,6 @@ function cameraMotion(dt) {
   if (kick && (kick.age+=dt)>=kick.duration) kick=null;
 }
 function update(dt) {
-  if (Combat12.moveOnly) Combat12.discard();
   const jumps=players.map(p=>taps.has(controls[p.i].jump));
   collectInputs();
   // Stop damage, cooldowns, clocks and physics, but keep sampling buttons.

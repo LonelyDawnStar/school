@@ -1,4 +1,5 @@
 const royal = "#3325be";
+const skillLockNote = "복귀 후 0.5초 스킬·궁극기 잠금";
 let guideStick = null;
 // Front view in 1280 x 720 canvas coordinates. The legend lights up for either pad.
 function controllerGuide(print = false) {
@@ -259,7 +260,8 @@ function controllerGuide(print = false) {
     plate(x, 137, 283, 75, down(6 + i), i ? pink : cyan);
     padKey(i ? "RT" : "LT", x + 59, 174, 37);
     say(i ? "궁극기" : "방어", x + 105, 163, 27, ink, "left");
-    say(i ? "MAX 발동 · 복귀 후 0.5초 이동만" : "누르고 있기", x + 105, 191, i?13:18, royal, "left");
+    if (i) say("MAX",1190,163,19,royal);
+    say(i ? skillLockNote : "누르고 있기", x + 105, 191, i?13:18, royal, "left");
   }
   plate(39, 244, 283, 121, active, cyan);
   circle(91, 275, 18, ink);
@@ -391,9 +393,9 @@ function arcadeGuide() {
   });
 
   plate(29,144,277,106,active,cyan);
-  say("좌우로 밀면 달리기",166,175,25,ink);
+  say("좌우 달리기 · 위로 점프",166,175,22,ink);
   say("같은 방향 두 번이면 대시",166,218,19,royal);
-  [[1,"점프","레버 위로도 가능",y<-.5],
+  [[1,"대시","중립은 전진 · 좌우 선택",false],
    [2,"방어","누르거나 레버 아래로",y>.5],
    [3,"과목 변경","기술 연습에서만 사용",false]].forEach(([num,name,note,pressed],i)=>{
     const t=267+91*i;
@@ -407,7 +409,10 @@ function arcadeGuide() {
     plate(970,t,279,82,down(num),pink);
     padKey(String(num),1033,t+40,52);
     say(name,1086,t+(num===4?29:42),32,ink,"left");
-    if (num===4) say("MAX · 복귀 후 0.5초 이동만",1086,t+62,14,royal,"left");
+    if (num===4) {
+      say("MAX",1200,t+29,18,royal);
+      say(skillLockNote,1075,t+62,13,royal,"left");
+    }
   });
   badge(167,565,946,48,ink,14,0);
   say("메뉴",258,590,22,cyan);
