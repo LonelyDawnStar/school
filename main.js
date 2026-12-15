@@ -161,7 +161,7 @@ async function loadGame() {
   g.font = "bold 44px sans-serif";
   g.fillStyle = yellow;
   g.textAlign = "center";
-  g.fillText("CLASS CLASH", 640, 351);
+  g.fillText("불러오는 중", 640, 351);
   await Promise.all([
     document.fonts.load("30px Pop"),
     document.fonts.load("30px ImpactCC"),
@@ -172,13 +172,28 @@ async function loadGame() {
           const im = new Image();
           im.onload = () => {
             art[name] = im;
-            done++;
-            box(373, 390, (534 * done) / total, 12, yellow);
+            if (name === "vLogo") {
+              box(300, 143, 680, 235, ink);
+              g.drawImage(im, 340, 158, 600, 200);
+            }
             ok();
           };
-          im.onerror = () => fail(Error(name));
+          im.onerror = () => {
+            if (!url.startsWith("visual07/art/")) return fail(Error(name));
+            // Visual07 can display the title and portraits using the base assets.
+            if (name !== "vStage") return ok();
+            // Download the previous stage only when needed.
+            Promise.all(["sky","rooftop","bunting"].map(id => new Promise(done => {
+              const image = new Image();
+              image.onload = () => { art[id]=image; done(); };
+              image.onerror = () => done();
+              image.src = "assets/stage/" + id + ".webp";
+            }))).then(ok);
+          };
           im.src = url;
         });
+        done++;
+        box(373, 390, (534 * done) / total, 12, yellow);
       }
     }),
   ]);

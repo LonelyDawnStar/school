@@ -391,7 +391,7 @@ function arcadeGuide() {
 
   plate(29,144,277,106,active,cyan);
   say("좌우로 밀면 달리기",166,175,25,ink);
-  say("◀◀   대시   ▶▶",166,218,24,royal);
+  say("같은 방향 두 번이면 대시",166,218,19,royal);
   [[1,"점프","레버 위로도 가능",y<-.5],
    [2,"방어","누르거나 레버 아래로",y>.5],
    [3,"과목 변경","기술 연습에서만 사용",false]].forEach(([num,name,note,pressed],i)=>{

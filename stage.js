@@ -66,6 +66,30 @@
     }
   }
 
+  function drawFlags07(g,t) {
+    for(const flip of [false,true]){
+      g.save();
+      if(flip) {g.translate(width,0);g.scale(-1,1);}
+      const count=flip?6:8, end=flip?81:199;
+      const anchor = n => {
+        const q=n/count;
+        return [end*q,133+(flip?146:110)*q+12*Math.sin(q*Math.PI)];
+      };
+      for(let j=0;j<count;j++){
+        const [x,y]=anchor(j), [x2,y2]=anchor(j+1);
+        const wind=3*Math.sin(t*3+j*.8);
+        g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);
+        g.lineTo(x+4+wind,y2+20);g.closePath();
+        g.fillStyle=paperColors[(j+(flip?1:0))%5];g.fill();
+        g.strokeStyle="#22162b";g.lineWidth=1.8;g.stroke();
+      }
+      const [x,y]=anchor(count);
+      g.beginPath();g.moveTo(x,y-6);g.lineTo(x,flip?322:270);
+      g.strokeStyle="#251e46";g.lineWidth=3;g.stroke();
+      g.restore();
+    }
+  }
+
   // Poses are held like animation cels. Height correction keeps shoes planted
   // while the airborne pose follows an arc above that same point on the deck.
   const poses = [
@@ -172,13 +196,33 @@
 
   window.drawStage = function drawStage(g, art, t) {
     g.save();
-    drawSky(g, art.sky, t);
-    if (art.rooftop) g.drawImage(art.rooftop, 0, 0, width, height);
-    drawFlags(g, art.bunting, t);
+    if (art.vStage) {
+      g.drawImage(art.vStage,0,0,width,height);
+      // The new skyline stays fixed. Thin inked clouds drift above the roof.
+      g.save();
+      g.fillStyle="rgba(255,255,255,.36)";
+      for (let n=0;n<4;n++) {
+        const x=((n*419+t*(5+n))%1700)-235, y=[149,198,127,175][n];
+        g.beginPath();g.moveTo(x,y);
+        g.lineTo(x+56,y-5);
+        g.quadraticCurveTo(x+76,y-19,x+100,y-12);
+        g.lineTo(x+127,y-14);
+        g.quadraticCurveTo(x+155,y-43,x+203,y-27);
+        g.lineTo(x+247,y-31);g.lineTo(x+146,y-15);
+        g.lineTo(x+208,y-18);g.closePath();g.fill();
+      }
+      g.restore();
+      // Pennants connect the screen edges to the two rooftop fixtures.
+      drawFlags07(g,t);
+    } else {
+      drawSky(g, art.sky, t);
+      if (art.rooftop) g.drawImage(art.rooftop, 0, 0, width, height);
+      drawFlags(g, art.bunting, t);
+    }
     if (art.crowd) {
       const reaction = globalThis.MotionFX?.crowd(t);
-      cheer(g, art.crowd, 195, 437, 143, 0.89 * t + 1.2, false, reaction);
-      cheer(g, art.crowd, 1082, 433, 135, 1.04 * t + 3.1, true, reaction);
+      cheer(g, art.crowd, art.vStage?145:195, art.vStage?464:437, art.vStage?129:143, 0.89 * t + 1.2, false, reaction);
+      cheer(g, art.crowd, art.vStage?1132:1082, art.vStage?462:433, art.vStage?129:135, 1.04 * t + 3.1, true, reaction);
     }
     drawPaper(g, t);
     const opacity = globalThis.MotionFX?.dim();
