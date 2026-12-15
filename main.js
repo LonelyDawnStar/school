@@ -104,12 +104,13 @@ function loop(now) {
   const dt = clamp((now - prev) / 1000, 0, 0.06);
   prev = now;
   const was = mode;
+  Combat12.clock(now);
   Pad.sample(now);
   if (mode === "fight") update(was === mode ? dt : 0);
   else if (mode==="demo") demoTick(dt);
   else if (mode === "cut") {
     if (now - stamp >= Cinema.duration * 1000) {
-      resolve();
+      resolve(now);
       Pad.canContinue();
     }
   } else if (mode === "end") {

@@ -146,6 +146,7 @@ function change(m) {
   mode = m;
   Pad.onChange(m);
   stamp = performance.now();
+  Combat12.onChange(m, stamp);
   held.clear();
   taps.clear();
   buttons = [];
@@ -238,6 +239,7 @@ function startRound(demo=false) {
   if (typeof MotionAssets !== "undefined") MotionAssets.load(selected);
   time = 60;
   clearImpact();
+  Combat12.reset();
   for (const profile of Combat) profile.reset?.();
   globalThis.MotionFX?.reset();
   effects = [];
@@ -260,7 +262,7 @@ function startRound(demo=false) {
     stun: 0,
     stunSpan: .22,
     guard: false,
-    guardTime: 0,
+    guardTime: 0, blockTime: 0, counterTime: 0,
     arc: 0,
     dash: 0,
     volley: null,
@@ -273,7 +275,7 @@ function startRound(demo=false) {
     remain: 0,
     duration: 1,
     pending: false,
-    inputs: [], jumpBuffer:0, stepBuffered:0,
+    inputs: [], jumpBuffer:0, stepBuffered:0, bufferDir:0,
     wake:0, chain:0, landed:false,
     recoil:0, force:0,
     combo:{hits:0,damage:0,ttl:0},
@@ -315,6 +317,8 @@ function hit(p, damage, push, options = {}) {
     power = o.guard ? Math.round(damage * 0.25) : damage;
   if (o.wake>0 || o.recover>0 || o.hp<=0) return false;
   if (o.cast?.intercept?.(o,p,options)) return false;
+  const counter=!options.ultimate && !o.guard && (options.counter || Combat12.windup(o));
+  if (counter) options={...options, startupCounter:!options.counter};
   const strength=registerHit(p,o,Math.min(o.hp,power),options);
   const contactX = o.x, direction = options.dir || Math.sign(o.x - p.x) || p.dir;
   o.hp = Math.max(0, o.hp - power);
@@ -322,7 +326,10 @@ function hit(p, damage, push, options = {}) {
   if (damage < 200 && !options.ultimate) p.meter = Math.min(100, p.meter + power * 0.1);
   o.recoil=1;
   o.force=direction*push*(o.guard ? .25 : 1);
-  if (!o.guard) {
+  if (o.guard) {
+    o.blockTime=Combat12.rules.guardStun;
+  } else {
+    o.blockTime=0;
     clearCommands(o);
     o.stun = options.normal ? (options.normal===3 ? .26 : .315) : .22;
     o.arc = o.dash = o.stepTime = o.remain = o.lock = 0;
@@ -339,6 +346,10 @@ function hit(p, damage, push, options = {}) {
     if (damage >= 180) {
       o.recover = o.stun = RECOVERY_TIME;
     }
+    if (counter) {
+      if (options.startupCounter && !o.recover) o.stun+=Combat12.rules.counterStun;
+      p.counterTime=Combat12.rules.counterLabel;
+    }
     o.stunSpan = o.stun;
   }
   effect(o.guard ? "block" : "hit", o, 0.32, {
@@ -346,7 +357,7 @@ function hit(p, damage, push, options = {}) {
     y: options.contactY ?? ground - o.y - 130,
     lane: options.lane ?? (options.normal ? (options.normal-2)*direction : 0),
     strength, normal:options.normal, lift:options.lift, point:options.point, ultimate:options.ultimate,
-    damage: power,
+    damage: power, counter:!!counter,
     k: p.k,
   });
   tone(o.guard ? 700 : 175, 46, 0.14, "sawtooth");
@@ -361,15 +372,15 @@ function ultimate(i) {
   change("cut");
   Cinema.start(players[i].k);
 }
-function resolve() {
+function resolve(now=performance.now()) {
   if (mode !== "cut") return;
   const p = players[cutOwner], o = players[1 - cutOwner];
   Combat[p.k].resolve(p, o, (o.x - p.x) * p.dir);
   if (practice) p.meter = 100;
-  animate(p, 64, 0.55);
-  p.lock = 0.55;
-  p.guard = false;
+  // Resolve the existing impact exactly once, including a pre-cut guard.
   change("fight");
+  Combat12.start(now);
+  animate(p, 64, 0.55);
   tone(195, 46, 0.19, "triangle");
   finish();
 }
@@ -546,6 +557,8 @@ registerCombat("statistics", {
 });
 
 function fightTick(dt) {
+  const restricted=Combat12.moveOnly;
+  if (restricted) Combat12.discard();
   if (!practice) time = Math.max(0, time - dt);
   decay(dt);
   world += dt;
@@ -553,12 +566,12 @@ function fightTick(dt) {
     const key = controls[p.i],
       o = players[1 - p.i];
     ageCombat(p,dt);
-    for (let a of ["remain", "lock", "stun", "land", "recover"])
+    for (let a of ["remain", "lock", "stun", "land", "recover", "blockTime", "counterTime"])
       p[a] = Math.max(0, p[a] - dt);
     p.cd = p.cd.map((v) => Math.max(0, v - dt));
     if (!p.arc && !p.dash && !p.lock && !p.stun) p.dir = o.x >= p.x ? 1 : -1;
     p.guard =
-      held.has(key.guard) && !p.stun && !p.lock && !p.arc && !p.dash && !p.y;
+      !restricted && held.has(key.guard) && !p.stun && !p.lock && !p.arc && !p.dash && !p.y;
     p.guardTime = p.guard ? p.guardTime + dt : 0;
   }
   resolveNormals();
@@ -577,17 +590,17 @@ function fightTick(dt) {
   // Hitstop begins on the frame that connects. A queued command cannot
   // replace the contact pose until the stop is over.
   // Resolve a ready cut-in atomically before consuming either normal.
-  if (!hitStop) for (const p of players) {
-    if (p.inputs[0]?.name==="ult" && p.meter>=100 && !p.stun && !p.lock && !p.dash && !p.arc) {
+  if (!hitStop && !restricted) for (const p of players) {
+    if (p.inputs[0]?.name==="ult" && p.meter>=100 && !p.stun && !p.blockTime && !p.lock && !p.dash && !p.arc) {
       p.wake=0;
       ultimate(p.i);
       return;
     }
   }
-  if (!hitStop) for (const p of players) {
+  if (!hitStop && !restricted) for (const p of players) {
     readCommand(p,dt);
     if (p.jumpBuffer>0) {
-      if (!p.stun && !p.lock && !p.arc && !p.dash && !p.y && !p.guard) {
+      if (!p.stun && !p.blockTime && !p.lock && !p.arc && !p.dash && !p.y && !p.guard) {
         taps.add(controls[p.i].jump);
         p.jumpBuffer=0;
       } else p.jumpBuffer=Math.max(0,p.jumpBuffer-dt);
@@ -597,15 +610,18 @@ function fightTick(dt) {
     const o = players[1 - p.i],
       key = controls[p.i],
       wasAir = p.y > 0;
-    const free = !p.stun && !p.guard && !p.lock && !p.dash && !p.arc;
+    const free = !p.stun && !p.blockTime && !p.guard && !p.lock && !p.dash && !p.arc;
     advanceRunner(p, o, key, dt, free);
     const profile = Combat[p.k];
-    if (free) {
+    // The 550 ms return cel is visual only. Run, guard or jump may replace it.
+    if (p.action===64 && p.remain && (p.moveDir || p.guard || taps.has(key.jump) || p.stepTime))
+      p.remain=0;
+    if (free && !restricted) {
       if (taps.has(key.jump) && !p.y) p.vy = JUMP_SPEED;
       if (taps.has(key.hit)) startNormal(p);
       else if (taps.has(key.skill1) && !p.cd[0]) profile.skill(p,0);
       else if (taps.has(key.skill2) && !p.cd[1]) profile.skill(p,1);
-    } else if (p.arc && profile.cancelArc && !p.guard && !p.stun && !p.lock &&
+    } else if (!restricted && p.arc && profile.cancelArc && !p.guard && !p.stun && !p.lock &&
                !p.dash && !p.cd[1] && taps.has(key.skill2)) {
       profile.skill(p,1);
     }
@@ -628,11 +644,11 @@ function fightTick(dt) {
     }
     if (p.y <= 0) {
       p.y = 0;
-      p.vy = 0;
       if (wasAir) {
-        effect("land", p, 0.26);
+        effect("land", p, Combat12.rules.landingDust, {heavy:p.vy < -650});
         p.land = LAND_TIME;
       }
+      p.vy = 0;
     }
     p.y = Math.min(330, p.y);
     if (
@@ -673,6 +689,7 @@ function cel(p) {
       ? 44 + Math.min(3, Math.floor(((RECOVERY_TIME - p.recover) * 4) / (RECOVERY_TIME - RISE_TIME)))
       : 76 + Math.floor(((RISE_TIME - p.recover) * 4) / RISE_TIME);
   if (p.stun) return 40 + Math.min(3, Math.floor(4 * clamp(1-p.stun/p.stunSpan)));
+  if (p.blockTime) return 31;
   if (p.remain && p.action===32) return chainCel(p.k,p.chain,Math.min(7,Math.floor(8*(1-p.remain/p.duration))));
   if (p.remain)
     return pose(p.k,p.action,Math.min(7, Math.floor(8 * (1 - p.remain / p.duration))));

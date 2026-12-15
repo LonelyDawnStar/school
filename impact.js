@@ -14,7 +14,7 @@ const SQUARE_GRIP=[[275,201],[281,161],[292,151],[346,151],[341,150],[310,152],[
 const STEPS = [[22,23,24,25,25,26,27,22],[28,29,30,31,31,30,29,28]];
 const stepCel = (back,t) => STEPS[+back][Math.min(7,Math.floor(8*clamp(t)))];
 const chainCel = (k,n,f) => COMBO_CELS[Roster[k].id]?.[n-1]?.[f] ?? 32+f;
-const BUFFER = .16, WAKE = .30, COMBO_TIME = 1.05;
+const BUFFER = Combat12.rules.buffer, WAKE = .30, COMBO_TIME = 1.05;
 let hitStop=0, kick=null;
 const lowMotion=typeof matchMedia==="function" ? matchMedia("(prefers-reduced-motion: reduce)") : {matches:false};
 function clearImpact() {
@@ -25,21 +25,32 @@ function clearCommands(p) {
   p.inputs=[];
   p.jumpBuffer=0;
   p.stepBuffered=0;
+  p.bufferDir=0;
 }
 function collectInputs() {
+  if (Combat12.moveOnly) return Combat12.discard();
   for (const p of players) {
     const key=controls[p.i];
-    if (taps.has(key.step)) p.stepBuffered=BUFFER;
+    // A reversal during hitstop must cancel a pending dash even when the
+    // stick returns to the original direction before physics resumes.
+    const dir=Number(held.has(key.right))-Number(held.has(key.left));
+    if (p.stepBuffered && dir!==p.bufferDir) p.stepBuffered=0;
+    if (taps.has(key.step)) {
+      p.stepBuffered=Combat12.rules.dashBuffer;
+      p.bufferDir=dir;
+    }
     const name=["ult","skill1","skill2","hit"].find(a=>taps.has(key[a]));
     if (!name) continue;
+    // Do not cash in a fourth mash as an automatic new chain.
+    if (name==="hit" && p.action===32 && p.chain===3 && p.remain>BUFFER) continue;
     if (name==="ult" && p.meter<100) continue;
     if (name.startsWith("skill") && p.cd[name==="skill1"?0:1]>BUFFER) continue;
     // Two early presses can complete a fast three-tap string. Never repeat
     // a fourth normal merely because a button is held or an old tap survived.
     const inString=name==="hit" && p.action===32 && p.remain && p.chain<3;
     if (inString && p.inputs[0]?.name==="hit" && p.chain===1) {
-      if (p.inputs.length===1) p.inputs.push({name,ttl:.20});
-    } else p.inputs=[{name,ttl:inString ? .20 : BUFFER}];
+      if (p.inputs.length===1) p.inputs.push({name,ttl:Combat12.rules.chainBuffer});
+    } else p.inputs=[{name,ttl:inString ? Combat12.rules.chainBuffer : BUFFER}];
   }
   taps.clear();
 }
@@ -62,8 +73,12 @@ function ageCombat(p,dt) {
 function readCommand(p,dt) {
   const key=controls[p.i];
   if (p.stepBuffered>0) {
-    if (!p.stun && !p.lock && !p.arc && !p.dash && !p.guard) taps.add(key.step);
-    p.stepBuffered=0;
+    if (p.stun || p.arc || p.dash || p.guard || p.y || p.inputs.length || p.jumpBuffer ||
+        !p.bufferDir) p.stepBuffered=0;
+    else if (!p.lock && !p.blockTime) {
+      taps.add(key.step);
+      p.stepBuffered=0;
+    } else p.stepBuffered=Math.max(0,p.stepBuffered-dt);
   }
   const queued=p.inputs[0];
   if (!queued) return;
@@ -73,9 +88,9 @@ function readCommand(p,dt) {
   const next=normal && p.chain<3 && a==="hit";
   const link=normal && p.landed && (a==="skill1" || a==="skill2") &&
     (p.chain<3 || profile.finisherCancel?.(a,elapsed));
-  const threshold=normal ? STRINGS[p.k][p.chain-1].start + (next ? .061 : .035) : 0;
+  const threshold=normal ? STRINGS[p.k][p.chain-1].start + (next ? .061 : Combat12.rules.link) : 0;
   const canCancel=(next || link) && elapsed+1e-8>=threshold;
-  const ready=a!=="ult" && !p.stun && !p.dash && !p.guard &&
+  const ready=a!=="ult" && !p.blockTime && !p.stun && !p.dash && !p.guard &&
     (!p.arc || (profile.cancelArc && a==="skill2")) && (!p.lock || canCancel) &&
     (a!=="skill1" || (!p.cd[0] && (!p.y || !profile.groundOnly?.[0]))) &&
     (a!=="skill2" || (!p.cd[1] && (!p.y || !profile.groundOnly?.[1])));
@@ -131,11 +146,11 @@ function registerHit(p,o,power,opt) {
   }
   const strength=o.guard?0:opt.ultimate?4:opt.normal===3?3:
     opt.normal===2?1:(opt.normal || opt.point)?0:2;
-  const stop=[.04,.05,.065,.085,.10][strength];
+  const stop=[.04,.05,.065,.085,.10][strength]+(opt.startupCounter?Combat12.rules.counterStop:0);
   hitStop=Math.max(hitStop,stop);
-  const amp=o.guard?1:[2.5,3.7,5,7.5,10][strength];
+  const amp=o.guard?1:[2.5,3.7,5,7.5,10][strength]+(opt.startupCounter?2:0);
   if (!kick || kick.age>.08 || kick.amp<=amp)
-    kick={age:0,amp,dir:opt.dir||p.dir,duration:.12+.02*strength};
+    kick={age:0,amp,focus:opt.startupCounter || strength>=3,dir:opt.dir||p.dir,duration:.12+.02*strength};
   if (!o.guard) {
     tone(135+strength*9,38,.10+strength*.022,"triangle");
     tone(Combat[p.k].tones[1],100+strength*32,.046,"square");
@@ -146,6 +161,7 @@ function cameraMotion(dt) {
   if (kick && (kick.age+=dt)>=kick.duration) kick=null;
 }
 function update(dt) {
+  if (Combat12.moveOnly) Combat12.discard();
   const jumps=players.map(p=>taps.has(controls[p.i].jump));
   collectInputs();
   // Stop damage, cooldowns, clocks and physics, but keep sampling buttons.

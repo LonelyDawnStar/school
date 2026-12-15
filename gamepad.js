@@ -14,6 +14,7 @@ const Pad = (() => {
   // horizontal presses with a neutral sample in between.
   const doubleTapMs = 250;
   const firstTap = [null, null];
+  const releaseGuard = [false,false], releaseUp = [false,false];
   const heldAt = Array.from({ length: 2 }, () => new Map());
   const lost = new Set();
   let error = "",
@@ -77,6 +78,7 @@ const Pad = (() => {
     const raw = arcade[context].indexOf(code);
     return raw === 7 ? "SELECT" : raw < 0 ? code : String(raw + 1);
   }
+  const direction = (value, prev) => value > (prev ? 0.34 : 0.56);
   function snapshot(p, old) {
     const stick = isDahoon(p);
     const a = [0, 1].map((i) => clamp(Number(p.axes[i]) || 0, -1, 1));
@@ -89,7 +91,6 @@ const Pad = (() => {
       return b?.pressed === true || value > 0.5;
     });
     const [x, y] = a;
-    const direction = (value, prev) => value > (prev ? 0.34 : 0.56);
     const nav = buttons.slice();
     if (Math.abs(x) > Math.abs(y)) {
       nav[14] ||= direction(-x, old?.nav[14]);
@@ -110,7 +111,7 @@ const Pad = (() => {
   }
   function doubleTap(i, state, now, actions) {
     const p = players[i];
-    if (state.vertical || state.guard || p.y || p.stun || p.lock ||
+    if (state.vertical || state.guard || p.y || p.stun || p.lock>Combat12.rules.dashBuffer ||
         p.arc || p.dash || p.stepTime || actions.has("A") ||
         actions.has("X") || actions.has("Y") || actions.has("B")) {
       firstTap[i] = null;
@@ -162,9 +163,19 @@ const Pad = (() => {
     clearMotion();
     change("fight");
   }
+  let afterCut=false;
   function onChange(m) {
     heldAt.forEach((t) => t.clear());
     firstTap.fill(null);
+    if (m === "intro" || m === "home") {
+      releaseGuard.fill(false);
+      releaseUp.fill(false);
+    }
+    if (afterCut && m === "fight" && !suspended && !hardPause && required()) {
+      // A player already leaning on the stick can move on the first playable tick.
+      waitForRelease.fill(false);
+    }
+    afterCut=m==="cut";
     if (m === "help") guideStick = null;
     if (m === "select" || m === "home") confirmed.fill(false);
     if (m === "home" || m === "intro") hardPause = false;
@@ -193,7 +204,7 @@ const Pad = (() => {
         firstTap[i] = null;
         confirmed[i] = false;
         heldAt[i].clear();
-        waitForRelease[i] = false;
+        waitForRelease[i] = releaseGuard[i] = releaseUp[i] = false;
         if (i === 0 || !practice) interrupted = true;
       }
     }
@@ -215,6 +226,13 @@ const Pad = (() => {
         : free.shift();
       if (!p) continue;
       const state = (slots[i] = snapshot(p, prev));
+      // Latch held controls even on the final cinematic frame. A stalled
+      // display can skip the whole window. Track raw Up independently of
+      // horizontal dominance so a diagonal cannot re-trigger a jump.
+      const restricted = mode === "cut" || Combat12.moveOnly;
+      releaseGuard[i] = state.guard && (restricted || releaseGuard[i]);
+      releaseUp[i] = state.stick && (restricted || releaseUp[i]) &&
+        direction(-state.axes[1], releaseUp[i]);
       if (!prev) {
         // A first press can wake the browser. It must not start a match.
         waitForRelease[i] = !!(state.move || state.guard);
@@ -266,7 +284,7 @@ const Pad = (() => {
         interrupt();
         return;
       }
-      if (practice && actions.some((a) => a.has("LB"))) {
+      if (!Combat12.moveOnly && practice && actions.some((a) => a.has("LB"))) {
         for (let i = 0; i < 2; i++)
           if (actions[i].has("LB")) {
             selected[i] = nextSubject(selected[i]);
@@ -283,12 +301,16 @@ const Pad = (() => {
           a = actions[i],
           k = controls[i];
         if (!s) continue;
+        if (!waitForRelease[i] && s.move) held.add(s.move < 0 ? k.left : k.right);
+        if (Combat12.moveOnly) {
+          firstTap[i]=null;
+          continue;
+        }
         if (!waitForRelease[i]) {
-          if (s.move) held.add(s.move < 0 ? k.left : k.right);
-          if (s.guard) held.add(k.guard);
+          if (s.guard && !releaseGuard[i]) held.add(k.guard);
           if (doubleTap(i, s, now, a)) taps.add(k.step);
         }
-        if (a.has("A") || (s.stick && a.has("Up"))) taps.add(k.jump);
+        if (a.has("A") || (s.stick && !releaseUp[i] && a.has("Up"))) taps.add(k.jump);
         if (a.has("RT")) taps.add(k.ult);
         if (a.has("X")) taps.add(k.hit);
         if (a.has("Y")) taps.add(k.skill1);

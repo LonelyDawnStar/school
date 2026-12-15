@@ -258,7 +258,7 @@ function controllerGuide(print = false) {
     plate(x, 137, 283, 75, down(6 + i), i ? pink : cyan);
     padKey(i ? "RT" : "LT", x + 59, 174, 37);
     say(i ? "궁극기" : "방어", x + 105, 163, 27, ink, "left");
-    say(i ? "MAX일 때 누르기" : "누르고 있기", x + 105, 191, 18, royal, "left");
+    say(i ? "MAX 발동 · 복귀 후 0.5초 이동만" : "누르고 있기", x + 105, 191, i?13:18, royal, "left");
   }
   plate(39, 244, 283, 121, active, cyan);
   circle(91, 275, 18, ink);
@@ -406,7 +406,7 @@ function arcadeGuide() {
     plate(970,t,279,82,down(num),pink);
     padKey(String(num),1033,t+40,52);
     say(name,1086,t+(num===4?29:42),32,ink,"left");
-    if (num===4) say("MAX일 때 사용",1086,t+62,18,royal,"left");
+    if (num===4) say("MAX · 복귀 후 0.5초 이동만",1086,t+62,14,royal,"left");
   });
   badge(167,565,946,48,ink,14,0);
   say("메뉴",258,590,22,cyan);

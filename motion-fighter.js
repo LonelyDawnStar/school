@@ -40,6 +40,7 @@ globalThis.MotionFighter = (() => {
       const progress = clamp(1 - p.stun / p.stunSpan);
       return { id: "hurt", ms: progress * action(p.k, "hurt")?.ms };
     }
+    if (p.blockTime > 0) return {id:"guard",ms:190};
     if (p.remain > 0) {
       const id = p.action === 32 ? "normal" + p.chain : attacks[p.action];
       // Match the simulation's epsilon at exact contact and launch boundaries.

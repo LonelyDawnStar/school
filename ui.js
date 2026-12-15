@@ -156,23 +156,84 @@ function drawColumnLabels(x, y, age, zoom) {
 }
 // Leave room below the round markers even at the peak of the combo animation.
 const comboY = 160;
+function counterPosition(p) {
+  return {x:p.i?W-96:96, y:p.combo.hits>=2?232:158};
+}
+function combatCue(p) {
+  if (!p.counterTime) return;
+  g.save();
+  const {x,y}=counterPosition(p);
+  g.translate(x,y);
+  g.globalAlpha=clamp(p.counterTime/.1);
+  g.rotate(p.i ? .05 : -.05);
+  badge(-71,-21,144,43,ink,12,3);
+  badge(-65,-24,134,37,yellow,10,3);
+  say("카운터!",0,-4,24,ink);
+  g.restore();
+}
+function moveOnlyCue() {
+  if (mode!=="fight" || !Combat12.moveOnly) return;
+  // No persistent prompt. The bar vanishes on the same tick as the lock.
+  g.save();
+  g.translate(W/2,637);
+  badge(-131,-32,262,62,ink,17,3);
+  badge(-126,-37,252,52,yellow,14,4);
+  say("좌우 이동만",0,-9,27,ink);
+  for (const d of [-1,1]) {
+    poly([[104*d,-10],[86*d,-23],[86*d,3]],ink);
+  }
+  const length=102*Combat12.remaining/Combat12.rules.moveOnlyMs;
+  box(-102,19,204,6,"#524965");
+  box(-length,19,length,6,colors[0]);
+  box(0,19,length,6,colors[1]);
+  g.restore();
+}
+function combatAccents() {
+  for (const e of effects) {
+    const u=clamp(1-e.ttl/e.dur);
+    if (e.kind==="land" && e.heavy) {
+      g.save();
+      g.globalAlpha=.82*(1-u);
+      g.strokeStyle=Roster[e.k].color;g.lineWidth=5*(1-u)+1;
+      g.beginPath();g.ellipse(e.x,ground,43+88*u,6+10*u,0,0,Math.PI*2);g.stroke();
+      g.restore();
+      continue;
+    }
+    if (!(e.counter || e.kind==="block" || e.normal===3 && e.kind==="hit") || u>.8) continue;
+    g.save();
+    g.translate(e.x,e.y);
+    g.globalAlpha=clamp(1-u/.8);
+    const block=e.kind==="block", c=block?"#83faff":e.counter?yellow:Roster[e.k].color;
+    g.rotate(e.dir*(lowMotion.matches?0:u*.25));
+    for(let i=0;i<8;i++){
+      g.rotate(Math.PI/4);
+      const r=lowMotion.matches?58:32+98*u;
+      if (block) {
+        g.beginPath();g.arc(0,0,r,0,.57);g.strokeStyle=c;g.lineWidth=6;g.stroke();
+      } else {
+        poly([[r,-6],[r+22+(i%2)*18,0],[r,6],[r+5,0]],c,2);
+      }
+    }
+    g.restore();
+  }
+}
 function comboBadge(p) {
   const {hits,damage,ttl}=p.combo;
   if (hits<2 || ttl<=0) return;
   const age=COMBO_TIME-ttl;
   const accent=colors[p.i], pop=1+.12*Math.max(0,1-age/.13);
-  const slide=16*(1-clamp(ttl/.16));
+  const slide=lowMotion.matches?0:16*(1-clamp(ttl/.16));
   g.save();
   g.globalAlpha=clamp(ttl/.16);
   g.translate(p.i?W-260+slide:260-slide,comboY);
   g.rotate(-.055);
-  g.scale(pop,pop);
+  if (!lowMotion.matches) g.scale(pop,pop);
   poly([[-120,-18],[-82,-21],[-110,-31],[96,-24],[81,1],[118,2],[70,17],[-65,23]],ink,3);
   badge(-82,-24,171,37,accent,11,3);
   dots(-43,-23,112,32,"#0002",8);
   badge(-54,10,118,32,ink,9,2);
   say(damage+" 피해",5,27,21,paper);
-  say("HITS",20,-5,35,ink);
+  say("연타",20,-5,29,ink);
   say(String(hits),-62,1,74,yellow,"center",10,-.17);
   spark(85,-25,13,paper);
   g.restore();
@@ -268,13 +329,20 @@ function arena() {
   // Keep body, hands, particles and collision space under one camera.
   // The upper HUD stays fixed as both fighters come into view at jump height.
   const high=Math.max(players[0].y,players[1].y);
-  const zoom=Math.min(1,421/(high+293));
+  // Zoom only within the unused headroom, never through the HUD.
+  const focus=kick?.focus && !lowMotion.matches ? .042*(1-kick.age/kick.duration)**2 : 0;
+  const zoom=Math.min(1+focus,421/(high+293));
   const ceiling=ground-(ground-126)/zoom;
-  // Compare world-space labels with the stationary combo counters in screen space.
-  function underCombo(x,y,halfWidth,halfHeight) {
+  // Compare world-space labels with the stationary HUD badges in screen space.
+  function underBadge(x,y,halfWidth,halfHeight) {
     const screenX=W/2+(x-W/2)*zoom, screenY=ground+(y-ground)*zoom;
-    return screenY<comboY+49+halfHeight && players.some(a=>a.combo.hits>=2 && a.combo.ttl>0 &&
-      Math.abs(screenX-(a.i?W-260:260))<150+halfWidth);
+    return players.some(a=>{
+      if (a.combo.hits>=2 && a.combo.ttl>0 && screenY<comboY+49+halfHeight &&
+          Math.abs(screenX-(a.i?W-260:260))<150+halfWidth) return true;
+      if (!a.counterTime) return false;
+      const pos=counterPosition(a);
+      return Math.abs(screenX-pos.x)<76+halfWidth && Math.abs(screenY-pos.y)<30+halfHeight;
+    });
   }
   g.save();
   g.translate(W/2,ground);
@@ -295,7 +363,7 @@ function arena() {
     g.beginPath();
     g.ellipse(p.x, ground, 91 - p.y * 0.15, 11, 0, 0, 7);
     g.fill();
-    if (p.stepTime && mode !== "end" && !Roster[p.k].flow)
+    if (p.stepTime && mode !== "end" && !lowMotion.matches)
       speedTrail(p.k, p.x, y, p.dir, p.stepDir, 1 - p.stepTime / STEP_TIME);
     const act = p.remain && !p.stun && !p.recover && !(mode==="end"&&curtain>.22) ? p.action : 0;
     if (typeof MotionFighter==="undefined" || !MotionFighter.drawPlayer(p,ceiling)) {
@@ -304,20 +372,21 @@ function arena() {
       else drawPose(p.k,cel(p),act,clamp(1-p.remain/p.duration),p.x,y,p.dir,SCALE,p.chain);
     }
     if (p.wake>0) wakeRing(p,y);
-    if (p.guard) {
+    if (p.guard || p.blockTime) {
       g.save();
       g.globalAlpha = 0.88;
       circle(p.x, y - 127, 132, col + "26", 4, col);
-      say("GUARD", p.x, y - 94, 32, paper, "center", 6);
+      say(p.blockTime?"방어 성공":"방어", p.x, y - 94, 28, p.blockTime?yellow:paper, "center", 6);
       g.restore();
     }
     const ty=y-(act===32 && p.chain>1?356:323)+3*Math.sin(world*5);
-    if (mode!=="end" && ground+(ty-ground)*zoom>141 && !underCombo(p.x,ty,30,15))
+    if (mode!=="end" && ground+(ty-ground)*zoom>141 && !underBadge(p.x,ty,30,25))
       tags.push({i:p.i,x:p.x,y:ty});
   }
   for (const s of shots) drawFX(g,{kind:"point",...s},0);
   for (const b of fields) drawColumnLabels(b.x,ground,b.age,zoom);
   paintEffects(false);
+  combatAccents();
   const shown=[];
   for (const e of effects) {
     if (!e.damage) continue;
@@ -330,7 +399,7 @@ function arena() {
     // Reserve a separate slot for each number, including corner juggles.
     for(const shift of [0,94,-94,188,-188,282,-282]) {
       const testX=clamp(e.x+dir*(offset+shift),60,1220);
-      if (!underCombo(testX,y,42,25) &&
+      if (!underBadge(testX,y,42,25) &&
           shown.every(p=>Math.abs(p.y-y)>46 || Math.abs(p.x-testX)>84)) {
         x=testX;
         break;
@@ -353,6 +422,8 @@ function arena() {
   g.restore();
   Visual07.hud();
   players.forEach(comboBadge);
+  players.forEach(combatCue);
+  moveOnlyCue();
   if (mode==="demo") demoPanel();
 }
 function btn(...args) { Visual07.option(...args); }
