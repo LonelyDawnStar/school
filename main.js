@@ -1,3 +1,54 @@
+// Keep the settings panel in home so returning never restarts the title.
+const Title = {
+  settings:false, mouse:false, devices:-1, previous:0,
+  reset(){
+    this.devices=-1;
+    this.settings=this.mouse=false;
+    this.sync();
+  },
+  sync(){
+    const n=Pad.usingKeyboard()?0:Pad.count();
+    if(n===this.devices)return;
+    this.devices=n;
+    this.mouse=false;
+    if(this.settings)this.previous=n===2?0:1;
+    else cursor=n===2?0:1;
+  },
+  toggle(){
+    if(!this.settings)this.previous=cursor;
+    this.settings=!this.settings;
+    cursor=this.settings?0:this.previous;
+    buttons=[];
+    hover=-1;
+    Festival.touch();
+  },
+  play:[
+    ()=>change("select"), ()=>change("cpu"),
+    ()=>Pad.count()?start(true):notifyPad("연습하려면 패드를 연결하고 버튼을 눌러 주세요"),
+    ()=>change("help"), ()=>{change("gallery");gallerySwitch(0);}
+  ],
+  options:[
+    ()=>change("booth"), ()=>location.assign("test/index.html"),
+    ()=>{if(Title.muted()){audio(true);Cinema.volume();}else toggleSound();},
+    fullScreen, ()=>Title.toggle()
+  ],
+  muted(){return sound&&(ctx?.state==="suspended"||(!ctx&&!navigator.userActivation?.hasBeenActive));},
+  input(keys){
+    this.sync();
+    if(!keys.size)return;
+    this.mouse=false;
+    if(keys.has("RB") || (this.settings && keys.has("B")))return this.toggle();
+    if(!this.settings && keys.has("Y"))return openCuts();
+    const items=this.settings?this.options:this.play;
+    const step=keys.has("Up")?-1:keys.has("Down")?1:0;
+    if(step){
+      cursor=(cursor+step+items.length)%items.length;
+      tone(470,680,.067);
+    }else if(!this.settings && cursor>=3 && (keys.has("Left")||keys.has("Right")))
+      cursor=keys.has("Left")?3:4;
+    if(keys.has("A"))items[cursor]();
+  }
+};
 // Pointer access to menus is useful for enabling browser sound and fullscreen.
 // All combat actions and all menu paths are available through the two pads.
 function at(e) {
@@ -11,6 +62,7 @@ function at(e) {
 canvas.onpointermove = (e) => {
   if(mode==="result" || mode==="home")Festival.touch();
   if (mode === "cut") return;
+  if(mode==="home")Title.mouse=true;
   hover = at(e);
   if (hover >= 0 && !buttons[hover].pointerOnly) cursor = hover;
   canvas.style.cursor = hover >= 0 ? "pointer" : "default";
@@ -19,6 +71,7 @@ canvas.onpointerdown = (e) => {
   Festival.touch();
   if(Festival.watching)return change("home");
   if (mode === "cut") return;
+  if(mode==="home")Title.mouse=true;
   audio(true);
   if (mode==="home" || mode==="cpu") Pad.useKeyboard();
   buttons[at(e)]?.fn();
@@ -45,9 +98,9 @@ function seekFrame(delta) {
     (((Math.floor(galleryTime * fps) + delta + count) % count) + 0.001) / fps;
 }
 function menuInput(input) {
+  if(mode==="home")return Title.input(input);
   if (!input.size) return;
   if (mode==="booth") return Festival.input(input);
-  if (mode==="home" && input.has("RB"))return change("booth");
   if (mode==="cpu") return ArcadeAI.input(input);
   const has = (code) => input.has(code);
   if (mode==="demo") {
@@ -76,10 +129,6 @@ function menuInput(input) {
     else if (galleryMode && (has("LT") || has("RT")))
       seekFrame(has("LT") ? -1 : 1);
     else if (galleryMode && has("A")) Cinema.pause();
-    return;
-  }
-  if (mode === "home" && has("Y")) {
-    openCuts();
     return;
   }
   if (mode === "pause" && (has("B") || has("Menu"))) {

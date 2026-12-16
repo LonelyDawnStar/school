@@ -306,12 +306,6 @@ const Presentation=(()=>{
     if(count)say(count+"초 후 처음으로",1222,689,20,yellow,"right");
     if(!Pad.required())say("패드를 다시 연결해 주세요",59,687,18,yellow,"left");
   }
-  function boothButton(){
-    const active=Festival.settings.enabled,hot=hover===buttons.length;
-    badge(154,18,155,36,hot||active?yellow:ink,10,3);
-    promptKey(Pad.key("RB"),active?"축제 모드":"축제 설정",188,36,26,18,hot||active?ink:paper);
-    point(154,18,155,36,()=>change("booth"));
-  }
   function booth(){
     Visual07.backdrop();
     badge(417,30,447,77,yellow,23,5);
@@ -457,5 +451,5 @@ const Presentation=(()=>{
     say(Battle.finish.join("   "),0,4,39,ink,"center",0,-.18);
     g.restore();
   }
-  return {boothButton,booth,select,versus,result,demoTag,shade,contact,banners,drawBanner,finisher};
+  return {booth,select,versus,result,demoTag,shade,contact,banners,drawBanner,finisher};
 })();

@@ -156,6 +156,7 @@ function change(m) {
   taps.clear();
   buttons = [];
   cursor = 0;
+  if(m==="home" && typeof Title!=="undefined")Title.reset();
   hover = -1;
   canvas.style.cursor = "default";
 }
