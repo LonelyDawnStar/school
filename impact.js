@@ -56,6 +56,14 @@ function collectInputs() {
   taps.clear();
 }
 function ageCombat(p,dt) {
+  // Count only the tail after a completed normal. Cancelling into the next
+  // strike replaces the action before this boundary. Other commands stay free.
+  const recovery=Combat[p.k].normalRecovery;
+  if (recovery) {
+    if (p.action===32 && p.remain>0 && p.remain<=dt)
+      p.normalWait=recovery+p.remain;
+    p.normalWait=Math.max(0,(p.normalWait||0)-dt);
+  }
   if (p.combo.ttl>0 && (p.combo.ttl-=dt)<=0) p.combo={hits:0,damage:0,ttl:0};
   if (p.wake>0) p.wake=Math.max(0,p.wake-dt);
   if (p.recover>0 && p.recover<=dt) p.wake=WAKE;
@@ -94,7 +102,7 @@ function readCommand(p,dt) {
     p.cast?.fired && elapsed+1e-8>=p.cast.active+ScienceCombat.rules.releaseHold &&
     (p.cast.kind==="chemistry1" || p.cast.kind==="chemistry2");
   const canCancel=mix || ((next || link) && elapsed+1e-8>=threshold);
-  const ready=a!=="ult" && !p.blockTime && !p.stun && !p.dash && !p.guard &&
+  const ready=a!=="ult" && !(a==="hit" && p.normalWait>1e-8) && !p.blockTime && !p.stun && !p.dash && !p.guard &&
     (!p.arc || (profile.cancelArc && a==="skill2")) && (!p.lock || canCancel) &&
     (a!=="skill1" || (!p.cd[0] && (!p.y || !profile.groundOnly?.[0]))) &&
     (a!=="skill2" || (!p.cd[1] && (!p.y || !profile.groundOnly?.[1])));

@@ -343,7 +343,7 @@ function hit(p, damage, push, options = {}) {
   } else {
     o.blockTime=0;
     clearCommands(o);
-    o.stun = options.normal ? (options.normal===3 ? .26 : .315) : .22;
+    o.stun = options.normal ? (Combat[p.k].normalStun?.[options.normal-1] ?? (options.normal===3 ? .26 : .315)) : .22;
     o.arc = o.dash = o.stepTime = o.remain = o.lock = 0;
     o.pending = false;
     o.volley = null;

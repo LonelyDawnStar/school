@@ -274,7 +274,9 @@ const ScienceCombat = (() => {
     if (!direct && !splash) return;
     const base=direct?(reagent===6?rules.red:rules.blue):0;
     const bonus=id?rules[id+(strong?"Plus":"")]:0;
-    const push=blast?76:id==="ab"?210:0;
+    const neutral=Combat[p.k].neutralPush;
+    const far=!strong && Math.abs(o.x-h.from)>=neutral.threshold;
+    const push=blast?76:id==="ab"?(far?neutral.far:neutral.near):0;
     const landed=hit(p,base+bonus,push,{dir,contactY:y,scienceSource:"chemistry"});
     if (!landed) return;
     if (direct && reagent===7) o.slow=Math.max(o.slow,rules.slowTime);
@@ -448,11 +450,14 @@ const ScienceCombat = (() => {
     resolve:ultimate("physics",oscillation),
   });
   registerCombat("chemistry",{
-    normals:normalString([35,35,35],Array(3).fill(rules.orbRange),[8,12,77],[202,216,224],0),
+    normalStun:[.28,.30,.18], normalRecovery:.15,
+    neutralPush:{threshold:300,near:210,far:100},
+    normals:normalString([35,35,35],Array(3).fill(rules.orbRange),[8,12,25],[202,216,224],0),
     tones:[409,1085],groundOnly:[true,true],skill:reagent,resolve:ultimate("chemistry",chain),
   });
   registerCombat("biology",{
-    normals:normalString([30,30,45],Array(3).fill(rules.arrowRange),[8,12,68],[161,220,131],0),
+    normalStun:[.28,.28,.18], normalRecovery:.15,
+    normals:normalString([30,30,45],Array(3).fill(rules.arrowRange),[8,12,25],[161,220,131],0),
     tones:[583,952],groundOnly:[true,true],
     skill(p,slot) {
       p.cd[slot]=slot?rules.seedCooldown:5;
