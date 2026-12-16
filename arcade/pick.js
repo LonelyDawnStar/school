@@ -26,11 +26,11 @@ const Pick=(()=>{
   function confirm(i){
     if(random[i]){
       selected[i]=Math.floor(Math.random()*Roster.length);
-      random[i]=false;MotionAssets.load([selected[i]]);
+      random[i]=false;
     }
     lockedAt[i]=performance.now();
     Battle.chime(selected[i],true);
-    Cinema.prepare?.(selected[i]);
+    MotionAssets.load([selected[i]]);
   }
   function toggle(i){
     if(mode!=="select")return;

@@ -302,7 +302,7 @@ const Pad = (() => {
       // Latch held controls even on the final cinematic frame. A stalled
       // display can skip the whole window. Track raw Up independently of
       // horizontal dominance so a diagonal cannot re-trigger a jump.
-      const restricted = mode === "cut" || mode === "intro";
+      const restricted = mode === "cut" || mode === "intro" || mode === "fight" && MotionAssets.waiting;
       releaseGuard[i] = state.guard && (restricted || releaseGuard[i]);
       releaseUp[i] = state.stick && (restricted || releaseUp[i]) &&
         direction(-state.axes[1], releaseUp[i]);
@@ -362,6 +362,10 @@ const Pad = (() => {
     }
     if (actions.some((a) => a.size)) audio();
     if (actions.some((a) => a.has("View"))) toggleSound();
+    if (active() && MotionAssets.error) {
+      if (actions.some(a=>a.has(mode==="fight"?"X":"A"))) return prepareGraphics();
+      if (actions.some(a=>a.has("B"))) return change("home");
+    }
     if (mode === "fight") {
       if (actions.some((a) => a.has("Menu"))) {
         interrupt();
@@ -373,11 +377,11 @@ const Pad = (() => {
             selected[i] = nextSubject(selected[i]);
             if (!present(1)) selected[1] = nextSubject(selected[0]);
           }
-        selected.forEach(k => Cinema.prepare?.(k));
         startRound();
         change("fight");
         return;
       }
+      if (MotionAssets.waiting) return clearMotion();
       held.clear();
       for (let i = 0; i < 2; i++) {
         const s = slots[i],

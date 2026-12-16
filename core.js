@@ -222,8 +222,26 @@ const RoundTiming = Object.freeze({
   fightMs: 780, playMs: 1530,
   finishCue: .22, finishEnd: 1.68,
 });
+function prepareGraphics(demo=false) {
+  const pair = players;
+  const copies = selected.some(k=>Roster[k].id==="informatics") ? NewClass.candidates() : [];
+  const ready = MotionAssets.prepareRound(selected,copies);
+  if (demo || !ready) return;
+  // Warm the cut-in layers for an immediate ultimate. Give practice players
+  // time to cycle subjects before downloading multi-megabyte movies.
+  const actors = pair.filter(p=>!practice || Pad.present(p.i));
+  for (const p of actors) Cinema.ready?.(p.k);
+  const movies = () => {
+    if (pair===players && ["intro","fight","pause"].includes(mode))
+      actors.forEach(p=>Cinema.prepare?.(p.k));
+  };
+  ready.then(ok=>{
+    if (!ok || pair!==players) return;
+    if (practice && typeof setTimeout==="function") setTimeout(movies,RoundTiming.playMs+600);
+    else movies();
+  });
+}
 function startRound(demo=false) {
-  if (typeof MotionAssets !== "undefined") MotionAssets.load(selected);
   time = practice || demo ? 60 : Festival.time;
   Battle.round(demo);
   clearImpact();
@@ -270,13 +288,13 @@ function startRound(demo=false) {
     land: 0,
     recover: 0,
   }));
+  prepareGraphics(demo);
   if (!demo) {
     change("intro");
     tone(250, 650, 0.33);
   }
 }
 function start(isPractice) {
-  if (typeof Cinema !== "undefined") selected.forEach(k => Cinema.prepare?.(k));
   practice = isPractice;
   Battle.start();
   score = [0, 0];

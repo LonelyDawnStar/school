@@ -5,7 +5,7 @@ const MotionAssets = (() => {
   const sharedBase = "assets/shared/";
   const catalog = new Map(), queue = [];
   const priority = ["idle", "run", "normal1", "hurt", "guard", "normal2", "normal3"];
-  let active = 0;
+  let active = 0, round = null;
 
   function register(pack, base, ...groups) {
     const entries = [];
@@ -16,7 +16,8 @@ const MotionAssets = (() => {
         let entry = catalog.get(path);
         if (!entry) {
           const rank = priority.indexOf(key);
-          entry = {action, url, cell:pack.cell, rank:rank<0 ? priority.length : rank};
+          entry = {action, url, cell:pack.cell, rank:rank<0 ? priority.length : rank,
+            ultimate:key==="ultimate" || action.action==="ultimate"};
           catalog.set(path, entry);
         } else if (entry.url !== url) throw Error("동작 파일 버전 충돌 " + path);
         entries.push(entry);
@@ -34,15 +35,20 @@ const MotionAssets = (() => {
     return flow ? actions : actions.concat(contacts);
   });
 
-  async function decode(entry) {
+  async function read(entry, attempt) {
     const {action, url, cell} = entry;
     const image = new Image();
     image.decoding = "async";
+    let timer;
     try {
       await new Promise((resolve,reject) => {
         image.onload = resolve;
         image.onerror = () => reject(Error("시트 로드 실패"));
-        image.src = url;
+        if (typeof setTimeout === "function") timer = setTimeout(() => {
+          image.removeAttribute("src");
+          reject(Error("시트 로드 시간 초과"));
+        }, 30000);
+        image.src = attempt ? url + "&retry=" + attempt : url;
       });
       const [w,h] = action.size || cell;
       if (image.naturalWidth !== w * action.cols ||
@@ -50,11 +56,23 @@ const MotionAssets = (() => {
         throw Error("시트 크기가 매니페스트와 다릅니다");
       await image.decode?.();
       entry.image = image;
-    } catch (error) {
-      entry.failed = true;
-      console.warn("[MOTION]", url, error.message);
     } finally {
+      if (timer != null) clearTimeout(timer);
       image.onload = image.onerror = null;
+    }
+  }
+  async function decode(entry) {
+    for (let i=0; i<2; i++) {
+      try {
+        await read(entry, entry.attempts || 0);
+        return;
+      } catch (error) {
+        entry.attempts = (entry.attempts || 0) + 1;
+        if (i===1) {
+          entry.failed = true;
+          console.warn("[MOTION]", entry.url, error.message);
+        }
+      }
     }
   }
   function pump() {
@@ -76,13 +94,40 @@ const MotionAssets = (() => {
     }
     return entry.pending;
   }
-  function load(indices = Roster.keys()) {
-    if (typeof Image === "undefined") return Promise.resolve();
-    const jobs = new Set(stage.map(request));
-    for (const k of indices) for (const entry of bySubject[k]) jobs.add(request(entry));
-    queue.sort((a,b) => a.rank - b.rank);
+  function enqueue(entries) {
+    const jobs = Array.from(entries, request);
+    // Switching subjects should not wait for the previous pair's preloads.
+    queue.sort((a,b) => Number(entries.has(b))-Number(entries.has(a)) || a.rank-b.rank);
     pump();
     return Promise.all(jobs);
+  }
+  function load(indices = Roster.keys()) {
+    if (typeof Image === "undefined") return Promise.resolve();
+    return enqueue(new Set(stage.concat(...Array.from(indices,k=>bySubject[k]))));
+  }
+  function prepareRound(indices, copies=[]) {
+    if (typeof Image === "undefined") return;
+    const required = new Set(indices.flatMap(k => bySubject[k]));
+    for (const k of copies) for (const entry of bySubject[k]) {
+      if (entry.ultimate) required.add(entry);
+    }
+    const pending = Array.from(required).filter(e=>!e.image);
+    round = pending.length ? {pending, total:required.size} : null;
+    // A new round or an explicit retry reopens only failed files.
+    for (const entry of pending) if (entry.failed) {
+      entry.failed = false;
+      entry.pending = null;
+    }
+    const current = round;
+    const job = enqueue(required);
+    stage.forEach(request);
+    pump();
+    return job.then(() => {
+      if (current !== round) return false;
+      if (pending.some(e=>e.failed)) return false;
+      round = null;
+      return true;
+    });
   }
   function get(file, base=sharedBase) {
     const entry = catalog.get(base + file);
@@ -101,5 +146,11 @@ const MotionAssets = (() => {
     const entry = catalog.get(base + file);
     return !entry || !!entry.failed;
   }
-  return {get,load,failed};
+  return {get,load,failed,prepareRound,
+    get waiting() { return !!round; },
+    get error() { return !!round?.pending.some(e=>e.failed); },
+    get progress() {
+      return round ? 1-round.pending.filter(e=>!e.image).length/round.total : 1;
+    },
+  };
 })();

@@ -53,6 +53,7 @@ function menuInput(input) {
   if (mode==="demo") {
     if (has("B") || has("Menu")) leaveDemo();
     else if (has("Left") || has("Right")) startDemo(reel.index+(has("Left")?-1:1));
+    else if (has("A") && MotionAssets.error) prepareGraphics(true);
     else if (has("A")) reel.paused=!reel.paused;
     return;
   }
@@ -115,7 +116,13 @@ function loop(now) {
   Combat12.clock(now);
   Pad.sample(now);
   Festival.idle(now);
-  if (mode === "fight") {
+  // Keep Q/LB, pause and demo navigation responsive during a cold load.
+  // Run the VS animation as usual, then hold before ROUND and FIGHT.
+  if (MotionAssets.waiting && (mode==="fight" || mode==="demo" ||
+      mode==="intro" && now-stamp>=Battle.intro)) {
+    if (mode==="intro") stamp=now-Battle.intro;
+    if (MotionAssets.error && Festival.watching) change("home");
+  } else if (mode === "fight") {
     const step = was === mode ? dt : 0;
     if(Festival.watching)Festival.tick(step);
     else ArcadeAI.tick(step);

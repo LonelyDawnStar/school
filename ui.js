@@ -668,6 +668,33 @@ function gallery() {
     promptKey(Pad.key("A", undefined, "gallery"), galleryPlay ? "멈춤" : "재생", 1069, 687, 33, 22, ink);
   }
 }
+function roundLoading() {
+  Visual07.backdrop();
+  for (const {i,k} of players) {
+    const x=i?872:408;
+    badge(x-186,195,372,96,colors[i],18,0);
+    Visual07.face(k,x-148,201,84,84);
+    say(names[k],x+45,244,32,ink);
+  }
+  say("VS",640,244,49,yellow,"center",7);
+  if (MotionAssets.error) {
+    say("전투 그래픽을 불러오지 못했습니다",640,363,36);
+    const fight=mode==="fight", context=fight?"fight":"menu";
+    const retry=Pad.key(fight?"X":"A",0,context);
+    pill(retry+"   다시 시도",488,458,250,56,yellow,25);
+    pill(Pad.key("B",0,context)+"   처음으로",792,458,250,56,paper,25);
+    Visual07.point(363,430,250,56,()=>prepareGraphics(mode==="demo"));
+    Visual07.point(667,430,250,56,()=>mode==="demo"?leaveDemo():change("home"));
+    return;
+  }
+  const progress=MotionAssets.progress;
+  say("전투 그래픽 준비 중",568,369,34);
+  say(Math.floor(progress*100)+"%",798,369,37,yellow);
+  box(248,417,784,14,"#423956");
+  box(248,417,784*progress,14,yellow);
+  if (practice && mode==="fight")
+    promptKey(Pad.key("LB",0,"fight"),"다음 과목",580,500,34,23);
+}
 function draw(now) {
   buttons = [];
   const elapsed = Math.max(0, now - stamp);
@@ -675,6 +702,7 @@ function draw(now) {
   if (mode === "select" || mode === "cpu") return Presentation.select(now);
   if (mode === "booth")return Presentation.booth();
   if (mode === "intro" && elapsed<Battle.intro)return Presentation.versus(elapsed);
+  if (MotionAssets.waiting && ["fight","intro","demo"].includes(mode)) return roundLoading();
   if (mode === "help") return help();
   if (mode === "gallery") return gallery();
   if (mode === "cut") {
