@@ -288,6 +288,7 @@ function startRound(demo=false) {
     land: 0,
     recover: 0,
   }));
+  players.forEach(ScienceCombat.init);
   prepareGraphics(demo);
   if (!demo) {
     change("intro");
@@ -324,7 +325,8 @@ function hit(p, damage, push, options = {}) {
   if (o.wake>0 || o.recover>0 || o.hp<=0) return false;
   if (o.cast?.intercept?.(o,p,options)) return false;
   const perfect = Battle.perfect(o);
-  const power = perfect ? 0 : o.guard ? Math.round(damage * 0.25) : damage;
+  const guarded = perfect ? 0 : o.guard ? Math.round(damage * 0.25) : damage;
+  const power = ScienceCombat.power(p,o,guarded,options,perfect);
   const counter=!options.ultimate && !o.guard && (options.counter || Combat12.windup(o));
   if (counter) options={...options, startupCounter:!options.counter};
   const strength=registerHit(p,o,Math.min(o.hp,power),options);
@@ -368,6 +370,7 @@ function hit(p, damage, push, options = {}) {
     lane: options.lane ?? (options.normal ? (options.normal-2)*direction : 0),
     strength, normal:options.normal, lift:options.lift, point:options.point, ultimate:options.ultimate,
     damage: power, counter:!!counter, perfect, air,
+    scienceSource:options.scienceSource, scienceImpact:options.scienceImpact,
     k: p.k,
   });
   if(!perfect)tone(o.guard ? 700 : 175, 46, 0.14, "sawtooth");
@@ -455,7 +458,7 @@ function advanceRunner(p, o, key, dt, free) {
     }
     dt -= slice;
   }
-  p.x += move * RUN_SPEED * dt;
+  p.x += move * RUN_SPEED * ScienceCombat.speed(p) * dt;
 }
 function pointAt(n, age) {
   const frame = Math.floor(8 * SCATTER.times[n] / SCATTER.duration);
@@ -529,6 +532,7 @@ function tickStats(dt) {
   });
 }
 registerCombat("calculus", {
+  mobility:["skill1","skill2"],
   normals:normalString([50,40,60], [258,272,302], [14,19,53], [141,155,142]),
   tones:[340,780],
   launcher:true,
@@ -584,6 +588,7 @@ function fightTick(dt) {
     for (let a of ["remain", "lock", "stun", "land", "recover", "blockTime", "counterTime"])
       p[a] = Math.max(0, p[a] - dt);
     p.cd = p.cd.map((v) => Math.max(0, v - dt));
+    ScienceCombat.age(p,dt);
     if (!p.arc && !p.dash && !p.lock && !p.stun) p.dir = o.x >= p.x ? 1 : -1;
     p.guard =
       held.has(key.guard) && !p.stun && !p.lock && !p.arc && !p.dash && !p.y;
@@ -626,7 +631,7 @@ function fightTick(dt) {
       key = controls[p.i],
       wasAir = p.y > 0;
     const free = !p.stun && !p.blockTime && !p.guard && !p.lock && !p.dash && !p.arc;
-    advanceRunner(p, o, key, dt, free);
+    advanceRunner(p, o, key, dt, free && !ScienceCombat.rooted(p));
     const profile = Combat[p.k];
     // The 550 ms return cel is visual only. Run, guard or jump may replace it.
     if (p.action===64 && p.remain && (p.moveDir || p.guard || taps.has(key.jump) || p.stepTime))

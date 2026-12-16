@@ -4,6 +4,14 @@ const Pick=(()=>{
   "use strict";
   const random=[false,false],lockedAt=[-1,-1];
   const index=i=>random[i]?Roster.length:selected[i];
+  // Both players use the same two rows, with one shared random tile below.
+  const columns=Math.ceil(Roster.length/2);
+  function tile(k){
+    if(k===Roster.length)return {x:640,y:388,w:290,h:46};
+    const step=Math.min(118,485/columns);
+    return {x:640+(k%columns-(columns-1)/2)*step,
+      y:k<columns?174:294,w:step-5,h:104};
+  }
   function reset(m){
     if(m!=="select"&&m!=="cpu")return;
     random.fill(false);lockedAt.fill(-1);
@@ -22,6 +30,13 @@ const Pick=(()=>{
   function cycle(i,step){
     const n=Roster.length+1;
     choose(i,(index(i)+step+n)%n);
+  }
+  function vertical(i,dy){
+    // Hovering random doesn't change selected[], so up/down always
+    // returns to the column the player came from.
+    const col=selected[i]%columns, lower=col+columns;
+    const path=lower<Roster.length?[col,lower,Roster.length]:[col,Roster.length];
+    choose(i,path[(path.indexOf(index(i))+dy+path.length)%path.length]);
   }
   function confirm(i){
     if(random[i]){
@@ -42,5 +57,5 @@ const Pick=(()=>{
   function begin(){
     if(mode==="select"&&Pad.count()===2&&Pad.confirmed.every(Boolean))start(false);
   }
-  return {index,reset,choose,cycle,confirm,toggle,begin,lockedAt};
+  return {index,tile,reset,choose,cycle,vertical,confirm,toggle,begin,lockedAt};
 })();

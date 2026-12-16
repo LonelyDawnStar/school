@@ -17,6 +17,7 @@
   function contact(g, event, phase) {
     const {kind, normal, point, ultimate, dir, x, y} = event;
     const subject = Roster[event.k];
+    if (globalThis.ScienceContact?.paint(g,event,phase,subject?.id,lowMotion.matches)) return true;
     const strength = normal || (point ? 1 : ultimate ? 3 : 2);
     if (subject?.flow) {
       const renderer = subject.fxRenderer;

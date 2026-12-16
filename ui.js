@@ -112,6 +112,8 @@ function combatAccents() {
       continue;
     }
     if (!(e.counter || e.kind==="block" || e.normal===3 && e.kind==="hit") || u>.8) continue;
+    // The science spark already includes the ender and counter fragments.
+    if (e.kind==="hit" && e.damage>0 && (e.scienceSource || Roster[e.k].pack.science)) continue;
     g.save();
     g.translate(e.x,e.y);
     g.globalAlpha=clamp(1-u/.8);
@@ -227,6 +229,7 @@ function arena(elapsed=0) {
   for (const b of fields) drawFX(g,{kind:"columns",owner:b.owner,k:b.k,x:b.x,y:ground,age:b.age},0);
   for (const h of pillars) drawFX(g,{kind:"hist",...h,y:ground},0);
   NewFX.hazards(true);
+  ScienceView.hazards(true);
   paintEffects(true);
   // The attacking hand and its prop stay together in front of the target.
   const striking = p => p.remain && p.action===32 && !p.stun;
@@ -258,6 +261,7 @@ function arena(elapsed=0) {
   for (const s of shots) drawFX(g,{kind:"point",...s},0);
   for (const b of fields) drawColumnLabels(b.x,ground,b.age,zoom);
   NewFX.hazards(false);
+  ScienceView.hazards(false);
   paintEffects(false);
   combatAccents();
   Presentation.contact();
@@ -288,7 +292,7 @@ function arena(elapsed=0) {
     shown.push({x,y});
     g.save();
     g.globalAlpha=clamp((1-t)*5);
-    say("-"+e.damage,x,y,e.point?35:40,e.normal===3?yellow:paper,"center",7);
+    say("-"+Math.round(e.damage),x,y,e.point?35:40,e.normal===3?yellow:paper,"center",7);
     g.restore();
   }
   // Give damage priority and suppress ambiguous markers as the fighters cross.
@@ -309,6 +313,7 @@ function btn(...args) { Visual07.option(...args); }
 function striped() { Visual07.backdrop(); }
 function home() { Visual07.home(); }
 function help() {
+  if (guideScience) return scienceGuide();
   if (Pad.usingKeyboard()) {
     Visual07.backdrop();
     say("키보드 조작법",640,82,54,yellow);
@@ -330,6 +335,7 @@ function help() {
     say("메뉴   W A S D 이동   ·   J 확인   ·   L 뒤로   ·   타이틀 E 축제 설정",640,590,23,yellow);
     Visual07.tool("J   콤보 시범",371,641,225,()=>startDemo());
     Visual07.tool("L   돌아가기",684,641,225,()=>change("home"));
+    scienceGuideButton();
     return;
   }
   const stick = guideStick ?? Pad.stickUI();
@@ -344,6 +350,7 @@ function help() {
   const label = stick ? "Xbox 조작법" : "다훈 조작법";
   pill(label, 1102, 661, 218, 48, colors[0], 22);
   buttons.push({ x: 990, y: 636, w: 224, h: 52, pointerOnly: true, fn: () => {guideStick = !stick;} });
+  scienceGuideButton();
 }
 let gallerySplash = false;
 function galleryImageKey() {
@@ -362,7 +369,8 @@ function gallerySwitch(n) {
   Cinema.review();
 }
 function galleryStep(step) {
-  galleryAction = (galleryAction + step + sequences.length) % sequences.length;
+  const count=sequences.length+ScienceView.reactions(Roster[galleryK]).length;
+  galleryAction = (galleryAction + step + count) % count;
   galleryTime = 0;
   galleryPlay = true;
 }
@@ -374,8 +382,9 @@ function flipGallery() {
 // simulated attacks are started and no battle state is advanced here.
 const galleryTracks = new WeakMap();
 const galleryContacts = {dashForward:"skid", dashBack:"skid", jump:"land", hurt:"hit2"};
-function galleryTrack(k,id,action) {
-  if (galleryTracks.has(action)) return galleryTracks.get(action);
+function galleryTrack(k,id,action,reaction) {
+  const key=reaction??action;
+  if (galleryTracks.has(key)) return galleryTracks.get(key);
   const subject = Roster[k];
   const marks = Object.fromEntries((action.events || []).map(e=>[e.tag,e.ms]));
   const track = {subject,duration:NewFX.durations[subject.id]?.[id] ?? action.ms,cues:[]};
@@ -384,6 +393,11 @@ function galleryTrack(k,id,action) {
   MotionAssets.get(action.file,subject.base);
   const contact = galleryContacts[id];
   if (contact && !subject.flow) MotionAssets.get(CC_MOTION.fx[contact].file);
+  if (subject.pack.science) {
+    ScienceView.prepare(track,id,reaction);
+    galleryTracks.set(key,track);
+    return track;
+  }
   if (subject.flow && id==="ultimate")
     track.duration = subject.id==="statistics" ? (BINOMIAL.delay+.48)*1000 : 680;
   for (const sheet of Object.values(subject.pack.fx || {})) {
@@ -406,6 +420,7 @@ function galleryTrack(k,id,action) {
   return track;
 }
 function galleryEffects(track, behind, ms, x, y, origin, floor, dir, scale) {
+  if (track.move) return ScienceView.gallery(track,behind,ms,origin,floor,dir,scale);
   if (track.subject.fxRenderer===NewFX) NewFX.gallery(galleryK,sequences[galleryAction],ms,x,y,dir,scale*SCALE,behind);
   for (const {sheet,start} of track.cues) {
     const age = ms-start;
@@ -433,9 +448,11 @@ const galleryFraming = {
 // The gallery loops the entire move even for one-shot combat actions. Seek
 // along the same nonuniform frame boundaries used by the fighter renderer.
 function galleryFrame() {
-  const id = sequences[galleryAction];
+  // Each chemical reaction has its own preview but shares the mix sheet.
+  const reaction=ScienceView.reactions(Roster[galleryK])[galleryAction-sequences.length];
+  const id = reaction ? "mix" : sequences[galleryAction];
   const action = MotionFighter.action(galleryK,id);
-  const track = galleryTrack(galleryK,id,action);
+  const track = galleryTrack(galleryK,id,action,reaction);
   // Keep playing a returning wave after the cast animation has ended.
   const duration = track.duration;
   const ms = (galleryTime*1000 + 1e-7) % duration;
@@ -541,7 +558,7 @@ function gallery() {
     const skill1=id==="skill1", skill2=id==="skill2";
     const calc=subject.id==="calculus", stat=subject.id==="statistics";
     const step=id==="dashForward"||back, isUlt=id==="ultimate", isArc=calc&&id==="skill1";
-    const framing = galleryFraming[subject.id]?.[id];
+    const framing = track.framing ?? galleryFraming[subject.id]?.[id];
     const sc = framing?.[1] ?? (step && flow ? 1.18 : isArc ? .76 : id==="jump" ? 1.24 : (normal && id!=="normal1") ? .98 :
       isUlt || (stat && skill2) || (track.cues.length && normal) ? 1.10 :
       (skill1 || skill2 || id==="victory") ? 1.16 : 1.33);
@@ -551,8 +568,9 @@ function gallery() {
     const origin = dir===1 ? cx : W-cx;
     const landing = id==="jump" ? action.edges[action.landingIndex] : 0;
     const jump = landing ? Math.min(ms/landing,1) : 0;
-    const floor = 573;
+    const floor = track.move ? 550 : 573;
     let x = origin, y=floor-(isArc ? 4*phase*(1-phase)*228*sc/SCALE : 4*jump*(1-jump)*65);
+    if (track.move) x += dir*ScienceView.displacement(track,ms)*sc/SCALE;
     if (calc && skill2) x += dir*1470*Math.min(.22,ms/1000)*sc/SCALE;
     if (subject.id==="literature" && id==="skill2") {
       const offset = linebreakPose(clamp((ms/1000-LINEBREAK.active)/LINEBREAK.retreat));
@@ -587,7 +605,7 @@ function gallery() {
       g.restore();
     }
     // On return the graph can outlive the fighter's 550 ms action.
-    const rest = ((calc || stat) && isUlt || subject.fxRenderer===NewFX) && ms>=action.ms;
+    const rest = ((calc || stat) && isUlt || subject.fxRenderer===NewFX || track.move) && ms>=action.ms;
     if (!MotionFighter.draw(k,rest?"idle":id,rest?ms-action.ms:ms,x,y,dir,sc))
       waitingFighter(k,x,y,dir,sc);
     galleryEffects(track,false,ms,x,y,origin,floor,dir,sc/SCALE);
@@ -602,17 +620,25 @@ function gallery() {
     if (id === "hurt")
       drawFX(g, { kind:"hit", normal:2, x:x+95*dir, y:369, dir:-dir, k }, phase);
     g.restore();
-    if (subject.id==="japanese" && id.startsWith("normal")) {
+    if (track.reaction) {
+      const cx=640-302*dir, icon=art["sci_chemistry_glyph_"+track.reaction.id];
+      pill("",cx,137,285,51,track.reaction.special?"#deabff":yellow);
+      if(icon)g.drawImage(icon,cx-121,116,42,42);
+      say(track.reaction.label,cx+18,137,27,ink);
+    } else if (subject.id==="japanese" && id.startsWith("normal")) {
       const cx=640-302*dir;
       pill("",cx,137,285,51,yellow,28);
       say("아이우  ·",cx-18,137,28,ink);
       NewIcons.letter(Number(id.at(-1))-1,cx+56,137,.54,ink);
     } else pill(action.label, 640-302*dir, 137, 285, 51, yellow, 28);
-    badge(451, 586, 378, 51, ink, 16, 0);
+    // Leave the entire ground plane clear for fields, vines and healing.
+    const frameX=track.move ? 640+262*dir : 640;
+    const frameY=track.move ? 137 : 606;
+    badge(frameX-189, track.move?111:586, 378, 51, ink, 16, 0);
     say(
       "FRAME   " + (index+1) + " / " + count + "      ·      " + Math.floor(ms) + " ms",
-      640,
-      606,
+      frameX,
+      frameY,
       27,
       paper,
     );

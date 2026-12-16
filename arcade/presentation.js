@@ -18,6 +18,7 @@ const Presentation=(()=>{
     english:[1.37,1.22,0],
     japanese:[1.25,1.19,8],
     informatics:[1.37,1.34,44],
+    biology:[1.27,1.28,5],
   };
   function logo(img,fallback,x,y,width){
     if(!img)return say(fallback,x,y,width/(fallback.length*.58),yellow,"center",18,-.2);
@@ -108,34 +109,34 @@ const Presentation=(()=>{
   function grid(cpu){
     const pos=[Pick.index(0),Pick.index(1)];
     for(let k=0;k<=Roster.length;k++){
-      const col=k%4,row=k>>2,x=466+col*118-6*row,y=202+row*140;
+      const {x,y,w,h}=Pick.tile(k),left=x-w/2,top=y-h/2;
       const item=Roster[k],both=pos[0]===k&&pos[1]===k,hot=hover===buttons.length;
       const i=pos.indexOf(k),c=i<0?(hot?yellow:"#5b5079"):colors[i];
       g.save();
-      badge(x-55,y-59,110,119,c,14,0);g.clip();
-      if(both)poly([[x-21,y+62],[x+19,y-61],[x+61,y-61],[x+61,y+62]],colors[1]);
-      g.save();
-      badge(x-50,y-54,100,109,ink,13,1);g.clip();
+      badge(left,top,w,h,c,12,0);g.clip();
+      if(both)poly([[x-15,top+h],[x+15,top],[left+w,top],[left+w,top+h]],colors[1]);
+      badge(left+4,top+4,w-8,h-8,ink,10,1);g.clip();
       if(item){
-        box(x-50,y-55,101,82,item.color);
-        print(x-50,y-55,101,84);
+        box(left,top,w,75,item.color);
+        print(left,top,w,75);
         g.save();
-        if(col>1){g.translate(2*x,0);g.scale(-1,1);}
-        Visual07.face(k,x-55,y-56,117,85);
+        if(x>640){g.translate(2*x,0);g.scale(-1,1);}
+        Visual07.face(k,x-52,top+1,105,75);
         g.restore();
+        box(left,y+22,w,31,ink);
+        say(item.name,x-3,y+36,Math.min(18,(w-14)/item.name.length),paper);
       }else{
-        rays(x,y-12,130,"#513f78");
-        say("?",x+2,y-14,86,yellow,"center",7);
+        rays(x,y,w*.6,"#513f78");
+        say("?",x-53,y+1,31,yellow,"center",4);
+        say("무작위",x+12,y+2,23,paper,"center",4);
       }
-      box(x-55,y+25,111,33,ink);
-      say(item?.name||"무작위",x-4,y+41,item?.name.length>4?16:18,paper);
-      g.restore();g.restore();
+      g.restore();
       for(const n of [0,1])if(pos[n]===k){
-        const tx=x+(n?36:-28);
-        badge(tx-23,y-69,46,26,colors[n],6,3);
-        say(cpu&&n?"AI":n+1+"P",tx,y-55,20,ink);
+        const tx=x+(n?1:-1)*(w/2-(item?23:38)),ty=item?top+1:y;
+        badge(tx-19,ty-12,38,24,colors[n],6,3);
+        say(cpu&&n?"AI":n+1+"P",tx,ty+1,19,ink);
       }
-      point(x-54,y-59,109,119,()=>{
+      point(left,top,w,h,()=>{
         const slot=cpu?(ArcadeAI.row===1?1:0):(Pad.confirmed[0]?1:0);
         if(cpu)ArcadeAI.choose(slot,k);else Pick.choose(slot,k);
       });
@@ -285,7 +286,7 @@ const Presentation=(()=>{
       say(label,cx,y+2,21,paper);
       for(const i of [0,1]){
         const val=Battle.stats[i][key];
-        say(val+suffix,cx+(i?182:-182),y+2,27,val>Math.min(left[key],right[key])?colors[i]:paper);
+        say(Math.round(val)+suffix,cx+(i?182:-182),y+2,27,val>Math.min(left[key],right[key])?colors[i]:paper);
       }
     });
     const secs=Math.round(Battle.seconds),pad=n=>String(n).padStart(2,"0");
@@ -336,13 +337,14 @@ const Presentation=(()=>{
     say("총 "+b.matches+"경기",1178,174,25,ink,"right");
     say("과목",723,229,20,muted,"left");
     ["선택","승리","승률"].forEach((x,n)=>say(x,956+96*n,229,20,muted));
+    const step=290/Roster.length;
     Roster.forEach(({id,color,name},k)=>{
-      const y=270+41*k,r=b.subjects[id];
-      badge(671,y-18,529,37,k%2?"#201a36":"#362c50",10,0);
-      badge(692,y-12,11,24,color,5,0);
-      say(name,722,y+2,20,paper,"left");
-      say(r.pick,956,y+2,21);say(r.win,1052,y+2,21);
-      say(r.pick?Math.round(100*r.win/r.pick)+"%":"–",1148,y+2,21,yellow);
+      const y=248+step*(k+.5),r=b.subjects[id];
+      badge(671,y-step/2+1,529,step-2,k%2?"#201a36":"#362c50",10,0);
+      badge(692,y-9,11,18,color,4,0);
+      say(name,722,y+1,19,paper,"left");
+      say(r.pick,956,y+1,20);say(r.win,1052,y+1,20);
+      say(r.pick?Math.round(100*r.win/r.pick)+"%":"–",1148,y+1,20,yellow);
     });
     badge(698,543,484,37,ink,13,0);
     say("참가자 선택만 집계   ·   연습과 시범 대전 제외",935,562,19,muted);
@@ -371,6 +373,8 @@ const Presentation=(()=>{
     for(const e of effects){
       const block=e.kind==="block",air=e.kind==="hit"&&e.air;
       if(!block && !air && !(e.kind==="hit"&&e.normal===3))continue;
+      // ScienceContact owns both the core spark and the surrounding shell.
+      if(!block && e.damage>0 && (e.scienceSource || Roster[e.k].pack.science))continue;
       const v=clamp(1-e.ttl/e.dur),u=lowMotion.matches?.48:ease(v);
       g.save();g.translate(e.x,e.y);g.globalAlpha*=1-v*v;
       if(block){

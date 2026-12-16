@@ -192,6 +192,7 @@ const NewFX=(()=>{
     motes(x,y,22,t,sky);
     g.save();g.globalAlpha*=.86;
     if(cel)g.drawImage(layer,x-197*SCALE,y-373*SCALE,394*SCALE,394*SCALE);
+    if(cel && r.id==="biology")ScienceLife.drawCharge(g,r,t*1000,{x,y},e.dir,SCALE);
     g.restore();
     ribbon(r.name+"  ·  "+r.ultimate,x,y-364,21,sky,Math.max(192,25*(r.name.length+r.ultimate.length)+56));
     g.restore();

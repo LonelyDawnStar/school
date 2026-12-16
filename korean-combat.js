@@ -102,6 +102,7 @@ let waves = [];
   }
 
   registerCombat("literature", {
+    mobility:["skill2"],
     normals:normalString([45,45,55],[265,280,300],[14,19,115],[147,199,143]),
     tones:[390,870],
     groundOnly:[true,true],

@@ -19,6 +19,12 @@ const SHOWCASE = [
   {id:"japanese",rival:"informatics",x:[510,704],title:"촉음 · 장음",keys:[7,6],cues:[.36,.8]},
   {id:"informatics",rival:"english",x:[460,650],title:"조건문 · 반복문",keys:[7,6],cues:[.36,.82]},
   ...["english","japanese","informatics"].map((id,i)=>({id,rival:["statistics","literature","calculus"][i],x:[505,692],title:["3형식","아이우","입력"][i]+" · 평타 3단",keys:[5,5,5]})),
+  {id:"physics",rival:"chemistry",x:[295,790],title:"가속도 · 작용·반작용",keys:[6,7],cues:[.35,1.08]},
+  {id:"chemistry",rival:"biology",x:[460,745],title:"시약 AA · 발열 반응",keys:[6,6],cues:[.35,1]},
+  {id:"chemistry",rival:"biology",x:[450,720],title:"시약 AB · 중화 반응",keys:[6,7],cues:[.35,1]},
+  {id:"chemistry",rival:"biology",x:[370,865],title:"시약 BB · 흡열 반응",keys:[7,7],cues:[.35,1],duration:3.65},
+  {id:"biology",rival:"physics",x:[360,900],title:"종자 발아 · 세포 분열",keys:[7,6],cues:[.35,1.12]},
+  {id:"physics",rival:"chemistry",x:[505,692],title:"충격량 · 평타 3단",keys:[5,5,5]},
 ].filter(({id,rival})=>subjectIndex(id)>=0 && subjectIndex(rival)>=0);
 let reel=null;
 function firstDemoFor(id) {

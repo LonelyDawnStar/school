@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>교과대전 v0.16.2 BATTLE EVOLUTION</title>
+<title>교과대전 v0.17.3 SCIENCE IMPACT</title>
 <style>
 @font-face {font-family:Pop;src:url("assets/font/BlackHan.woff2") format("woff2")}
 @font-face {font-family:ImpactCC;src:url("assets/font/Barlow.woff2") format("woff2")}
@@ -14,7 +14,7 @@ canvas{width:min(100vw,177.77778vh);width:min(100vw,177.77778dvh);aspect-ratio:1
 </style>
 </head>
 <body>
-<canvas width="1280" height="720" aria-label="교과대전. 패드 없이 WASD 이동과 점프 및 방어, J 평타, K와 L 스킬, U 궁극기, 메뉴 J 확인 L 취소. AI 대전은 패드 한 대로 내 과목, AI 상대, 난이도를 차례로 선택한 후 시작합니다. 다훈 DHU-4500D 또는 Xbox 패드를 연결하세요. 메뉴에서 1번 또는 Xbox A로 확인합니다. 전투 중에는 다훈 1번으로 대시하고 레버를 위로 밀어 점프합니다. 방향 입력 없이 1번을 누르면 상대 쪽으로 대시합니다. Xbox A는 점프입니다. 좌우로 밀면 달리기, 같은 방향으로 빠르게 두 번 밀면 대시. 다훈 5번 평타를 세 번 누르면 3단 공격. 평타가 맞으면 스킬로 이어갈 수 있습니다. 6번 스킬 1, 7번 스킬 2, 4번 궁극기. 컷인이 끝나면 양쪽 모두 0.5초 동안 스킬과 궁극기만 잠깁니다. 과목 선택 화면에서 좌우로 미적분, 확률과 통계, 문학, 화법과 언어, 영어, 일본어, 정보 또는 무작위를 고릅니다. 방어를 공격 직전 0.15초 안에 시작하면 퍼펙트 가드가 됩니다. 타이틀에서 다훈 7번 또는 Xbox RB로 축제 설정을 엽니다. 기술 연습에서 과목 변경은 다훈 3번, Xbox LB입니다."></canvas>
+<canvas width="1280" height="720" aria-label="교과대전. 패드 없이 WASD 이동과 점프 및 방어, J 평타, K와 L 스킬, U 궁극기, 메뉴 J 확인 L 취소. AI 대전은 패드 한 대로 내 과목, AI 상대, 난이도를 차례로 선택한 후 시작합니다. 다훈 DHU-4500D 또는 Xbox 패드를 연결하세요. 메뉴에서 1번 또는 Xbox A로 확인합니다. 전투 중에는 다훈 1번으로 대시하고 레버를 위로 밀어 점프합니다. 방향 입력 없이 1번을 누르면 상대 쪽으로 대시합니다. Xbox A는 점프입니다. 좌우로 밀면 달리기, 같은 방향으로 빠르게 두 번 밀면 대시. 다훈 5번 평타를 세 번 누르면 3단 공격. 평타가 맞으면 스킬로 이어갈 수 있습니다. 6번 스킬 1, 7번 스킬 2, 4번 궁극기. 컷인이 끝나면 양쪽 모두 0.5초 동안 스킬과 궁극기만 잠깁니다. 과목 선택 화면에서 좌우로 미적분, 확률과 통계, 문학, 화법과 언어, 영어, 일본어, 정보, 물리학, 화학, 생명과학 또는 무작위를 고릅니다. 방어를 공격 직전 0.15초 안에 시작하면 퍼펙트 가드가 됩니다. 타이틀에서 다훈 7번 또는 Xbox RB로 축제 설정을 엽니다. 기술 연습에서 과목 변경은 다훈 3번, Xbox LB입니다."></canvas>
 <script src="assets/shared/manifest.js?v=0.13.1"></script>
 <script src="render/motion.js?v=0.14.0"></script>
 <script src="render/cut-director.js?v=0.13.1"></script>
@@ -28,35 +28,44 @@ canvas{width:min(100vw,177.77778vh);width:min(100vw,177.77778dvh);aspect-ratio:1
 <script src="assets/characters/literature/manifest.js?v=0.13.1"></script>
 <script src="assets/characters/speech-language/manifest.js?v=0.13.1"></script>
 <script src="render/new-icons.js?v=0.15.0"></script>
-<script src="render/new-fx.js?v=0.15.1"></script>
+<script src="render/new-fx.js?v=0.17.3"></script>
 <script src="render/new-cut.js?v=0.15.0"></script>
 <script src="assets/characters/english/manifest.js?v=0.15.0"></script>
 <script src="assets/characters/japanese/manifest.js?v=0.15.0"></script>
 <script src="assets/characters/informatics/manifest.js?v=0.15.0"></script>
-<script src="roster.js?v=0.15.0"></script>
+<script src="render/science-art.js?v=0.17.3"></script>
+<script src="render/science-cut.js?v=0.17.3"></script>
+<script src="render/science-life.js?v=0.17.3"></script>
+<script src="assets/characters/physics/manifest.js?v=0.17.3"></script>
+<script src="assets/characters/chemistry/manifest.js?v=0.17.3"></script>
+<script src="assets/characters/biology/manifest.js?v=0.17.3"></script>
+<script src="roster.js?v=0.17.3"></script>
 <script src="motion-assets.js?v=0.16.2"></script>
 <script src="stage.js?v=0.13.1"></script>
 <script src="combat12.js?v=0.15.0"></script>
-<script src="core.js?v=0.16.2"></script>
-<script src="korean-combat.js?v=0.15.0"></script>
-<script src="subjects.js?v=0.15.1"></script>
-<script src="impact.js?v=0.16.0"></script>
-<script src="arcade/book.js?v=0.15.0"></script>
-<script src="arcade/links.js?v=0.15.0"></script>
-<script src="arcade/opponent.js?v=0.16.0"></script>
-<script src="motion-fighter.js?v=0.15.0"></script>
-<script src="motion-fx.js?v=0.15.0"></script>
-<script src="cine-player.js?v=0.15.1"></script>
+<script src="core.js?v=0.17.3"></script>
+<script src="korean-combat.js?v=0.17.3"></script>
+<script src="subjects.js?v=0.17.3"></script>
+<script src="science-combat.js?v=0.17.3"></script>
+<script src="impact.js?v=0.17.3"></script>
+<script src="arcade/book.js?v=0.17.3"></script>
+<script src="arcade/links.js?v=0.17.3"></script>
+<script src="arcade/opponent.js?v=0.17.3"></script>
+<script src="motion-fighter.js?v=0.17.3"></script>
+<script src="render/science-contact.js?v=0.17.3"></script>
+<script src="motion-fx.js?v=0.17.3"></script>
+<script src="cine-player.js?v=0.17.3"></script>
 <script src="arcade/knockout.js?v=0.14.1"></script>
-<script src="arcade/type.js?v=0.14.1"></script>
-<script src="render/visual.js?v=0.16.1"></script>
-<script src="ui.js?v=0.16.2"></script>
-<script src="gamepad.js?v=0.16.2"></script>
-<script src="guide.js?v=0.16.0"></script>
-<script src="demo.js?v=0.15.0"></script>
+<script src="arcade/type.js?v=0.17.3"></script>
+<script src="render/visual.js?v=0.17.3"></script>
+<script src="render/science-view.js?v=0.17.3"></script>
+<script src="ui.js?v=0.17.3"></script>
+<script src="gamepad.js?v=0.17.3"></script>
+<script src="guide.js?v=0.17.3"></script>
+<script src="demo.js?v=0.17.3"></script>
 <script src="arcade/festival.js?v=0.16.0"></script>
-<script src="arcade/battle.js?v=0.16.0"></script>
-<script src="arcade/pick.js?v=0.16.2"></script>
-<script src="arcade/presentation.js?v=0.16.0"></script>
-<script src="main.js?v=0.16.2"></script>
+<script src="arcade/battle.js?v=0.17.3"></script>
+<script src="arcade/pick.js?v=0.17.3"></script>
+<script src="arcade/presentation.js?v=0.17.3"></script>
+<script src="main.js?v=0.17.3"></script>
 </body></html>

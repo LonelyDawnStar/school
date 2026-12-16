@@ -87,8 +87,10 @@ function menuInput(input) {
     return;
   }
   if (mode === "help") {
+    if (has("RB")) {guideScience=!guideScience;return;}
+    if (has("B") && guideScience) {guideScience=false;return;}
     if (has("B")) change("home");
-    else if (has("X")) startDemo();
+    else if (has("X")) startDemo(guideScience?firstDemoFor("physics"):0);
     return;
   }
   if (mode === "result" && has("B")) {
@@ -161,6 +163,7 @@ function loop(now) {
     decay(step);
     // Let the finishing hit fade, but never resolve more hits after K.O.
     NewClass.fade(step);
+    ScienceCombat.fade(step);
     shots = [];
     pillars = pillars.filter(h => h.fired && (h.age+=step)<HIST.duration);
     fields = fields.filter(b => b.fired && (b.age+=step)<BINOMIAL.delay+.48);

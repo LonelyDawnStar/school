@@ -23,17 +23,25 @@ const ArcadeAI=(()=>{
   let active=false, grade=2, row=0, bot;
   const labels=profiles.map(p=>p[0]);
   const cpu=i=>active && i===1;
-  const spellReach={call:467,counter:315,linebreak:238,english1:350,english2:320,japanese1:520,japanese2:235};
+  const spellReach={call:467,counter:315,linebreak:238,english1:350,english2:320,japanese1:520,japanese2:235,
+    physics1:300,physics2:255,mix:395,biology1:245};
   const ultReach={calculus:815,statistics:1081,literature:836,"speech-language":478,
-    english:1081,japanese:606,informatics:380};
+    english:1081,japanese:606,informatics:380,physics:1081,chemistry:715,biology:985};
+  const projectiles=new Set(["phy-puppy","chem-shot","bio-arrow","bio-seed","bio-dna"]);
   function hazards(){
     return typeof NewClass==="undefined" ? [] : NewClass.hazards;
   }
   function incoming(p,o,d) {
-    if(o.pending && d<STRINGS[o.k][o.chain-1].range+26 && Math.abs(o.y-p.y)<165) return true;
+    const ranged=o.lab || Roster[o.k].id==="biology";
+    if(o.pending && d<(ranged?270:STRINGS[o.k][o.chain-1].range+26) && Math.abs(o.y-p.y)<165) return true;
     if((o.dash || o.arc) && !o.connected && d<318) return true;
     if(o.cast && !o.cast.fired && d<(spellReach[o.cast.kind]||0))return true;
     if(o.volley && d<265) return true;
+    for(const h of ScienceCombat.hazards) {
+      if(h.owner===p.i || !projectiles.has(h.id))continue;
+      const distance=(p.x-h.x)*h.dir;
+      if(distance>=-30 && distance<225)return true;
+    }
     for(const h of hazards()) {
       if(h.owner===p)continue;
       const dx=p.x-h.x;
@@ -58,6 +66,12 @@ const ArcadeAI=(()=>{
       if(guard)held.add(keys.guard);
       else if(move)held.add(move>0?keys.right:keys.left);
     }
+    function chain(route,d,p,o,unlocked){
+      const length=chance(finish)?limit:1;
+      sequence=Links.open(route.slice(0,length),d);
+      const first=Links.step(sequence,p,o,!unlocked);
+      if(first)press(first);
+    }
     function think(p,o){
       const id=Roster[p.k].id, dx=o.x-p.x, d=Math.abs(dx), dir=Math.sign(dx)||p.dir;
       const reach=STRINGS[p.k][0].range;
@@ -66,13 +80,13 @@ const ArcadeAI=(()=>{
       move=0;guard=false;
       if(p.stun || p.recover || p.lock || p.arc || p.dash || p.inputs.length)return;
       const field=fields.find(f=>f.owner!==i && !f.fired && Math.abs(f.x-p.x)<401);
-      if(field && level>=3 && !p.y && field.age<.3) {
+      if(field && level>=3 && !p.y && !p.root && field.age<.3) {
         // Escape the delayed centre column, even following a cinematic.
         move=(p.x<300?1:p.x>980?-1:Math.sign(p.x-field.x)||-dir);
         if(!p.stepTime)press("step");
         return;
       }
-      if(!p.y && level>=3 && !p.blockTime) {
+      if(!p.y && !p.root && level>=3 && !p.blockTime) {
         for(const h of hazards()) {
           if(h.owner===p) continue;
           const dx=h.x-p.x;
@@ -96,7 +110,7 @@ const ArcadeAI=(()=>{
           }
         }
       }
-      if(top && !p.y && d>305 && d<620 && !p.blockTime &&
+      if(top && !p.y && !p.root && d>305 && d<620 && !p.blockTime &&
          (o.volley || ["refrain","english1"].includes(o.cast?.kind) && !o.cast.fired)){
         // Advance over a telegraphed low projectile instead of trading into it.
         move=dir;press("jump");return;
@@ -117,11 +131,34 @@ const ArcadeAI=(()=>{
       // Random Call targets a safe distance for all donors. Its draw is
       // deliberately absent here and in all other controller decisions.
       const maxRange=ultReach[id]||400;
-      const opportunity=o.stun || o.lock || o.y || !o.guard || o.hp<=65;
-      const height={calculus:4*(d/820)*(1-d/820)*420+25,literature:180,"speech-language":280,japanese:279,informatics:180}[id]??350;
+      const opportunity=o.stun || o.lock || o.y || !o.guard || o.hp<=65 || id==="chemistry";
+      const height={calculus:4*(d/820)*(1-d/820)*420+25,literature:180,"speech-language":280,japanese:279,informatics:180,biology:135}[id]??350;
       if(unlocked && p.meter>=100 && d<=maxRange && o.y<=height &&
         opportunity && p.dir===dir && chance(.36+.64*skills)) { press("ult");return; }
       const closing=(o.moveDir===-dir && !o.lock && !o.guard);
+      if(p.dir===dir && !p.y && o.y<145 && unlocked){
+        if(id==="physics" && d>reach && d<=550 && chance(skills)){
+          // Accelerate through a long gap, or send the pet while stepping back.
+          if(usable(0) && !p.root && (!closing || !usable(1))){press("skill1");return;}
+          if(usable(1) && d<=535){press("skill2");return;}
+        }
+        if(id==="chemistry" && p.lab.stock && d<585 && chance(skills)){
+          // Re-read the actual first reagent after an interruption. The second
+          // input can finish a formula even if the opponent never took damage.
+          const defend=!p.shield && (closing || p.hp<o.hp-100);
+          const close=d<385;
+          const first=p.lab.first;
+          let route;
+          if(first===6 && close)route=defend?"7":"6";
+          else if(first===7)route=close && defend?"6":"7";
+          else if(!first)route=!close?"77":defend?"67":"66";
+          if(route){chain(route,d,p,o,unlocked);return;}
+        }
+        if(id==="biology" && chance(skills)){
+          if(usable(1) && !o.root && d<680 && d>290){press("skill2");return;}
+          if(usable(0) && d<830 && (o.root || d>317)){press("skill1");return;}
+        }
+      }
       if(level>=2 && !p.y && o.stun && p.dir===dir) {
         // Confirm a lifted opponent before following up a bounced ball or
         // triggered tile. Both follow-ups use the ordinary pad command path.
@@ -141,7 +178,7 @@ const ArcadeAI=(()=>{
       }
       if(top && !p.y && d<reach+15 && !o.lock && !o.stun && !o.guard && !o.y && !o.blockTime &&
          id==="speech-language" && usable(1) && closing){press("skill2");return;}
-      if(top && !p.y && d>reach && d<reach+70 && !o.stun && !o.lock && !p.stepTime && !closing){
+      if(top && !p.y && !p.root && d>reach && d<reach+70 && !o.stun && !o.lock && !p.stepTime && !closing){
         move=dir;press("step");return;
       }
       if(d<reach+(closing && level>=3 ? 32 : -1) && Math.abs(o.y-p.y)<143 && p.dir===dir) {
@@ -150,15 +187,12 @@ const ArcadeAI=(()=>{
         let route=Links.best(p,o,useSkills);
         if(o.guard && level>=2 && !p.y){
           // Defended moves do chip damage but cannot start a true combo.
-          if(d<reach-45 && retreat<=0 && chance(.27)){
+          if(d<reach-45 && !p.root && retreat<=0 && chance(.27)){
             retreat=.85; move=-dir; press("step");return;
           }
           if(id==="statistics" && usable(0) && chance(skills)){press("skill1");return;}
         }
-        const length=chance(finish)?limit:1;
-        sequence=Links.open(route.slice(0,length),d);
-        const first=Links.step(sequence,p,o,!unlocked);
-        if(first)press(first);
+        chain(route,d,p,o,unlocked);
         return;
       }
       if(!o.wake && o.y<165 && p.dir===dir && chance(skills)){
@@ -184,7 +218,7 @@ const ArcadeAI=(()=>{
         return;
       }
       move=dir;
-      if(!p.y && !p.stepTime && d>reach+73 && chance(dash))press("step");
+      if(!p.y && !p.root && !p.stepTime && d>reach+73 && chance(dash))press("step");
     }
     return function tick(dt){
       const p=players[i],o=players[1-i];

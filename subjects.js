@@ -144,6 +144,7 @@ const NewClass = (() => {
     tone(465+n*91,1050+n*89,.09);
   }
   registerCombat("english",{
+    mobility:["skill2"],
     normals:normalString([45,45,55],[245,260,274],[14,19,101],[140,175,147]),
     tones:[410,970],groundOnly:[true,true],confirm,
     // A new sentence starts at the first swing, even if it misses or is guarded.

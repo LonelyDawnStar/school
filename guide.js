@@ -424,3 +424,78 @@ function arcadeGuide() {
   padKey("SELECT",548,660,31);
   g.restore();
 }
+
+// Keep the reference within Help so opening it never resets a match.
+let guideScience=false;
+function scienceGuideButton(){
+  const label=guideScience?"조작법":"과학 기술표";
+  pill(label,1100,69,240,52,yellow,24);
+  padKey(Pad.key("RB",undefined,"help"),1015,69,32);
+  Visual07.point(980,43,240,52,()=>{guideScience=!guideScience;});
+}
+function scienceGuide(){
+  striped();
+  badge(449,28,382,66,yellow,18,4);
+  say("과학 기술표",640,63,42,ink);
+  scienceGuideButton();
+
+  const notes={
+    physics:["글러브 3연타","멀리 달릴수록 강해짐","펫 발사 · 뒤로 이동","왕복 3회 · 최대 6타"],
+    chemistry:["직선 투사체","빨간 시약 투입","파란 시약 투입","특수 시약 2개 획득"],
+    biology:["빠른 화살","세 갈래로 분열","명중 시 1초 속박","적중 시 체력 회복"],
+  };
+  const key=code=>Pad.key(code,undefined,"fight");
+  const actions=["X","Y","B","RT"];
+  Object.entries(notes).forEach(([id,rows],i)=>{
+    const k=subjectIndex(id),subject=Roster[k],x=42+i*407;
+    badge(x,122,382,290,"#241e3f",14,3,subject.color);
+    badge(x,113,382,63,subject.color,14,0);
+    Visual07.face(k,x+19,116,56,56);
+    say(subject.name,x+90,146,33,ink,"left");
+    say(subject.pack.menu[id].role,x+361,147,19,ink,"right");
+    rows.forEach((note,j)=>{
+      const y=211+j*55;
+      const icon=subject.pack.science.icons[j];
+      g.drawImage(art["sci_"+id+"_"+icon.id],x+14,y-22,44,44);
+      padKey(key(actions[j]),x+83,y,33);
+      say(icon.label,x+115,y+1,21,paper,"left");
+      say(note,x+355,y+1,17,"#d2cdeb","right");
+    });
+  });
+  const formulas=["aa","ab","bb"];
+  const [a,b]=["Y","B"].map(key);
+  const chem=Roster[subjectIndex("chemistry")].pack.science.icons;
+  const labels=Object.fromEntries(chem.map(icon=>[icon.id,icon.label]));
+  badge(42,433,1196,201,ink,17,2,"#72608e");
+  say("화학 조합",77,459,25,yellow,"left");
+  say("3초마다 1개 충전 · 최대 2개",285,459,21,paper,"left");
+  say("특수 시약이 있으면 조합할 때 1개씩 자동 사용",715,459,21,"#dea3ff","left");
+  function pair(left,right,x,y) {
+    padKey(left,x-25,y,31);
+    poly([[x-7,y-9],[x+7,y],[x-7,y+9]],paper);
+    padKey(right,x+25,y,31);
+  }
+  formulas.forEach((id,j)=>{
+    const y=500+j*50;
+    if(j===1){
+      pair(a,b,105,y);
+      say("/",161,y,19,paper);
+      pair(b,a,217,y);
+    }else if(j===0)pair(a,a,161,y);
+    else pair(b,b,161,y);
+    for(const upgraded of [false,true]){
+      const name=upgraded?id+"Plus":id,x=upgraded?711:278;
+      g.drawImage(art["sci_chemistry_"+name],x,y-22,44,44);
+      say(labels[name],x+61,y,23,upgraded?"#dea3ff":colors[0],"left");
+    }
+    say(["전방 폭발","밀어내기 · 보호막","지속 피해 · 감속"][j],478,y,19,paper,"left");
+    say(["더 넓게 한 번 더 폭발","보호막 강화 · 상대 공격력 감소","감속 대신 1초 속박"][j],899,y,19,paper,"left");
+  });
+  const demoKey=Pad.usingKeyboard()?"J":Pad.key("X",undefined,"help");
+  pill("과학 시범",489,675,252,47,yellow,23);
+  padKey(demoKey,410,674,31);
+  Visual07.point(363,651,252,48,()=>startDemo(firstDemoFor("physics")));
+  pill("돌아가기",791,675,252,47,paper,23);
+  padKey(Pad.key("B",undefined,"help"),718,674,31);
+  Visual07.point(665,651,252,48,()=>{guideScience=false;});
+}

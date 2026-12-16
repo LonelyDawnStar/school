@@ -100,6 +100,12 @@ const Cinema = (() => {
     const v = media[k].video,
       id = token;
     current = { k, v, stamp: performance.now() - offset * 1000, failed: false };
+    const subject = Roster[k];
+    if (mode === "cut" && ["physics", "chemistry", "biology"].includes(subject.id)) {
+      // Select a picture source per activation. The video still owns audio.
+      current.science = { layers: subject.cutRenderer.ready(subject.id), shown: false, pts: -1 };
+      cacheKey = "";
+    }
     v.muted = !sound;
     async function playScore() {
       // Reuse the same audio element across seeks. On HTTP a single short
@@ -161,13 +167,12 @@ const Cinema = (() => {
   function paint(k, frame, x = 0, y = 0, w = 1280, h = 720) {
     const v = current?.v;
     const panel=mode==="cut" && Roster[k].id==="informatics" && frame>=192;
+    const science = current?.k === k && current.science;
+    const decoded = current?.k === k && !current.failed && v.readyState >= 2 && !v.seeking;
     // Keep projected text within the moving brackets when a decoder lags.
     // A late movie frame can be drawn directly from the same subject’s layers.
     if (
-      current?.k === k &&
-      !current.failed &&
-      v.readyState >= 2 &&
-      !v.seeking &&
+      decoded &&
       Math.abs(v.currentTime - frame / fps) < (panel && Roster[k].cutRenderer.ready("informatics") ? .05 : .36)
     ) {
       // Absorb a one-off decoder startup delay gradually. Never seek midway.
@@ -177,7 +182,26 @@ const Cinema = (() => {
           v.playbackRate = 1 + Math.min(0.085, lag / 2);
         else if (lag < 0.011 && v.playbackRate !== 1) v.playbackRate = 1;
       } else if (v.playbackRate !== 1) v.playbackRate = 1;
-      g.drawImage(v, x, y, w, h);
+      if (!science) {
+        g.drawImage(v, x, y, w, h);
+        return;
+      }
+    }
+    if (science) {
+      const {cutRenderer, id} = Roster[k];
+      // Late artwork may take over only before the first picture or on a fatal error.
+      if (!science.layers && !decoded && (!science.shown || current.failed))
+        science.layers = cutRenderer.ready(id);
+      if (science.layers) {
+        if (cutRenderer.draw(cg, id, frame)) science.shown = true;
+      } else if (decoded && v.currentTime >= science.pts) {
+        cg.drawImage(v, 0, 0, 1280, 720);
+        science.pts = v.currentTime;
+        science.shown = true;
+      }
+      // Hold the last good frame while a stream is buffering or seeking.
+      if (science.shown) g.drawImage(sample, x, y, w, h);
+      else arena();
       return;
     }
     prepareFrames(k);
@@ -295,6 +319,7 @@ const Cinema = (() => {
   }
   function switchActor(dir = 1) {
     galleryK = nextSubject(galleryK, dir);
+    if (galleryAction>=sequences.length) galleryAction=0;
     if (galleryMode !== 2 || galleryPlay) galleryTime = 0;
     review();
   }

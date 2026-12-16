@@ -33,7 +33,8 @@ globalThis.MotionFighter = (() => {
     }
     if (p.blockTime > 0) return {id:"guard",ms:190};
     if (p.remain > 0) {
-      const id = p.action === 32 ? "normal" + p.chain : attacks[p.action];
+      const id = p.action === 32 ? "normal" + p.chain :
+        p.cast?.kind==="mix" ? "mix" : attacks[p.action];
       // Match the simulation's epsilon at exact contact and launch boundaries.
       return { id, ms: (p.duration - p.remain + 1e-8) * 1000 };
     }
@@ -89,6 +90,8 @@ globalThis.MotionFighter = (() => {
       return true;
     }
     const ok=CCMotion.draw(g, image, a, frame, x, y, dir, scale, view.outline);
+    if (ok && trails && id==="ultimate" && Roster[k].id==="biology")
+      ScienceLife.drawCharge(g,Roster[k],ms,{x,y},dir,scale);
     if (ok && trails && Roster[k].fxRenderer===NewFX) {
       const subject=Roster[k].id;
       if (subject==="informatics")

@@ -11,6 +11,7 @@ const Roster = (() => {
     ["newClass", {cutRenderer:globalThis.NewCut, iconRenderer:NewIcons, fxRenderer:NewFX}],
     ["math", {flow:true, cutRenderer:FlowCut, fxRenderer:FlowFX}],
     ["language", {cutRenderer:DuoCut, iconRenderer:DuoIcons, fxRenderer:DuoFX}],
+    ["science", {cutRenderer:ScienceCut, fxRenderer:DuoFX}],
   ]);
   const ids = new Set();
   function register(pack, k) {
@@ -37,6 +38,14 @@ const Roster = (() => {
   }
   return Object.freeze(globalThis.CharacterPacks.map(register));
 })();
+
+for (const subject of Roster) {
+  ScienceArt.registerSources(sources,subject);
+  // The gallery uses the transparent reaction icons on its own plates.
+  for (const icon of subject.pack.science?.icons || []) {
+    if (icon.key.length>1) sources["sci_"+subject.id+"_glyph_"+icon.id]=subject.base+icon.glyph;
+  }
+}
 
 function subjectIndex(id) {
   return Roster.findIndex(s => s.id === id);

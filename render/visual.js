@@ -246,8 +246,10 @@ const Visual07 = (() => {
   }
   const showBinding = i => !ArcadeAI.cpu(i) && !(Pad.usingKeyboard() && i===1);
   function skill(p,j,locked) {
-    const {i,k}=p, c=colors[i],x=side(i,200+j*115),left=p.cd[j];
-    g.save();g.translate(x,627);
+    const {i,k,lab}=p, c=colors[i],x=side(i,200+j*115),left=p.cd[j];
+    const duration=lab?ScienceCombat.rules.charge:
+      Roster[k].id==="biology" && j===1?ScienceCombat.rules.seedCooldown:5+j;
+    g.save();g.translate(x,lab?603:627);
     badge(-53,-39,109,96,ink,11,5);
     badge(-52,-42,107,92,c,11,4);
     g.save();badge(-46,-37,96,79,navy,10,0);g.clip();
@@ -255,8 +257,9 @@ const Visual07 = (() => {
     poly([[-39,18],[47,-34],[43,-26]],"#ffffff24");
     glyph(p,j,c);
     if(left>0){
-      box(-55,-37,112,72,"#0b042180");
-      const top=32-69*clamp(left/(5+j));
+      if(lab)g.drawImage(art.sci_chemistry_cooldown,-47,-37,98,80);
+      else box(-55,-37,112,72,"#0b042180");
+      const top=32-69*clamp(left/duration);
       box(-55,top,112,84,"#040118d9");
       box(-55,top,112,3,snow);
       say(Math.ceil(left),0,0,44,snow,"center",9);
@@ -268,6 +271,26 @@ const Visual07 = (() => {
     if(showBinding(i))padKey(Pad.key(j?"B":"Y",i,"fight"),i?37:-35,-34,35);
     if(locked)lockMark(i?-31:34,-32);
     g.restore();
+  }
+  function reagentBar({i,k,lab}) {
+    // Mirror the location only. Input order and charge progress read left to right.
+    const subject=Roster[k], plate=subject.pack.science.plate;
+    const width=208, x=side(i,257)-width/2, y=668, scale=width/plate.width;
+    const mix=lab.reaction;
+    const state=mix ? {...lab,first:mix.first,second:mix.second} : lab;
+    if(!ScienceArt.chemistryBar(g,art,subject,state,x,y,width))return;
+    if(lab.stock<2 && lab.recharge>0) {
+      const r=plate.slots.stock[lab.stock],top=r.h*clamp(lab.recharge/ScienceCombat.rules.charge);
+      if(top<r.h)g.drawImage(art.sci_chemistry_stockOn,0,top,r.w,r.h-top,
+        x+r.x*scale,y+(r.y+top)*scale,r.w*scale,(r.h-top)*scale);
+    }
+    if(mix) {
+      const icon=art["sci_chemistry_"+mix.id];
+      if(icon)g.drawImage(icon,side(i,384)-20,y+4,40,40);
+    } else if(lab.first) {
+      const r=plate.slots.formula[0];
+      g.drawImage(art.sci_chemistry_focus,x+r.x*scale,y+r.y*scale,r.w*scale,r.h*scale);
+    }
   }
   function ultimate(p,locked){
     const {i,k}=p,x=side(i,82),y=632,ready=p.meter>=100,c=ready?yellow:colors[i];
@@ -289,7 +312,10 @@ const Visual07 = (() => {
   }
   function hud(){
     const locked=mode==="fight" && Combat12.skillsLocked;
-    for(const p of players){health(p);ultimate(p,locked);skill(p,0,locked);skill(p,1,locked);}
+    for(const p of players){
+      health(p);ultimate(p,locked);skill(p,0,locked);skill(p,1,locked);
+      if(p.lab)reagentBar(p);
+    }
     if(locked)skillLockCue();
     clock();
   }

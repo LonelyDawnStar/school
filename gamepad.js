@@ -40,7 +40,7 @@ const Pad = (() => {
     fight: ["Dash", "LT", "LB", "RT", "X", "Y", "B", "Menu"],
     menu: ["A", "B", "View", "Y", null, null, "RB", "Menu"],
     gallery: ["A", "B", "LB", "RB", "LT", "RT", "Y", "X"],
-    help: [null, null, null, null, "X", null, null, "B"],
+    help: [null, null, null, null, "X", "RB", null, "B"],
   };
   // Keep the same physical key indices across screens. The pad adapter
   // handles button edges, release after cut-ins, dash pairs and lockouts.
@@ -224,7 +224,10 @@ const Pad = (() => {
     }
     afterCut=m==="cut";
     if (m === "cpu") menuPlayer=0;
-    if (m === "help") guideStick = null;
+    if (m === "help") {
+      guideStick = null;
+      guideScience = false;
+    }
     if (m === "select" || m === "home") confirmed.fill(false);
     if (m === "home" || m === "intro") hardPause = false;
     if (m === "cut" || m === "pause" || m === "home" || m === "intro")
@@ -417,7 +420,8 @@ const Pad = (() => {
           }
         } else if (!confirmed[i]) {
           const dx=+a.has("Right")- +a.has("Left"),dy=+a.has("Down")- +a.has("Up");
-          if(dx||dy)Pick.cycle(i,dx||4*dy);
+          if(dx)Pick.cycle(i,dx);
+          else if(dy)Pick.vertical(i,dy);
           if(a.has("A"))Pick.toggle(i);
         }
       }

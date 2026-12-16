@@ -120,7 +120,7 @@ const ArcadeType=(()=>{
     poly([[72,5],[109,0],[55,19]],c);
     badge(-32,7,106,30,ink,9,3);
     say("COMBO",17,-8,32,ink,"center",0,-.21);
-    say(damage+" 피해",20,23,18,paper);
+    say(Math.round(damage)+" 피해",20,23,18,paper);
     g.save();
     g.translate(-65,-1);
     const pop=1+.29*up;

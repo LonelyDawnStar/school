@@ -25,17 +25,21 @@ function collectInputs() {
     // stick returns to the original direction before physics resumes.
     const dir=Number(held.has(key.right))-Number(held.has(key.left));
     if (p.stepBuffered && dir!==p.bufferDir) p.stepBuffered=0;
-    if (taps.has(key.step)) {
+    if (taps.has(key.step) && !ScienceCombat.rooted(p)) {
       p.stepBuffered=Combat12.rules.dashBuffer;
       p.bufferDir=dir;
     }
     // Reject skills before buffering, including taps injected during hitstop.
     const commands = Combat12.skillsLocked ? ["hit"] : ["ult","skill1","skill2","hit"];
-    const name = commands.find(a=>taps.has(key[a]));
+    // A root rejects movement skills at the input edge. A late press cannot
+    // spend a cooldown or trigger a delayed dash after the vines disappear.
+    const blocked = ScienceCombat.rooted(p) && Combat[p.k].mobility;
+    const name = commands.find(a=>taps.has(key[a]) && !(blocked && blocked.includes(a)));
     if (!name) continue;
     // Do not cash in a fourth mash as an automatic new chain.
     if (name==="hit" && p.action===32 && p.chain===3 && p.remain>BUFFER) continue;
     if (name==="ult" && p.meter<100) continue;
+    if (name.startsWith("skill") && p.lab && !p.lab.stock) continue;
     if (name.startsWith("skill") && p.cd[name==="skill1"?0:1]>BUFFER) continue;
     // Two early presses can complete a fast three-tap string. Never repeat
     // a fourth normal merely because a button is held or an old tap survived.
@@ -55,7 +59,7 @@ function ageCombat(p,dt) {
     p.x=clamp(p.x+p.force*(u*u-v*v),100,1180);
     p.recoil=v;
   }
-  if (p.action===32 && p.remain && p.chain>1) {
+  if (p.action===32 && p.remain && p.chain>1 && !ScienceCombat.rooted(p)) {
     const a=STRINGS[p.k][p.chain-1], t=p.duration-p.remain;
     p.x=clamp(p.x+p.dir*a.step*(clamp((t+dt)/a.start)-clamp(t/a.start)),100,1180);
   }
@@ -64,6 +68,7 @@ function ageCombat(p,dt) {
 // Whiffs can animate the next normal. Only a clean hit unlocks a skill early.
 function readCommand(p,dt) {
   const key=controls[p.i];
+  if (ScienceCombat.rooted(p)) p.stepBuffered=p.jumpBuffer=0;
   if (p.stepBuffered>0) {
     if (p.stun || p.arc || p.dash || p.guard || p.y || p.inputs.length || p.jumpBuffer) p.stepBuffered=0;
     else if (!p.lock && !p.blockTime) {
@@ -115,6 +120,7 @@ function resolveNormals() {
     p.activeAt=world;
     Combat[p.k].normalFX?.(p,p.chain);
     const o=players[1-p.i], d=(o.x-p.x)*p.dir;
+    if (ScienceCombat.normal(p,o,p.chain)) continue;
     if (d>=0 && d<a.range && Math.abs(o.y-p.y)<146)
       contacts.push({p,a,n:p.chain});
   }
@@ -155,7 +161,7 @@ function cameraMotion(dt) {
 }
 function update(dt) {
   Battle.input();
-  const jumps=players.map(p=>taps.has(controls[p.i].jump));
+  const jumps=players.map(p=>taps.has(controls[p.i].jump) && !ScienceCombat.rooted(p));
   collectInputs();
   // Stop damage, cooldowns, clocks and physics, but keep sampling buttons.
   // Preserve short taps during the freeze, including a jump on release.
