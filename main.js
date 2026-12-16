@@ -20,6 +20,7 @@ canvas.onpointerdown = (e) => {
   if(Festival.watching)return change("home");
   if (mode === "cut") return;
   audio(true);
+  if (mode==="home" || mode==="cpu") Pad.useKeyboard();
   buttons[at(e)]?.fn();
 };
 function toggleSound() {

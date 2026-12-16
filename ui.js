@@ -27,6 +27,7 @@ function spark(x, y, size, c = yellow) {
 // Keep the same face colors and trigger silhouettes from help to the match HUD.
 function padKey(label, x, y, size) {
   const tint = {
+    F:"#33e4ff", J:"#33e4ff", K:"#ffdc12", L:"#ff5eac", U:"#ff8755", W:"#87ed7c", S:"#b5aaff", Q:"#fffef6", E:"#fffef6", I:"#fffef6", M:"#fffef6",
     1: "#87ed7c", 2: "#b5aaff", 3: "#f6f5ff", 4: "#ff8755",
     5: "#33e4ff", 6: "#ffdc12", 7: "#ff5eac",
     A: "#79e53e", B: "#ff555f", X: "#36bbff", Y: "#ffde26" }[
@@ -66,7 +67,7 @@ function promptKey(label, note, x, y, size = 30, fs = 20, col = paper) {
   padKey(label, x, y, size);
   say(
     note,
-    x + size * (label === "SELECT" ? 1.23 : label.length === 2 ? 0.98 : 0.71),
+    x + size * (label === "SELECT" || label === "Esc" ? 1.23 : label.length === 2 ? 0.98 : 0.71),
     y + 1,
     fs,
     col,
@@ -308,6 +309,29 @@ function btn(...args) { Visual07.option(...args); }
 function striped() { Visual07.backdrop(); }
 function home() { Visual07.home(); }
 function help() {
+  if (Pad.usingKeyboard()) {
+    Visual07.backdrop();
+    say("키보드 조작법",640,82,54,yellow);
+    const rows=[
+      ["A / D","좌우 이동","J","평타"],
+      ["W","점프","K","스킬 1"],
+      ["S","방어 · 퍼펙트 가드","L","스킬 2"],
+      ["Space","대시","U","궁극기"],
+      ["Q","연습 과목 교체","Esc","일시정지"],
+    ];
+    rows.forEach((row,j)=>{
+      for(const i of [0,1]){
+        const x=140+510*i,y=166+84*j;
+        badge(x,y-32,490,65,ink,14,2,colors[i]);
+        say(row[i*2],x+92,y+2,31,colors[i]);
+        say(row[i*2+1],x+180,y+2,26,paper,"left");
+      }
+    });
+    say("메뉴   W A S D 이동   ·   J 확인   ·   L 뒤로   ·   타이틀 E 축제 설정",640,590,23,yellow);
+    Visual07.tool("J   콤보 시범",371,641,225,()=>startDemo());
+    Visual07.tool("L   돌아가기",684,641,225,()=>change("home"));
+    return;
+  }
   const stick = guideStick ?? Pad.stickUI();
   if (stick) arcadeGuide();
   else {

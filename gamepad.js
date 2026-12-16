@@ -42,6 +42,48 @@ const Pad = (() => {
     gallery: ["A", "B", "LB", "RB", "LT", "RT", "Y", "X"],
     help: [null, null, null, null, "X", null, null, "B"],
   };
+  // Keep the same physical key indices across screens. The pad adapter
+  // handles button edges, release after cut-ins, dash pairs and lockouts.
+  const keyboard = {index:-1,id:"Keyboard",axes:[0,0],buttons:Array(16).fill(0)};
+  const keys = ["Enter","KeyL","KeyJ","KeyK","KeyQ","KeyE","KeyI","KeyU",
+    "KeyM","Escape","Space","KeyF","KeyW","KeyS","KeyA","KeyD"];
+  // Indices 12–15 are the standard D-pad, so running and double taps
+  // use exactly the same direction sampling as the physical controller.
+  const navigation = ["Up","Down","Left","Right"];
+  const keyboardMenu = ["A","B","A","Y","LB","RB","LT","RT","View","B",null,"X",...navigation];
+  const keyboardFight = [null,"B","X","Y","LB",null,null,"RT","View","Menu","Dash",null,
+    "A","LT","Left","Right"];
+  const keyboardHelp = keyboardMenu.slice();
+  keyboardHelp[2] = "X";
+  const keyNames = {A:"J",B:"L",X:"F",Y:"K",LB:"Q",RB:"E",LT:"I",RT:"U",View:"M",Menu:"Esc"};
+  const fightNames = {A:"W",LT:"S",X:"J",Y:"K",B:"L",RT:"U",LB:"Q",Menu:"Esc"};
+  const heldKeys = new Set(), pressedKeys = new Set();
+  const usingKeyboard = () => slots[0]?.index === keyboard.index;
+  function useKeyboard() {
+    if (usingKeyboard()) return true;
+    if (count() || !(Festival.watching ||
+        ["home","cpu","select","help","gallery","demo","booth"].includes(mode))) return false;
+    slots[0] = snapshot(keyboard);
+    menuPlayer = 0;
+    return true;
+  }
+  function clearKeyboard() {
+    heldKeys.clear();
+    pressedKeys.clear();
+    keyboard.buttons.fill(0);
+  }
+  window.addEventListener("keydown", e => {
+    const n = keys.indexOf(e.code);
+    if (n < 0 || e.ctrlKey || e.metaKey || e.altKey || suspended || document.hidden) return;
+    if (!useKeyboard()) return;
+    e.preventDefault();
+    if (e.repeat || heldKeys.has(n)) return;
+    audio(true);
+    heldKeys.add(n);
+    // A quick press and release between two animation frames still counts.
+    pressedKeys.add(n);
+  });
+  window.addEventListener("keyup", e => heldKeys.delete(keys.indexOf(e.code)));
   const isDahoon = (p) =>
     p.buttons?.length === 8 && p.axes?.length >= 2 &&
     /dahoon|dhu[ -]?4500d|fdff.*5710/i.test(p.id);
@@ -67,6 +109,10 @@ const Pad = (() => {
   const stickUI = (i = menuPlayer) => slots[i]?.stick ?? slots[1-i]?.stick ?? true;
   const mixed = () => count() === 2 && stickUI(0) !== stickUI(1);
   function key(code, i = menuPlayer, context = "menu") {
+    if (usingKeyboard() && i===0) {
+      const map = context==="fight" ? fightNames : keyNames;
+      return map[code] || code;
+    }
     if (!stickUI(i)) return code;
     const raw = arcade[context].indexOf(code);
     return raw === 7 ? "SELECT" : raw < 0 ? code : String(raw + 1);
@@ -99,7 +145,7 @@ const Pad = (() => {
       : dpad ? dx : analog ? Math.sign(x) : 0;
     const vertical = buttons[12] || buttons[13] || Math.abs(y) > 0.5;
     const horizontalPress = move && old?.move === 0 && !old.vertical;
-    const guard = stick ? buttons[arcade.fight.indexOf("LT")] || y > 0.5 : buttons[6];
+    const guard = p === keyboard ? buttons[13] : stick ? buttons[arcade.fight.indexOf("LT")] || y > 0.5 : buttons[6];
     return { index: p.index, id: p.id, stick, axes: a, buttons, nav, dpad, move, vertical, horizontalPress, guard };
   }
   function dashPressed(i, state, now, actions) {
@@ -192,6 +238,17 @@ const Pad = (() => {
   }
   function sample(now) {
     const devices = getDevices();
+    if (usingKeyboard()) {
+      if (devices.length && ["home","cpu","select"].includes(mode) && !Festival.watching) {
+        clearKeyboard();
+      } else {
+        // Do not replace a player or add a practice partner mid-match.
+        keyboard.buttons = keys.map((_,n) => +(heldKeys.has(n) || pressedKeys.has(n)));
+        devices.splice(0, devices.length, keyboard);
+        error = "";
+        incompatible = false;
+      }
+    }
     const actions = [new Set(), new Set()];
     let interrupted = false;
     for (let i = 0; i < 2; i++) {
@@ -228,6 +285,14 @@ const Pad = (() => {
         ? devices.find((p) => p.index === prev.index)
         : free.shift();
       if (!p) continue;
+      if (p === keyboard) {
+        // Include a fresh edge even if the intervening keyup missed a frame.
+        for (const n of pressedKeys) {
+          prev.nav[n] = false;
+          if (n===14 || n===15) prev.move = 0;
+        }
+        pressedKeys.clear();
+      }
       const state = (slots[i] = snapshot(p, prev));
       // A partial stick movement can already run or guard, even before it
       // reaches the menu's higher threshold. Consume it as a wake-up only.
@@ -249,8 +314,11 @@ const Pad = (() => {
       if (!state.move && !state.guard) waitForRelease[i] = false;
       if (ArcadeAI.cpu(i)) continue;
       const context = mode === "fight" || mode === "gallery" || mode === "help" ? mode : "menu";
+      const layout = p === keyboard
+        ? (context==="fight" ? keyboardFight : context==="help" ? keyboardHelp : keyboardMenu)
+        : state.stick ? arcade[context] : labels;
       for (let n = 0; n < labels.length; n++) {
-        const code = state.stick && n < 8 ? arcade[context][n] : labels[n];
+        const code = n < layout.length ? layout[n] : labels[n];
         if (!state.nav[n] || !code) {
           heldAt[i].delete(n);
           continue;
@@ -359,6 +427,7 @@ const Pad = (() => {
     if (e.gamepad) lost.add(e.gamepad.index);
   });
   window.addEventListener("blur", () => {
+    clearKeyboard();
     suspended = true;
     interrupt();
   });
@@ -367,10 +436,12 @@ const Pad = (() => {
     if (mode === "home") Festival.touch();
   });
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) interrupt();
+    if (document.hidden) { clearKeyboard(); interrupt(); }
   });
   return {
     sample,
+    usingKeyboard,
+    useKeyboard,
     stickUI,
     mixed,
     key,

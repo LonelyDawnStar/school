@@ -113,7 +113,9 @@ const Visual07 = (() => {
       if(Pad.present(i)) line([[x+41,677],[x+46,682],[x+56,671]],ink,3);
       else box(x+42,676,12,3,paper);
     }
-    if(message||!Pad.count()) say(message||"다훈 또는 Xbox 패드를 연결하고 버튼을 한 번 눌러 주세요",714,679,20,yellow);
+    if(!message && (!Pad.count() || Pad.usingKeyboard()))
+      say("키보드   W S 이동   J 확인   L 뒤로   ·   AI 대전 / 기술 연습",716,679,19,yellow);
+    else if(message) say(message,714,679,20,yellow);
     else {
       say("상하 이동",502,679,20);
       promptKey(Pad.key("A"),"선택",581,678,28,20);
@@ -242,6 +244,7 @@ const Visual07 = (() => {
     box(0,19,length,6,colors[1]);
     g.restore();
   }
+  const showBinding = i => !ArcadeAI.cpu(i) && !(Pad.usingKeyboard() && i===1);
   function skill(p,j,locked) {
     const {i,k}=p, c=colors[i],x=side(i,200+j*115),left=p.cd[j];
     g.save();g.translate(x,627);
@@ -262,7 +265,7 @@ const Visual07 = (() => {
     badge(-57,31,111,30,ink,6,2);
     const label=Roster[k].skills[j];
     say(label,-2,48,Math.min(18,108/label.length),paper);
-    if(!ArcadeAI.cpu(i))padKey(Pad.key(j?"B":"Y",i,"fight"),i?37:-35,-34,35);
+    if(showBinding(i))padKey(Pad.key(j?"B":"Y",i,"fight"),i?37:-35,-34,35);
     if(locked)lockMark(i?-31:34,-32);
     g.restore();
   }
@@ -279,7 +282,7 @@ const Visual07 = (() => {
     badge(-53,43,106,28,ready?yellow:ink,8,3);
     const label=Roster[k].ultimate;
     say(label,0,58,Math.min(19,95/label.length),ready?ink:snow);
-    if(!ArcadeAI.cpu(i))padKey(Pad.key("RT",i,"fight"),i?39:-39,-41,35);
+    if(showBinding(i))padKey(Pad.key("RT",i,"fight"),i?39:-39,-41,35);
     if(locked)lockMark(i?-36:36,-32);
     else if(ready)spark(i?-36:36,-32,lowMotion.matches?10:11+2*Math.cos(world*5),snow);
     g.restore();
@@ -308,7 +311,7 @@ const Visual07 = (() => {
       if(practice)commands.push(["LB","과목"]);
       commands.forEach(([code,text],n)=>promptKey(Pad.key(code,i,"fight"),text,329+n*(practice?100:115),y,28,18));
     });
-    const tip=rows.some(i=>Pad.stickUI(i))?"레버 위로 점프   ·   같은 방향으로 두 번 밀면 대시":"같은 방향으로 두 번 밀면 대시";
+    const tip=Pad.usingKeyboard()?"A D 이동   ·   Space 또는 같은 방향 두 번으로 대시":rows.some(i=>Pad.stickUI(i))?"레버 위로 점프   ·   같은 방향으로 두 번 밀면 대시":"같은 방향으로 두 번 밀면 대시";
     say(missing?"패드를 다시 연결한 뒤 계속하기를 눌러 주세요":tip,640,370,22,yellow);
     option(missing?"연결 대기 중":"계속하기",640,408,298,Pad.resume,51,missing?"#c9c3d9":yellow);
     option("처음으로",640,477,298,()=>change("home"),51);
