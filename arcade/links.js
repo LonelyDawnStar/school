@@ -1,5 +1,5 @@
 // Pure button decisions shared by the offline search and the CPU. Every
-// attack needs a fresh hit confirmation. Loading a reagent is not an attack.
+// normal needs a hit confirmation. A second reagent only needs the first release.
 const Links = (() => {
   const buttons={"5":"hit", "6":"skill1", "7":"skill2"};
   function open(route, distance) {
@@ -12,8 +12,8 @@ const Links = (() => {
     if (last==="5" && !(p.action===32 && p.remain>0 && p.landed && p.chain===path.normals && o.stun>0)) return;
     if (path.mixing) {
       // The first input must have committed and another charge must exist.
-      // Do not buffer the second key until the first animation can finish.
-      if (p.lab.first!==Number(last) || !p.lab.stock || p.lock>BUFFER-.025) return;
+      // Match the human cancel window, including a missed first shot.
+      if (p.lab.first!==Number(last) || !p.lab.stock || (!p.cast?.fired && p.lock>BUFFER-.025)) return;
     } else if (last && last!=="5") {
       // A connected parabola can be cancelled. Ordinary skill follow-ups
       // wait for their real lock to enter the controller buffer. The opponent

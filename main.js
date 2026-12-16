@@ -209,8 +209,12 @@ function loop(now) {
 // menu taps, controller changes and direct URLs, even while still decoding.
 const artRequests = new Map();
 function loadArtwork(name) {
-  if (artRequests.has(name)) return artRequests.get(name);
   const url = sources[name];
+  // HUD, guide and gallery can share one PNG under different display keys.
+  if (artRequests.has(url)) return artRequests.get(url).then(image => {
+    art[name] = image;
+    return image;
+  });
   const job = new Promise(resolve => {
     const image = new Image();
     let retried = false;
@@ -234,7 +238,7 @@ function loadArtwork(name) {
     };
     image.src = url;
   });
-  artRequests.set(name,job);
+  artRequests.set(url,job);
   return job;
 }
 async function loadGame() {

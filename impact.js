@@ -44,7 +44,12 @@ function collectInputs() {
     // Two early presses can complete a fast three-tap string. Never repeat
     // a fourth normal merely because a button is held or an old tap survived.
     const inString=name==="hit" && p.action===32 && p.remain && p.chain<3;
-    if (inString && p.inputs[0]?.name==="hit" && p.chain===1) {
+    // Accept one follow-up during the first flask's startup. Spending only
+    // occurs at the release marker, so a cancelled windup cannot lose a charge.
+    const preparing=p.lab && p.lab.first==null && p.lab.stock===2 &&
+      p.cast?.kind?.startsWith("chemistry") && name.startsWith("skill");
+    if (preparing) p.inputs=[{name,ttl:p.cast.active+.065}];
+    else if (inString && p.inputs[0]?.name==="hit" && p.chain===1) {
       if (p.inputs.length===1) p.inputs.push({name,ttl:Combat12.rules.chainBuffer});
     } else p.inputs=[{name,ttl:inString ? Combat12.rules.chainBuffer : BUFFER}];
   }
@@ -85,7 +90,10 @@ function readCommand(p,dt) {
   const link=normal && p.landed && (a==="skill1" || a==="skill2") &&
     (p.chain<3 || profile.finisherCancel?.(a,elapsed));
   const threshold=normal ? STRINGS[p.k][p.chain-1].start + (next ? .061 : Combat12.rules.link) : 0;
-  const canCancel=(next || link) && elapsed+1e-8>=threshold;
+  const mix=p.lab?.first && p.lab.stock && (a==="skill1" || a==="skill2") &&
+    p.cast?.fired && elapsed+1e-8>=p.cast.active+ScienceCombat.rules.releaseHold &&
+    (p.cast.kind==="chemistry1" || p.cast.kind==="chemistry2");
+  const canCancel=mix || ((next || link) && elapsed+1e-8>=threshold);
   const ready=a!=="ult" && !p.blockTime && !p.stun && !p.dash && !p.guard &&
     (!p.arc || (profile.cancelArc && a==="skill2")) && (!p.lock || canCancel) &&
     (a!=="skill1" || (!p.cd[0] && (!p.y || !profile.groundOnly?.[0]))) &&

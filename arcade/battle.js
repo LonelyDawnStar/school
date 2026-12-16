@@ -15,7 +15,7 @@ const Battle = (() => {
     japanese:["중거리 견제",1,1110,1420,"sine"],
     informatics:["설치 · 변칙",5,1540,360,"square"],
     physics:["근접 돌진형",2,191,514,"sawtooth"],
-    chemistry:["조합형 마법사",4,640,1210,"sine"],
+    chemistry:["중거리 폭발형",3,640,1210,"sine"],
     biology:["원거리 궁수",3,1110,611,"triangle"],
   };
   function profile(k){return profiles[Roster[k].id]||["균형형",3,550,280,"triangle"];}

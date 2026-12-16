@@ -183,6 +183,11 @@ const Visual07 = (() => {
     const tx=side(i,151), x=side(i,45);
     badge(x-34,80,68,32,c,10,4);
     say(ArcadeAI.tag(i),x,97,24,ink);
+    if(p.shield>0 && p.absorption>0) {
+      const cx=side(i,374);
+      badge(cx-52,86,104,27,ink,6,2,"#9ceaff");
+      say("보호막 "+p.absorption,cx,101,17,"#a4f7ff");
+    }
     if(ArcadeAI.cpu(i)){
       badge(W-307,86,82,25,ink,8,2);
       say(ArcadeAI.labels[ArcadeAI.grade],W-266,100,18,yellow);
@@ -247,18 +252,29 @@ const Visual07 = (() => {
   const showBinding = i => !ArcadeAI.cpu(i) && !(Pad.usingKeyboard() && i===1);
   function skill(p,j,locked) {
     const {i,k,lab}=p, c=colors[i],x=side(i,200+j*115),left=p.cd[j];
+    const next=ScienceArt.hint(lab,j), enhanced=lab?.special>0;
     const duration=lab?ScienceCombat.rules.charge:
       Roster[k].id==="biology" && j===1?ScienceCombat.rules.seedCooldown:5+j;
     g.save();g.translate(x,lab?603:627);
     badge(-53,-39,109,96,ink,11,5);
-    badge(-52,-42,107,92,c,11,4);
+    badge(-52,-42,107,92,enhanced?"#c47aff":c,11,4);
     g.save();badge(-46,-37,96,79,navy,10,0);g.clip();
     poly([[-57,35],[62,-25],[64,-18]],c);
     poly([[-39,18],[47,-34],[43,-26]],"#ffffff24");
-    glyph(p,j,c);
-    if(left>0){
-      if(lab)g.drawImage(art.sci_chemistry_cooldown,-47,-37,98,80);
-      else box(-55,-37,112,72,"#0b042180");
+    const icon=next && art["sci_chemistry_"+next.id];
+    if(icon) {
+      const dx=i?-5:5;
+      g.drawImage(icon,dx-33,-34,66,66);
+    } else glyph(p,j,c);
+    if(enhanced) g.drawImage(art.sci_chemistry_special,i?-43:17,5,27,27);
+    if(left>0 && lab) {
+      const top=32-69*clamp(left/duration);
+      box(-55,-37,112,69,"#0b042170");
+      box(-55,top,112,86,"#04011885");
+      box(-55,top,112,2,snow);
+      say((Math.ceil(left*10)/10).toFixed(1),0,0,31,snow,"center",7);
+    } else if(left>0){
+      box(-55,-37,112,72,"#0b042180");
       const top=32-69*clamp(left/duration);
       box(-55,top,112,84,"#040118d9");
       box(-55,top,112,3,snow);
@@ -266,8 +282,8 @@ const Visual07 = (() => {
     }
     g.restore();
     badge(-57,31,111,30,ink,6,2);
-    const label=Roster[k].skills[j];
-    say(label,-2,48,Math.min(18,108/label.length),paper);
+    const label=next?.label || Roster[k].skills[j];
+    say(label,-2,48,Math.min(18,108/label.length),enhanced?"#efbcff":next?yellow:paper);
     if(showBinding(i))padKey(Pad.key(j?"B":"Y",i,"fight"),i?37:-35,-34,35);
     if(locked)lockMark(i?-31:34,-32);
     g.restore();
@@ -286,7 +302,16 @@ const Visual07 = (() => {
     }
     if(mix) {
       const icon=art["sci_chemistry_"+mix.id];
-      if(icon)g.drawImage(icon,side(i,384)-20,y+4,40,40);
+      if (mode==="demo") return;
+      const cx=side(i,440), u=clamp(mix.ttl/ScienceCombat.rules.badgeTime);
+      g.save();
+      g.globalAlpha*=clamp(u*5);
+      g.translate(cx,y+23+(lowMotion.matches?0:12*Math.pow(u,12)));
+      badge(-73,-20,146,39,ink,9,2,mix.strong?"#e194ff":paper);
+      if(icon)g.drawImage(icon,-64,-17,35,35);
+      const a=mix.first===6?"A":"B",b=mix.second===6?"A":"B";
+      say(a+" + "+b+" = "+(a===b?a+"2":"AB"),17,1,19,mix.strong?"#eeb4ff":yellow);
+      g.restore();
     } else if(lab.first) {
       const r=plate.slots.formula[0];
       g.drawImage(art.sci_chemistry_focus,x+r.x*scale,y+r.y*scale,r.w*scale,r.h*scale);

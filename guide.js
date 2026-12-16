@@ -441,7 +441,7 @@ function scienceGuide(){
 
   const notes={
     physics:["글러브 3연타","멀리 달릴수록 강해짐","펫 발사 · 뒤로 이동","왕복 3회 · 최대 6타"],
-    chemistry:["직선 투사체","빨간 시약 투입","파란 시약 투입","특수 시약 2개 획득"],
+    chemistry:["35 · 충전 0.3초 단축","55 · 소형 폭발","45 · 25% 감속","250 · 충전 및 강화"],
     biology:["빠른 화살","세 갈래로 분열","명중 시 1초 속박","적중 시 체력 회복"],
   };
   const key=code=>Pad.key(code,undefined,"fight");
@@ -468,8 +468,8 @@ function scienceGuide(){
   const labels=Object.fromEntries(chem.map(icon=>[icon.id,icon.label]));
   badge(42,433,1196,201,ink,17,2,"#72608e");
   say("화학 조합",77,459,25,yellow,"left");
-  say("3초마다 1개 충전 · 최대 2개",285,459,21,paper,"left");
-  say("특수 시약이 있으면 조합할 때 1개씩 자동 사용",715,459,21,"#dea3ff","left");
+  say("2.5초마다 1개 충전 · 최대 2개",285,459,21,paper,"left");
+  say("궁극기 후 두 번은 자동으로 강화",715,459,21,"#dea3ff","left");
   function pair(left,right,x,y) {
     padKey(left,x-25,y,31);
     poly([[x-7,y-9],[x+7,y],[x-7,y+9]],paper);
@@ -488,8 +488,8 @@ function scienceGuide(){
       g.drawImage(art["sci_chemistry_"+name],x,y-22,44,44);
       say(labels[name],x+61,y,23,upgraded?"#dea3ff":colors[0],"left");
     }
-    say(["전방 폭발","밀어내기 · 보호막","지속 피해 · 감속"][j],478,y,19,paper,"left");
-    say(["더 넓게 한 번 더 폭발","보호막 강화 · 상대 공격력 감소","감속 대신 1초 속박"][j],899,y,19,paper,"left");
+    say(["총 230 · 넓은 폭발","총 185 · 밀치기 · 보호막 80","총 165 · 1초 속박"][j],467,y,17,paper,"left");
+    say(["총 290 · 폭발 범위 증가","총 220 · 밀치기 · 보호막 150","총 200 · 1.5초 속박"][j],899,y,19,paper,"left");
   });
   const demoKey=Pad.usingKeyboard()?"J":Pad.key("X",undefined,"help");
   pill("과학 시범",489,675,252,47,yellow,23);

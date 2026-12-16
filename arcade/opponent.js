@@ -24,7 +24,7 @@ const ArcadeAI=(()=>{
   const labels=profiles.map(p=>p[0]);
   const cpu=i=>active && i===1;
   const spellReach={call:467,counter:315,linebreak:238,english1:350,english2:320,japanese1:520,japanese2:235,
-    physics1:300,physics2:255,mix:395,biology1:245};
+    physics1:300,physics2:255,chemistry1:410,chemistry2:410,mix:410,biology1:245};
   const ultReach={calculus:815,statistics:1081,literature:836,"speech-language":478,
     english:1081,japanese:606,informatics:380,physics:1081,chemistry:715,biology:985};
   const projectiles=new Set(["phy-puppy","chem-shot","bio-arrow","bio-seed","bio-dna"]);
@@ -149,8 +149,8 @@ const ArcadeAI=(()=>{
           const close=d<385;
           const first=p.lab.first;
           let route;
-          if(first===6 && close)route=defend?"7":"6";
-          else if(first===7)route=close && defend?"6":"7";
+          if(first===6)route=defend?"7":"6";
+          else if(first===7)route=defend?"6":"7";
           else if(!first)route=!close?"77":defend?"67":"66";
           if(route){chain(route,d,p,o,unlocked);return;}
         }

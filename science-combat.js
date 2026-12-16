@@ -1,4 +1,4 @@
-// SCIENCE IMPACT. Simulation time owns all contacts. The renderer reads these
+// CHEMICAL REACTION. Simulation time owns all contacts. The renderer reads these
 // same positions and ages without advancing a projectile or applying damage.
 const ScienceCombat = (() => {
   "use strict";
@@ -7,9 +7,10 @@ const ScienceCombat = (() => {
     dash:425, dashTime:.32, dashReach:145, dashBase:75, dashBonus:70,
     recoil:140, recoilTime:.22, pet:555, petTime:.39, petDamage:105,
     period:.4, amplitude:184, travel:.15, pulse:45, final:75,
-    orb:1150, orbRange:640, charge:3, aa:145, aaExtra:70, ab:95,
-    shieldTime:2, shield:.35, strongShield:.55, weaken:.25,
-    iceTime:1.6, iceRange:595, iceTick:30, slow:.5, chainRange:720, chain:260,
+    orb:1150, orbRange:640, charge:2.5, refund:.30, releaseHold:1/30, red:55, blue:45,
+    aa:120, aaPlus:180, ab:85, abPlus:120, bb:75, bbPlus:110,
+    radius:158, bigRadius:224, shieldTime:2, shield:80, strongShield:150,
+    slowTime:.8, slow:.75, strongRoot:1.5, badgeTime:.86, chainRange:720, chain:250,
     arrow:1550, arrowRange:790, splitTime:.175, splitSpeed:1200, slope:.17,
     splitRange:850, splitDamage:120, seedTime:.42, seedRange:690, seedDamage:75, seedCooldown:7,
     dna:1450, dnaRange:990, dnaDamage:240, root:1,
@@ -20,31 +21,37 @@ const ScienceCombat = (() => {
     return gap>=0 && gap<=range && o.y<=height;
   };
   function init(p) {
-    p.shield=p.absorption=p.weaken=p.root=p.slow=0;
+    p.shield=p.absorption=p.root=p.slow=0;
     if (Roster[p.k].id==="chemistry")
-      p.lab={stock:2,first:null,second:null,recharge:0,special:0,reaction:null};
+      p.lab={stock:2,first:null,second:null,recharge:0,special:0,barrier:0,reaction:null};
+  }
+  function refill(p,dt) {
+    const lab=p.lab;
+    if (!lab || lab.stock===2) return;
+    lab.recharge-=dt;
+    while (lab.stock<2 && lab.recharge<=eps) {
+      lab.stock++;
+      lab.recharge=lab.stock===2?0:rules.charge+lab.recharge;
+    }
+    p.cd.fill(lab.stock?0:lab.recharge);
   }
   function age(p,dt) {
-    if (p.shield) p.shield=Math.max(0,p.shield-dt);
-    if (p.weaken) p.weaken=Math.max(0,p.weaken-dt);
+    if (p.shield && (p.shield-=dt)<=eps) p.shield=p.absorption=0;
     if (p.root) p.root=Math.max(0,p.root-dt);
     if (p.slow) p.slow=Math.max(0,p.slow-dt);
     const lab=p.lab;
     if (!lab) return;
-    if (lab.reaction && (lab.reaction.ttl-=dt)<=0) lab.reaction=null;
-    if (lab.stock<2) {
-      lab.recharge-=dt;
-      if (lab.recharge<=eps) lab.recharge=++lab.stock===2 ? 0 : rules.charge+lab.recharge;
-      p.cd.fill(lab.stock ? 0 : lab.recharge);
-    }
+    if (lab.reaction && (lab.reaction.ttl-=dt)<=eps) lab.reaction=null;
+    refill(p,dt);
   }
   function power(p,o,damage,options) {
-    // Perfect guard and ordinary guard have already been evaluated. Chain
-    // Reaction ignores absorption, never the perfect-guard zero.
-    if ((!o.shield || options.pierce) && !p.weaken) return damage;
-    if (o.shield && !options.pierce) damage*=1-o.absorption;
-    if (p.weaken) damage*=1-rules.weaken;
-    return Math.round(damage);
+    // Ordinary guard is already applied. The perfect guard's zero never
+    // consumes the shield. Piercing skills bypass it without erasing it.
+    if (!o.shield || options.pierce || damage<=0) return damage;
+    const blocked=Math.min(damage,o.absorption);
+    o.absorption-=blocked;
+    if (o.absorption<=0) o.shield=0;
+    return damage-blocked;
   }
   function add(id,p,k,x,y,dir,extra={}) {
     const h={id,owner:p.i,k,x,y,dir,age:0,life:Roster[k].pack.fx[id].ms/1000,...extra};
@@ -115,6 +122,10 @@ const ScienceCombat = (() => {
         h.x=point.x+h.dir*speed*h.age;
         if (crosses(h,o,previous)) {
           const landed=hit(p,a.damage,a.push,{normal:n,contactY:h.y,dir:h.dir});
+          if (landed && !arrow) {
+            refill(p,rules.refund);
+            if (n===3) add("chem-aa",p,p.k,o.x,h.y,h.dir,{scale:.36});
+          }
           if (!p.pending && p.activeAt===stamp && p.action===32 && p.chain===n)
             p.landed=landed && !p.stun;
           return false;
@@ -221,70 +232,105 @@ const ScienceCombat = (() => {
       later(growth,()=>status(p,k,id,o,Math.max(0,rules.root-growth)));
     } else status(p,k,id,o,rules.root);
   }
-  function freeze(a,p,o,strong) {
-    const x=a.x+a.dir*clamp((o.x-a.x)*a.dir,0,rules.iceRange);
-    const ice=add("chem-bb",p,p.k,x,ground,a.dir,{life:rules.iceTime,repeat:true});
-    let next=0, bound=false;
-    ice.advance=(h,p,o)=>{
-      const inside=Math.abs(o.x-x)<=176 && o.y<=70;
-      if (inside && !strong && !o.guard && !o.wake && !o.recover) o.slow=.08;
-      // The field keeps its cadence while empty. Missed pulses never queue.
-      if (next>=4 || h.age+eps<next*rules.iceTime/4) return;
-      next++;
-      if (!inside) return;
-      if (hit(p,rules.iceTick,0,{dir:a.dir,contactY:ground-44,scienceImpact:"tick"}) && strong && !bound) {
-        bound=true;
-        bind(p,p.k,o,"chem-bb-plus");
-      }
-    };
+  // Only a marker that actually released a flask spends a charge. Both the
+  // first shot and the reaction use the same swept check as the molecular orb.
+  function shield(p,strong) {
+    p.absorption=strong?rules.strongShield:rules.shield;
+    p.shield=rules.shieldTime;
+    const token=++p.lab.barrier;
+    add(strong?"chem-ab-plus":"chem-shield",p,p.k,p.x,ground-p.y,p.dir,{
+      life:p.shield,repeat:true,barrier:token,
+      advance(h){
+        h.x=p.x; h.y=ground-p.y;
+        return p.shield>eps && h.barrier===p.lab.barrier;
+      },
+    });
   }
-  function mix(a,p,o,id,strong) {
-    if (id==="bb") return freeze(a,p,o,strong);
-    const center=a.x+a.dir*(id==="aa"?240:190), y=ground-137;
-    if (id==="aa") {
-      add("chem-aa",p,p.k,center,y,a.dir,{scale:strong ? 1.16:.9});
-      const range=strong ? 480:400;
-      if (front(a.x,a.dir,o,range,240)) hit(p,rules.aa,strong?0:75,{dir:a.dir});
-      if (strong) later(.20,()=>{
-        add("chem-aa-plus",p,p.k,center,y,a.dir);
-        if (front(a.x,a.dir,o,range,240)) hit(p,rules.aaExtra,80,{dir:a.dir});
-      });
+  function chime(id,strong) {
+    const [start,end]=id==="aa"?[410,95]:id==="ab"?[525,790]:[910,1480];
+    tone(start,end,.19,"triangle");
+    tone(start*1.5,end*1.5,.12,"sine");
+    if (strong) tone(985,1970,.23,"sine");
+  }
+  function impact(h,p,o,direct) {
+    const {formula:id,strong,dir,reagent}=h;
+    const x=direct?o.x:h.x, y=direct?ground-o.y-122:h.y;
+    const blast=id==="aa";
+    // A splash at maximum range only earns the reaction portion. An opponent
+    // never takes both a direct packet and a second overlapping splash.
+    const splash=blast && Math.hypot(o.x-x,ground-o.y-122-y)<=(strong?rules.bigRadius:rules.radius);
+    if (blast) {
+      add("chem-aa",p,p.k,x,y,dir,{scale:strong?1.15:.92});
+      if (strong) add("chem-aa-plus",p,p.k,x,y,dir);
+    } else if (id==="ab") {
+      add("chem-ab",p,p.k,x,y,dir);
+    } else if (id==="bb") {
+      add("chem-bb",p,p.k,x,ground,dir,{life:.50});
+    } else if (reagent===6) {
+      add("chem-aa",p,p.k,x,y,dir,{scale:.37});
     } else {
-      add("chem-ab",p,p.k,center,y,a.dir);
-      p.absorption=strong?rules.strongShield:rules.shield;
-      p.shield=rules.shieldTime;
-      status(p,p.k,strong?"chem-ab-plus":"chem-shield",p,p.shield);
-      if (front(a.x,a.dir,o,395,218) && hit(p,rules.ab,210,{dir:a.dir}) && strong) {
-        o.weaken=rules.shieldTime;
-        status(p,p.k,"chem-weaken",o,o.weaken,281);
-      }
+      add("chem-load-b",p,p.k,x,y,dir,{scale:.53,life:.24});
+    }
+    if (!direct && !splash) return;
+    const base=direct?(reagent===6?rules.red:rules.blue):0;
+    const bonus=id?rules[id+(strong?"Plus":"")]:0;
+    const push=blast?76:id==="ab"?210:0;
+    const landed=hit(p,base+bonus,push,{dir,contactY:y,scienceSource:"chemistry"});
+    if (!landed) return;
+    if (direct && reagent===7) o.slow=Math.max(o.slow,rules.slowTime);
+    if (id==="bb") {
+      const duration=strong?rules.strongRoot:rules.root;
+      o.root=Math.max(o.root,duration);
+      o.stepTime=o.stepBuffered=o.jumpBuffer=0;
+      status(p,p.k,"chem-bb-plus",o,duration);
     }
   }
-  function reagent(p,slot) {
-    const lab=p.lab, value=6+slot;
+  function launchReagent(a,p,point,value) {
+    const lab=p.lab;
     if (!lab.stock) return;
     if (lab.stock===2) lab.recharge=rules.charge;
     lab.stock--;
     p.cd.fill(lab.stock?0:lab.recharge);
-    if (lab.first===null) {
+    const formula=ScienceArt.combination(lab.first,value);
+    const strong=Boolean(formula && lab.special>0);
+    if (formula) {
+      lab.reaction={first:lab.first,second:value,strong,ttl:rules.badgeTime,
+        id:ScienceArt.combination(lab.first,value,strong)};
+      lab.first=null;
+      if (strong) lab.special--;
+      if (formula==="ab") shield(p,strong);
+      chime(formula,strong);
+    } else {
       lab.first=value;
       lab.reaction=null;
-      cast(p,slot,"chemistry"+(slot+1),(a,p,o,point)=>{
-        add(slot?"chem-load-b":"chem-load-a",p,p.k,point.x,point.y,a.dir,{
-          advance(){return lab.first===value;},
-        });
-      });
-      return;
     }
-    const strong=lab.special>0;
-    const id=ScienceArt.combination(lab.first,value);
-    lab.reaction={id:ScienceArt.combination(lab.first,value,strong),first:lab.first,second:value,ttl:.86};
-    lab.first=null;
-    if (strong) lab.special--;
-    cast(p,slot,"mix",(a,p,o)=>mix(a,p,o,id,strong),"mix");
+    add("chem-shot",p,p.k,point.x,point.y,a.dir,{
+      reagent:value,formula,strong,from:p.x,range:rules.orbRange,repeat:true,
+      life:rules.orbRange/rules.orb+.1,
+      advance(h,p,o,previous) {
+        const distance=Math.min(h.range,(point.x-h.from)*h.dir+rules.orb*h.age);
+        h.x=h.from+h.dir*distance;
+        h.y=point.y+(ground-134-point.y)*clamp(h.age/.14);
+        const direct=crosses(h,o,previous,24);
+        if (!direct && distance<h.range) return;
+        impact(h,p,o,direct);
+        return false;
+      },
+    });
+  }
+  function reagent(p,slot) {
+    if (!p.lab.stock) return;
+    const mix=p.lab.first!=null;
+    // When cancelling the first throw, keep its contact cel visible for
+    // 1/30 s. Count that time toward mixing instead of delaying the shot.
+    const overlap=mix && p.cast?.fired ? rules.releaseHold:0;
+    cast(p,slot,mix?"mix":"chemistry"+(slot+1),
+      (a,p,o,point)=>launchReagent(a,p,point,6+slot),
+      mix?"mix":"skill"+(slot+1));
+    p.remain-=overlap;
+    p.lock-=overlap;
   }
   function chain(p,k,point,dir,targetX,from) {
-    if (p.lab) p.lab.special=2;
     add("chem-load-s",p,k,point.x-31,point.y,dir);
     add("chem-load-s",p,k,point.x+31,point.y,dir);
     const x=from+dir*clamp((targetX-from)*dir,0,rules.chainRange);
@@ -376,6 +422,13 @@ const ScienceCombat = (() => {
     const k=subjectIndex(id);
     return (p,o)=>{
       const dir=p.dir, from=p.x, targetX=p.targetX ?? o.x, copy=p.k!==k;
+      // Resolve the owner's inventory once at cut exit. A projection copies
+      // the ultimate attack, never the donor's private controller state.
+      if (id==="chemistry" && !copy && p.lab) {
+        p.lab.stock=p.lab.special=2;
+        p.lab.recharge=0;
+        p.cd.fill(0);
+      }
       const x=copy?clamp(from+105*dir,71,W-71):from, y=copy?ground:ground-p.y;
       later(Roster[k].pack.science.origins.ultimate.ms/1000,()=>{
         const feetX=copy?x:p.x, feetY=copy?y:ground-p.y;
@@ -395,7 +448,7 @@ const ScienceCombat = (() => {
     resolve:ultimate("physics",oscillation),
   });
   registerCombat("chemistry",{
-    normals:normalString([32,32,46],Array(3).fill(rules.orbRange),[8,12,77],[202,216,224],0),
+    normals:normalString([35,35,35],Array(3).fill(rules.orbRange),[8,12,77],[202,216,224],0),
     tones:[409,1085],groundOnly:[true,true],skill:reagent,resolve:ultimate("chemistry",chain),
   });
   registerCombat("biology",{

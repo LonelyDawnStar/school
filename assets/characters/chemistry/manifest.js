@@ -1,9 +1,9 @@
 (globalThis.CharacterPacks ??= []).push({
   "id": "chemistry",
   "style": "science",
-  "version": "0.17.3",
+  "version": "0.18.0",
   "color": "#ff665d",
-  "tip": "6과 7을 두 번 조합해 반응 일으키기",
+  "tip": "첫 시약은 공격, 두 번째는 자동 조합",
   "placement": [
     0.737,
     0.423,
@@ -23,21 +23,21 @@
   "menu": {
     "chemistry": {
       "name": "화학",
-      "role": "조합형 마법사",
+      "role": "중거리 폭발형 마법사",
       "model": "menu/model.webp",
       "portrait": "menu/portrait.webp",
       "hud": "menu/hud.webp",
       "labels": [
         "분자탄",
-        "시약 A",
-        "시약 B",
+        "발열 시약",
+        "흡열 시약",
         "연쇄 반응"
       ],
       "splash": "menu/splash.webp",
       "normalIcon": "hud/glyph/basic.png",
       "icons": [
-        "hud/glyph/skill1.png",
-        "hud/glyph/skill2.png",
+        "hud/reaction/skill1.png",
+        "hud/reaction/skill2.png",
         "hud/glyph/ultimate.png"
       ]
     }
@@ -1114,7 +1114,7 @@
         ]
       },
       "skill1": {
-        "label": "시약 A",
+        "label": "발열 시약",
         "ms": 480,
         "repeat": "once",
         "file": "motion/skill1.webp",
@@ -1221,7 +1221,7 @@
         ]
       },
       "skill2": {
-        "label": "시약 B",
+        "label": "흡열 시약",
         "ms": 560,
         "repeat": "once",
         "file": "motion/skill2.webp",
@@ -1827,7 +1827,7 @@
       "file": "fx/chem-load-a.webp",
       "character": "chemistry",
       "action": "skill1",
-      "label": "시약 A",
+      "label": "발열 시약",
       "size": [
         256,
         256
@@ -1865,14 +1865,14 @@
       "startOn": "cast",
       "layer": "front",
       "recommendedScale": 0.36,
-      "cue": "첫 입력 직후 플라스크 위에 부유시키고 다음 조합 발동 시 제거한다.",
+      "cue": "시약이 손을 떠날 때 짧게 표시한다.",
       "fps": 24
     },
     "chem-load-b": {
       "file": "fx/chem-load-b.webp",
       "character": "chemistry",
       "action": "skill2",
-      "label": "시약 B",
+      "label": "흡열 시약",
       "size": [
         256,
         256
@@ -1910,7 +1910,7 @@
       "startOn": "cast",
       "layer": "front",
       "recommendedScale": 0.36,
-      "cue": "첫 입력 직후 플라스크 위에 부유시키고 다음 조합 발동 시 제거한다.",
+      "cue": "시약이 손을 떠날 때 짧게 표시한다.",
       "fps": 24
     },
     "chem-load-s": {
@@ -1955,7 +1955,7 @@
       "startOn": "cast",
       "layer": "front",
       "recommendedScale": 0.3,
-      "cue": "궁극기 발동 직후 캐릭터 양쪽으로 2개를 띄운다. 특별 시약 1회 사용당 1개씩 없앤다.",
+      "cue": "궁극기 발동 시 양쪽에 특수 시약을 두 개 띄운다.",
       "fps": 24
     },
     "chem-aa": {
@@ -2053,7 +2053,7 @@
       "startOn": "cast",
       "layer": "front",
       "recommendedScale": 1.16,
-      "cue": "넓게 전개한 발열 반응 뒤 두 번째 폭발로 사용한다.",
+      "cue": "강화 폭발과 한 번에 재생한다. 피해 판정은 하나다.",
       "fps": 32
     },
     "chem-ab": {
@@ -2203,51 +2203,6 @@
       "cue": "강화된 보호막이다. 중화 파동과 함께 사용한다.",
       "fps": 24
     },
-    "chem-weaken": {
-      "file": "fx/chem-weaken.webp",
-      "character": "chemistry",
-      "action": "reaction-ab-plus",
-      "label": "공격 약화",
-      "size": [
-        256,
-        192
-      ],
-      "pivot": [
-        128,
-        96
-      ],
-      "cols": 4,
-      "count": 12,
-      "ms": 500,
-      "edges": [
-        0,
-        42,
-        83,
-        125,
-        167,
-        208,
-        250,
-        292,
-        333,
-        375,
-        417,
-        458,
-        500
-      ],
-      "repeat": "loop",
-      "anchor": "point",
-      "offset": [
-        0,
-        0
-      ],
-      "mirror": true,
-      "flip": false,
-      "startOn": "cast",
-      "layer": "front",
-      "recommendedScale": 0.34,
-      "cue": "화학 평형에 맞은 상대의 머리 위에 작게 유지한다.",
-      "fps": 24
-    },
     "chem-bb": {
       "file": "fx/chem-bb.webp",
       "character": "chemistry",
@@ -2294,7 +2249,7 @@
       "startOn": "cast",
       "layer": "behind",
       "recommendedScale": 0.83,
-      "cue": "지면에 붙이고 범위 지속 시간 동안 반복한다. 너비 91%가 영역의 지름이다.",
+      "cue": "흡열 반응이 터진 지점에 짧게 표시한다.",
       "fps": 24
     },
     "chem-bb-plus": {
@@ -2343,7 +2298,7 @@
       "startOn": "cast",
       "layer": "front",
       "recommendedScale": 0.6,
-      "cue": "이동 제한 중 상대의 발밑에 유지한다. 상체를 가리지 않도록 높이를 조절한다.",
+      "cue": "속박 중인 대상의 위치를 따라간다.",
       "fps": 24
     },
     "chem-chain": {
@@ -2461,13 +2416,16 @@
         "chem-load-s"
       ],
       "5": [
-        "chem-shot"
+        "chem-shot",
+        "chem-aa"
       ],
       "6": [
-        "chem-load-a"
+        "chem-load-a",
+        "chem-aa"
       ],
       "7": [
-        "chem-load-b"
+        "chem-load-b",
+        "chem-shot"
       ],
       "66": [
         "chem-aa"
@@ -2481,7 +2439,8 @@
         "chem-shield"
       ],
       "77": [
-        "chem-bb"
+        "chem-bb",
+        "chem-bb-plus"
       ],
       "66+": [
         "chem-aa",
@@ -2489,13 +2448,11 @@
       ],
       "67+": [
         "chem-ab",
-        "chem-ab-plus",
-        "chem-weaken"
+        "chem-ab-plus"
       ],
       "76+": [
         "chem-ab",
-        "chem-ab-plus",
-        "chem-weaken"
+        "chem-ab-plus"
       ],
       "77+": [
         "chem-bb",
@@ -2514,23 +2471,23 @@
         "key": "5"
       },
       {
-        "path": "hud/skill1.png",
+        "path": "hud/reaction/skill1.png",
         "width": 256,
         "height": 256,
         "subject": "chemistry",
         "id": "skill1",
-        "label": "시약 A",
-        "glyph": "hud/glyph/skill1.png",
+        "label": "발열 시약",
+        "glyph": "hud/reaction/skill1.png",
         "key": "6"
       },
       {
-        "path": "hud/skill2.png",
+        "path": "hud/reaction/skill2.png",
         "width": 256,
         "height": 256,
         "subject": "chemistry",
         "id": "skill2",
-        "label": "시약 B",
-        "glyph": "hud/glyph/skill2.png",
+        "label": "흡열 시약",
+        "glyph": "hud/reaction/skill2.png",
         "key": "7"
       },
       {
@@ -2544,68 +2501,68 @@
         "key": "4"
       },
       {
-        "path": "hud/aa.png",
+        "path": "hud/reaction/aa.png",
         "width": 256,
         "height": 256,
         "subject": "chemistry",
         "id": "aa",
         "label": "발열 반응",
-        "glyph": "hud/glyph/aa.png",
+        "glyph": "hud/reaction/aa.png",
         "key": "66",
         "special": false
       },
       {
-        "path": "hud/aaPlus.png",
+        "path": "hud/reaction/aaPlus.png",
         "width": 256,
         "height": 256,
         "subject": "chemistry",
         "id": "aaPlus",
         "label": "열폭주",
-        "glyph": "hud/glyph/aaPlus.png",
+        "glyph": "hud/reaction/aaPlus.png",
         "key": "66",
         "special": true
       },
       {
-        "path": "hud/ab.png",
+        "path": "hud/reaction/ab.png",
         "width": 256,
         "height": 256,
         "subject": "chemistry",
         "id": "ab",
         "label": "중화 반응",
-        "glyph": "hud/glyph/ab.png",
+        "glyph": "hud/reaction/ab.png",
         "key": "67|76",
         "special": false
       },
       {
-        "path": "hud/abPlus.png",
+        "path": "hud/reaction/abPlus.png",
         "width": 256,
         "height": 256,
         "subject": "chemistry",
         "id": "abPlus",
         "label": "화학 평형",
-        "glyph": "hud/glyph/abPlus.png",
+        "glyph": "hud/reaction/abPlus.png",
         "key": "67|76",
         "special": true
       },
       {
-        "path": "hud/bb.png",
+        "path": "hud/reaction/bb.png",
         "width": 256,
         "height": 256,
         "subject": "chemistry",
         "id": "bb",
         "label": "흡열 반응",
-        "glyph": "hud/glyph/bb.png",
+        "glyph": "hud/reaction/bb.png",
         "key": "77",
         "special": false
       },
       {
-        "path": "hud/bbPlus.png",
+        "path": "hud/reaction/bbPlus.png",
         "width": 256,
         "height": 256,
         "subject": "chemistry",
         "id": "bbPlus",
         "label": "절대영도",
-        "glyph": "hud/glyph/bbPlus.png",
+        "glyph": "hud/reaction/bbPlus.png",
         "key": "77",
         "special": true
       }

@@ -13,11 +13,61 @@ const ScienceView=(()=>{
     ScienceArt.drawFX(g,subject,id,ms,x,y,dir,scale,repeat);
     if (angle) g.restore();
   }
+  // Reagent animation uses the shot's existing world position and age.
+  // A paused canvas, gallery scrub or hit stop has no independent particle clock.
+  function flask(value,strong,age,x,y,dir) {
+    const hot=value===6, c=hot?"#ff3e3a":"#19dfff";
+    const icon=art["sci_chemistry_"+(hot?"skill1":"skill2")];
+    g.save();g.translate(x,y);g.scale(dir,1);
+    const length=clamp(age/.086);
+    g.save();g.scale(Math.max(.001,length),1);
+    poly([[-102,-13],[-49,-10],[-68,-24],[8,-14],[3,17],[-86,19],[-65,6],[-117,2]],
+      strong?"#9333f5":c,3,ink);
+    poly([[-93,-2],[7,-9],[3,10],[-67,13],[-41,1]],hot?"#ffda4b":"#dcffff");
+    for (let i=0;i<5;i++) {
+      const t=(age*4+i*.227)%1;
+      spark(-23-84*t,(i%2?1:-1)*(10+t*15),6*(1-t)+1,i%2?paper:c);
+    }
+    g.restore();
+    g.rotate(lowMotion.matches?0:.21*Math.sin(age*17));
+    if (icon) g.drawImage(icon,-31,-31,62,62);
+    else circle(0,0,18,c,4,ink);
+    if (strong) g.drawImage(art.sci_chemistry_special,-6,-38,36,36);
+    g.restore();
+  }
+  // Centers of the liquid in the original 384 px cells. A dash or hit
+  // pose has no registered flask and never leaves a glow over the face.
+  const bottleCenters={
+    idle:[[265,178],[265,176],[262,171],[262,164],[261,164],[263,167],[265,174],[266,178]],
+    skill1:[[254,176],[244,151],[266,158],[310,167]],
+    skill2:[[253,183],[265,160],[265,124],[259,96]],
+    mix:[[248,177],[256,185],[280,175],[257,151]],
+  };
+  function enhancedFlask(p) {
+    if (!p.lab?.special) return;
+    const {id,ms}=MotionFighter.pose(p);
+    if (!bottleCenters[id]) return;
+    const a=MotionFighter.action(p.k,id);
+    const xy=bottleCenters[id][CCMotion.at(a,ms)];
+    if (!xy) return;
+    const x=p.x+p.dir*(xy[0]-192)*SCALE, y=ground-p.y+(xy[1]-368)*SCALE;
+    g.save();
+    const size=lowMotion.matches?35:35+3*Math.sin(world*5);
+    const halo=g.createRadialGradient(x,y,0,x,y,size);
+    halo.addColorStop(0,"#f9d9ffef");halo.addColorStop(.4,"#b028ffdb");halo.addColorStop(1,"#8507ff00");
+    circle(x,y,size,halo);
+    g.drawImage(art.sci_chemistry_special,x-13,y-15,26,26);
+    g.restore();
+  }
   function hazards(behind) {
+    if (!behind) for (const p of players) enhancedFlask(p);
     for (const h of ScienceCombat.hazards) {
       const subject=Roster[h.k];
       if ((subject.pack.fx[h.id].layer==="behind")!==behind) continue;
-      if (h.vfx) {
+      if (h.barrier && (!players[h.owner].shield || players[h.owner].lab.barrier!==h.barrier)) continue;
+      if (h.reagent) {
+        flask(h.reagent,h.strong,h.age,h.x,h.y,h.dir);
+      } else if (h.vfx) {
         const p=players[h.owner];
         h.vfx.draw(g,subject,h.age*1000,h.dir,h,{x:p.x,y:ground-p.y});
       } else {
@@ -62,8 +112,8 @@ const ScienceView=(()=>{
       }
     } else if (subject.id==="chemistry") {
       track.framing=normal ? [358,.97] : reaction || move==="ultimate" ? [457,.97] : [577,1.09];
-      span=normal ? .50 : reaction ? ({aa:.5,aaPlus:.70,ab:r.shieldTime,abPlus:r.shieldTime,bb:r.iceTime,bbPlus:r.iceTime})[reaction.id]
-        : move==="ultimate" ? .70 : .50;
+      span=normal ? .55 : reaction ? ({aa:.82,aaPlus:.92,ab:r.shieldTime,abPlus:r.shieldTime,bb:r.root+.27,bbPlus:r.strongRoot+.27})[reaction.id]
+        : move==="ultimate" ? .70 : .68;
     } else {
       track.framing=move==="skill2"?[418,.93]:[372,.88];
       span=normal ? .29+duration("bio-hit") : move==="skill1" ? r.splitTime+.245+duration("bio-hit")
@@ -112,24 +162,37 @@ const ScienceView=(()=>{
       emit("phy-final",orbit-2.75*r.period,cx,cy);
     }
   }
-  function chemistry({move,start:p,reaction},age,emit) {
+  function chemistry({move,start:p,reaction},age,emit,behind) {
+    const r=ScienceCombat.rules;
     if (move.startsWith("normal")) {
-      emit("chem-shot",age,p.x+ScienceCombat.rules.orb*age,p.y);
-    } else if (move==="ultimate") {
+      const x=p.x+r.orb*age;
+      if (move==="normal3" && x>=350) emit("chem-aa",age-(350-p.x)/r.orb,350,p.y,1,.36);
+      else emit("chem-shot",age,x,p.y);
+      return;
+    }
+    if (move==="ultimate") {
       for (let n=-1;n<=1;n++) emit("chem-chain",age-(n+1)*.1,289+n*92,-133+(n===0?20:-20));
       for (const dx of [-31,31]) emit("chem-load-s",age,p.x+dx,p.y);
-    } else if (!reaction) {
-      emit(move==="skill1"?"chem-load-a":"chem-load-b",age,p.x,p.y);
-    } else if (reaction.id.startsWith("aa")) {
-      emit("chem-aa",age,240,-137,1,reaction.special?1.16:.9);
-      if (reaction.special) emit("chem-aa-plus",age-.20,240,-137);
-    } else if (reaction.id.startsWith("ab")) {
-      emit("chem-ab",age,190,-137);
+      return;
+    }
+    const val=reaction?Number(reaction.key[1]):move==="skill1"?6:7;
+    const target=342, t=age-(target-p.x)/r.orb;
+    if (reaction?.id.startsWith("ab") && age<r.shieldTime)
       emit(reaction.special?"chem-ab-plus":"chem-shield",age,0,0,1,undefined,true);
-      if (reaction.special) emit("chem-weaken",age,350,-281,1,undefined,true);
+    if (t<0) {
+      if (!behind) flask(val,reaction?.special,age,p.x+r.orb*age,p.y+(-134-p.y)*clamp(age/.14),1);
+      return;
+    }
+    if (!reaction) {
+      emit(val===6?"chem-aa":"chem-load-b",t,target,-134,1,val===6?.37:.53);
+    } else if (reaction.id.startsWith("aa")) {
+      emit("chem-aa",t,target,-134,1,reaction.special?1.15:.92);
+      if (reaction.special) emit("chem-aa-plus",t,target,-134);
+    } else if (reaction.id.startsWith("ab")) {
+      emit("chem-ab",t,target,-134);
     } else {
-      emit("chem-bb",age,318,0,1,undefined,true);
-      if (reaction.special && age<ScienceCombat.rules.root) emit("chem-bb-plus",age,318,0,1,undefined,true);
+      if (t<.50) emit("chem-bb",t,target,0);
+      if (t<(reaction.special?r.strongRoot:r.root)) emit("chem-bb-plus",t,target,0,1,undefined,true);
     }
   }
   function biology({subject,move,start:p,flight},age,emit,behind) {
