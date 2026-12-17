@@ -63,9 +63,18 @@ canvas.onpointermove = (e) => {
   if(mode==="result" || mode==="home")Festival.touch();
   if (mode === "cut") return;
   if(mode==="home")Title.mouse=true;
+  const previous=hover;
   hover = at(e);
+  if ((mode==="select" || mode==="cpu") && hover!==previous)
+    Pick.preview(buttons[hover]?.subject);
   if (hover >= 0 && !buttons[hover].pointerOnly) cursor = hover;
   canvas.style.cursor = hover >= 0 ? "pointer" : "default";
+};
+canvas.onpointerleave = () => {
+  if (mode==="select" || mode==="cpu") {
+    hover=-1;
+    Pick.preview();
+  }
 };
 canvas.onpointerdown = (e) => {
   Festival.touch();
@@ -202,14 +211,14 @@ function loop(now) {
       }
     }
     cameraMotion(dt);
-    if(hitStop>0) {
-      hitStop=Math.max(0,hitStop-dt);
+    const live=consumeHitStop(dt);
+    if(live<1e-8) {
       draw(now);
       requestAnimationFrame(loop);
       return;
     }
-    const step=Battle.endingStep(dt);
-    curtain += dt;
+    const step=Battle.endingStep(live);
+    curtain += live;
     decay(step);
     // Let the finishing hit fade, but never resolve more hits after K.O.
     NewClass.fade(step);
@@ -292,7 +301,13 @@ function loadArtwork(name) {
   return job;
 }
 async function loadGame() {
-  const assets = Object.keys(sources).filter(key => !/^(design|splash)\d+$/.test(key));
+  const assets = Object.keys(sources).filter(key => {
+    if (/^(design|splash)\d+$/.test(key)) return false;
+    // All sized portraits share one master. Only an uncalibrated pack needs
+    // its separate legacy HUD crop while the artist measures the eyes.
+    const hud = /^hud(\d+)$/.exec(key);
+    return !hud || !FaceFrame.marks[Roster[hud[1]].id];
+  });
   const total = assets.length;
   let done = 0;
   box(0, 0, W, H, ink);

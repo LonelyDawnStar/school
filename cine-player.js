@@ -268,7 +268,9 @@ const Cinema = (() => {
   }
   function battle(k, elapsed) {
     const count = countFor(k);
-    cutFrame = Math.min(count - 1, Math.floor((elapsed * fps) / 1000));
+    // A nominal 60 Hz boundary can evaluate to 31.999999999999996.
+    // Snap only that rounding error. Do not move the cut or unlock clocks.
+    cutFrame = Math.min(count - 1, Math.floor(elapsed * fps / 1000 + 1e-7));
     const open = Math.max(0, Math.min(1, elapsed / 95, (count * 1000 / fps - elapsed) / 225));
     if (open >= 1) {
       battleLayer(k, cutFrame);

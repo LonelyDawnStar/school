@@ -84,12 +84,12 @@ const ShowtimeCombat = (() => {
       }
       if(fire){
         cue(p,MUSIC,"skill1",point(p,"skill1"),"skill1");
-        if(front(p,o,290))hit(p,54,10,{dir:a.dir});
+        if(front(p,o,290))hit(p,54,10,{series:"staccato",dir:a.dir});
       }
       if(!a.second && t+eps>=timeOf(MUSIC,"skill1Second")){
         a.second=true;
         cue(p,MUSIC,"skill1",point(p,"skill1Second"));
-        if(front(p,o,290))hit(p,56,14,{dir:a.dir});
+        if(front(p,o,290))hit(p,56,14,{series:"staccato",dir:a.dir});
         const mark=cue(p,MUSIC,"beat",{x:p.x,y:ground-p.y-308});
         beats.set(p.i,{p,mark,until:world+subject(MUSIC).pack.showtime.chordWindow/1000});
       }
@@ -233,5 +233,17 @@ const ShowtimeCombat = (() => {
     skill(p,slot){if(slot)spike(p,false);else cast(p,0,toss);},
     tick:tickPE,resolve(p){spike(p,true);},reset(){balls.clear();}
   });
-  return Object.freeze({capture});
+  // Pure view of existing windows. Never arm an attack in a draw callback.
+  function gauge(p){
+    const b=beats.get(p.i), a=balls.get(p.i), f=flowers.get(p.i);
+    if(b?.p===p && !b.ticket && !p.stun && !p.recover && b.until>world)
+      return {label:"화음",value:b.until-world,max:subject(MUSIC).pack.showtime.chordWindow/1000};
+    if(a?.p===p && a.state==="toss" && a.confirmed && !a.ticket && !p.cd[1] &&
+       !p.stun && !p.recover && !p.y && !Combat12.skillsLocked && world<a.start+.66)
+      return {label:"스파이크",value:a.start+.66-world,max:.66};
+    if(f?.p===p && f.open>world)
+      return {label:"개화",value:f.open-world,max:subject(ART).pack.showtime.flowerDelay/1000};
+    return null;
+  }
+  return Object.freeze({capture,gauge});
 })();

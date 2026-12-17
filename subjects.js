@@ -117,7 +117,7 @@ const NewClass = (() => {
           if (a.ready && a.index<3 && a.t+eps>=.42+.2*a.index) {
             const n=++a.index;
             cue(p,"pulse",.22,{x:a.x,y:ground,n});
-            if (Math.abs(o.x-a.x)<=112 && o.y<=244) hit(p,40,n===3?72:0,{contactY:ground-o.y-105});
+            if (Math.abs(o.x-a.x)<=112 && o.y<=244) hit(p,40,n===3?72:0,{series:"loop",contactY:ground-o.y-105});
             tone(358+89*n,860+80*n,.105);
           }
           break;
@@ -139,7 +139,7 @@ const NewClass = (() => {
     const n=++a.index;
     if (front(a,o,610,279)) {
       cue(p,"vowel",.54,{x:o.x,y:ground-o.y,dir:a.dir,n});
-      hit(p,56,n===5?105:0,{ultimate:true,dir:a.dir,contactY:ground-o.y-[105,178,139,190,122][n-1]});
+      hit(p,56,n===5?105:0,{ultimate:true,pulse:n<5,dir:a.dir,contactY:ground-o.y-[105,178,139,190,122][n-1]});
     }
     tone(465+n*91,1050+n*89,.09);
   }

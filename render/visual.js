@@ -227,6 +227,7 @@ const Visual07 = (() => {
   }
   // Align by the near eye, not the edges of the hair, scarf or bow.
   function portrait(k,i,x,y,h){
+    if(FaceFrame.large(k,i,x,y,h))return;
     const img=art["portrait"+k];
     const [eyeX,eyeY,scale]=Roster[k].placement;
     const hh=h*scale, ww=hh*img.width/img.height;
@@ -238,7 +239,7 @@ const Visual07 = (() => {
   }
   // The selector and health bar use the same right-facing HUD crop.
   function face(k,x,y,w,h){
-    g.drawImage(art["hud"+k],x,y,w,h);
+    FaceFrame.draw(k,x,y,w,h);
   }
   function backdrop(){
     box(0,0,W,H,ink);
@@ -262,7 +263,7 @@ const Visual07 = (() => {
       if(!length)return;
       poly([[146,47],[146+length,47],[136+length,78],[136,78]],color);
     };
-    bar(1000,"#3f3751");bar(p.lagHP,"#ff7d3c");bar(p.hp,c);
+    bar(1000,"#3f3751");bar(p.lagHP,"#f82842");bar(p.hp,c);
     g.save();
     poly([[146,47],[575,47],[565,78],[136,78]],null);g.clip();
     box(135,47,447,6,"#ffffff8a");box(135,70,447,9,"#14082446");
@@ -271,6 +272,7 @@ const Visual07 = (() => {
       line([[x,47],[x-10,78]],"#130a2540",j===5?4:2);
     }
     g.restore();
+    Feedback.health(p);
     if(!practice)for(let j=0;j<Festival.goal;j++){
       const x=157+31*j;
       poly([[x,90],[x+25,90],[x+17,103],[x-8,103]],score[i]>j?yellow:"#453953",3);
@@ -295,7 +297,7 @@ const Visual07 = (() => {
       say(ArcadeAI.labels[ArcadeAI.grade],W-266,100,18,yellow);
     }
     say(names[k],tx,30,Math.min(26,260/names[k].length),snow,align);
-    say(Math.ceil(Math.max(0,p.hp))+" HP",side(i,529),30,23,p.hp<200?yellow:c,i?"left":"right");
+    say(Math.ceil(Math.max(0,p.hp))+" HP",side(i,529),30,23,p.hp<=250?yellow:c,i?"left":"right");
   }
   function clock(){
     g.save();g.translate(640,55);
@@ -353,11 +355,14 @@ const Visual07 = (() => {
   }
   const showBinding = i => !ArcadeAI.cpu(i) && !(Pad.usingKeyboard() && i===1);
   function skill(p,j,locked) {
-    const {i,k,lab}=p, c=colors[i],x=side(i,200+j*115),left=p.cd[j];
+    const {i,k,lab}=p, c=colors[i],x=side(i,210+j*119),left=p.cd[j];
     const next=ScienceArt.hint(lab,j), enhanced=lab?.special>0;
     const duration=lab?ScienceCombat.rules.charge:
       Roster[k].id==="biology" && j===1?ScienceCombat.rules.seedCooldown:5+j;
-    g.save();g.translate(x,lab?603:627);
+    g.save();g.translate(x,lab?610:627);
+    // The extra reagent strip sits below the two skills. Give it its own
+    // row without raising the bindings over the character's feet.
+    if(lab)g.scale(.94,.94);
     badge(-53,-39,109,96,ink,11,5);
     badge(-52,-42,107,92,enhanced?"#c47aff":c,11,4);
     g.save();badge(-46,-37,96,79,navy,10,0);g.clip();
@@ -368,7 +373,6 @@ const Visual07 = (() => {
       const dx=i?-5:5;
       g.drawImage(icon,dx-33,-34,66,66);
     } else glyph(p,j,c);
-    if(enhanced) g.drawImage(art.sci_chemistry_special,i?-43:17,5,27,27);
     if(left>0 && lab) {
       const top=32-69*clamp(left/duration);
       box(-55,-37,112,69,"#0b042170");
@@ -383,6 +387,7 @@ const Visual07 = (() => {
       say(Math.ceil(left),0,0,44,snow,"center",9);
     }
     g.restore();
+    Feedback.ready(p,j,locked);
     badge(-57,31,111,30,ink,6,2);
     const label=next?.label || Roster[k].skills[j];
     say(label,-2,48,Math.min(18,108/label.length),enhanced?"#efbcff":next?yellow:paper);
@@ -390,10 +395,10 @@ const Visual07 = (() => {
     if(locked)lockMark(i?-31:34,-32);
     g.restore();
   }
-  function reagentBar({i,k,lab}) {
+  function reagentBar({i,k,lab},gauge) {
     // Mirror the location only. Input order and charge progress read left to right.
     const subject=Roster[k], plate=subject.pack.science.plate;
-    const width=208, x=side(i,257)-width/2, y=668, scale=width/plate.width;
+    const width=208, x=side(i,269.5)-width/2, y=669, scale=width/plate.width;
     const mix=lab.reaction;
     const state=mix ? {...lab,first:mix.first,second:mix.second} : lab;
     if(!ScienceArt.chemistryBar(g,art,subject,state,x,y,width))return;
@@ -402,27 +407,36 @@ const Visual07 = (() => {
       if(top<r.h)g.drawImage(art.sci_chemistry_stockOn,0,top,r.w,r.h-top,
         x+r.x*scale,y+(r.y+top)*scale,r.w*scale,(r.h-top)*scale);
     }
+    if(!mix && lab.first) {
+      const r=plate.slots.formula[0];
+      g.drawImage(art.sci_chemistry_focus,x+r.x*scale,y+r.y*scale,r.w*scale,r.h*scale);
+    }
+    if(mode==="demo" || Festival.watching)return;
     if(mix) {
       const icon=art["sci_chemistry_"+mix.id];
-      if (mode==="demo") return;
-      const cx=side(i,440), u=clamp(mix.ttl/ScienceCombat.rules.badgeTime);
+      const cx=side(i,456), u=clamp(mix.ttl/ScienceCombat.rules.badgeTime);
       g.save();
       g.globalAlpha*=clamp(u*5);
-      g.translate(cx,y+23+(lowMotion.matches?0:12*Math.pow(u,12)));
+      // Keep the whole formula above the bottom edge at the first frame.
+      g.translate(cx,y+24);
       badge(-73,-20,146,39,ink,9,2,mix.strong?"#e194ff":paper);
       if(icon)g.drawImage(icon,-64,-17,35,35);
       const a=mix.first===6?"A":"B",b=mix.second===6?"A":"B";
       say(a+" + "+b+" = "+(a===b?a+"2":"AB"),17,1,19,mix.strong?"#eeb4ff":yellow);
       g.restore();
-    } else if(lab.first) {
-      const r=plate.slots.formula[0];
-      g.drawImage(art.sci_chemistry_focus,x+r.x*scale,y+r.y*scale,r.w*scale,r.h*scale);
+    } else if(gauge?.plate==="reagent" && mode!=="end") {
+      // The two purple diamonds already count charges. Share the formula
+      // caption slot, leaving the clock row for timed status effects only.
+      const cx=side(i,434);
+      badge(cx-51,y+6,102,35,ink,8,2,"#e194ff");
+      say(gauge.label,cx,y+25,19,"#eeb4ff");
     }
   }
   function ultimate(p,locked){
     const {i,k}=p,x=side(i,82),y=632,ready=p.meter>=100,c=ready?yellow:colors[i];
     g.save();g.translate(x,y);
-    if(ready)burst(0,0,74,70,yellow,14);
+    if(ready && !locked)Feedback.glow();
+    if(ready)burst(0,0,67,66,yellow,14);
     circle(0,0,58,ink,5);
     circle(0,0,52,navy,7,"#494260");
     g.beginPath();g.arc(0,0,52,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp(p.meter/100));
@@ -441,7 +455,9 @@ const Visual07 = (() => {
     const locked=mode==="fight" && Combat12.skillsLocked;
     for(const p of players){
       health(p);ultimate(p,locked);skill(p,0,locked);skill(p,1,locked);
-      if(p.lab)reagentBar(p);
+      const gauge=Feedback.status(p);
+      if(p.lab)reagentBar(p,gauge);
+      Feedback.meter(p,gauge);
     }
     if(locked)skillLockCue();
     clock();

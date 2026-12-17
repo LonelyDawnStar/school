@@ -82,7 +82,7 @@ let waves = [];
       if (leg!==undefined && !w.hits[leg] && d>=0 && d<=w.distance &&
           Math.abs(d-travel)<=45 && o.y<144 && !o.wake && !o.recover) {
         w.hits[leg]=true;
-        hit(p,60,16,{dir:leg===0?w.dir:-w.dir,contactY:ground-72});
+        hit(p,60,16,{series:"refrain",dir:leg===0?w.dir:-w.dir,contactY:ground-72});
       }
       return true;
     });

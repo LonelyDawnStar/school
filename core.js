@@ -284,7 +284,7 @@ function startRound(demo=false) {
     remain: 0,
     duration: 1,
     pending: false,
-    inputs: [], jumpBuffer:0, stepBuffered:0, bufferDir:0,
+    inputs: [], jumpBuffer:0, stepBuffered:0, bufferDir:0, stepInStop:false,
     wake:0, chain:0, landed:false,
     recoil:0, force:0,
     combo:{hits:0,damage:0,ttl:0},
@@ -372,7 +372,7 @@ function hit(p, damage, push, options = {}) {
     x: contactX, dir: direction,
     y: options.contactY ?? ground - o.y - 130,
     lane: options.lane ?? (options.normal ? (options.normal-2)*direction : 0),
-    strength, normal:options.normal, lift:options.lift, point:options.point, ultimate:options.ultimate,
+    impactKind:p.lastContact, strength, normal:options.normal, lift:options.lift, point:options.point, ultimate:options.ultimate,
     damage: power, counter:!!counter, perfect, air,
     scienceSource:options.scienceSource, scienceImpact:options.scienceImpact,
     k: p.k,
@@ -418,7 +418,7 @@ function finish() {
 }
 function decay(dt) {
   effects = effects.filter((e) => (e.ttl -= dt) > 0);
-  for (const p of players) p.lagHP = Math.max(p.hp, p.lagHP - 640 * dt);
+  for (const p of players) HitFeel.trail(p,dt);
 }
 const RUN_SPEED = 430, STEP_TIME = 0.15, STEP_DISTANCE = 180;
 const JUMP_SPEED = 916, LAND_TIME = 0.115, RECOVERY_TIME = 0.77, RISE_TIME = 0.32;
@@ -436,7 +436,7 @@ function advanceRunner(p, o, key, dt, free) {
     p.stepTime = STEP_TIME;
     // A neutral button dash follows the fighter. A directional dash
     // and the existing double-tap share the same curve and collision.
-    p.stepDir = move || p.dir;
+    p.stepDir = move || p.bufferDir || p.dir;
     globalThis.MotionFX?.skid(p, p.stepDir);
     p.land = 0;
     tone(390, 125, 0.10);
@@ -699,6 +699,7 @@ function fightTick(dt) {
     b.x = mid + 59 * side;
   }
   for (const profile of Combat) profile.tick?.(dt);
+  for (const p of players) HitFeel.refresh(p,dt);
   taps.clear();
   finish();
 }

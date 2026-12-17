@@ -212,7 +212,7 @@ function arena(elapsed=0) {
   // The upper HUD stays fixed as both fighters come into view at jump height.
   const high=Math.max(players[0].y,players[1].y);
   // Zoom only within the unused headroom, never through the HUD.
-  const focus=kick?.focus && !lowMotion.matches ? .042*(1-kick.age/kick.duration)**2 : 0;
+  const focus=Feedback.zoom(kick);
   const zoom=Math.min(1+focus,421/(high+293));
   const ceiling=ground-(ground-126)/zoom;
   const banners=Presentation.banners(zoom);
@@ -254,7 +254,11 @@ function arena(elapsed=0) {
       circle(p.x, y - 127, 132, col + "26", 4, col);
       g.restore();
     }
-    const ty=y-(act===32 && p.chain>1?356:323)+3*Math.sin(world*5);
+    // The live chord prompt sits 308 px above the ground. Reserve its
+    // space before checking against combo labels and the upper HUD.
+    const beat=Roster[p.k].id==="music" &&
+      effects.some(e=>e.kind==="showtime" && e.id==="beat" && e.owner===p.i);
+    const ty=y-(beat?374:act===32 && p.chain>1?356:323)+3*Math.sin(world*5);
     if (mode!=="end" && mode!=="intro" && ground+(ty-ground)*zoom>141 && !underBadge(p.x,ty,30,25))
       tags.push({i:p.i,x:p.x,y:ty});
   }
@@ -265,6 +269,7 @@ function arena(elapsed=0) {
   paintEffects(false);
   combatAccents();
   Presentation.contact();
+  Feedback.contact();
   // The flash and guard rings otherwise cover the success label.
   for (const p of players) if (p.guard || p.blockTime)
     say(p.blockTime?"방어 성공":"방어",p.x,ground-p.y-94,28,p.blockTime?yellow:paper,"center",6);

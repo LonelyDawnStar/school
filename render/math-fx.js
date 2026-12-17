@@ -178,7 +178,11 @@ function arcTrail(g,ms,m,o){
     line(g,curve,paper,3);line(g,goldEdge,gold,1)
   }
   if(m){halo(g,m.x,m.y,44,ice);star(g,m.x,m.y,21+sin(t*TAU)*6,paper,.42)}
-  if(t>.16&&t<.95)scope(g,0,0,1,fade(t,.16,.24,[.84,.95]),()=>nib(g,2,(t-.16)/.79))
+  if(t>.16&&t<.95)scope(g,0,0,1,fade(t,.16,.24,[.84,.95]),()=>{
+    // Scale only the free slash in the selection panel, not the pen's glow.
+    if(o.slashScale){g.translate(0,-159*(1-o.slashScale));g.scale(o.slashScale,o.slashScale)}
+    nib(g,2,(t-.16)/.79)
+  })
 }
 function tangency(g,ms,m,o){
   const t=ms/(o.dashMs??220),angle=Math.atan2(o.vy??0,o.speed??1470),u=ms/430

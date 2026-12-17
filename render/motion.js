@@ -16,6 +16,8 @@ function at(a,ms){
 // Different moves often start at the same atlas coordinates. Include image
 // identity in the key without holding decoded sheets in the outline cache.
 const sheetIds=new WeakMap(), outlines=new Map();
+// Two different outline colors must both fit a full 16-cel running cycle.
+const outlineLimit=2*16;
 let nextId=0, brush;
 function outline(g,img,src,w,h,px,py,color){
   if(!color)return;
@@ -25,8 +27,8 @@ function outline(g,img,src,w,h,px,py,color){
   if(target){
     outlines.delete(key);
   }else{
-    // Recycle the oldest canvas. Maximum 24 x 394² pixels + one mask.
-    if(outlines.size>=24){
+    // Recycle the oldest canvas. Maximum 32 x 394² pixels + one mask.
+    if(outlines.size>=outlineLimit){
       const oldest=outlines.keys().next().value;
       target=outlines.get(oldest);
       outlines.delete(oldest);

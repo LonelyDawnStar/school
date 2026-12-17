@@ -13,12 +13,13 @@ const Presentation=(()=>{
   // the player tag and nameplate, including the scarf, fan, parasol and drone.
   const framing={
     calculus:[1.31,1.20,10],
-    statistics:[1.37,1.34,5],
-    literature:[1.31,1.28,0],
-    english:[1.37,1.22,0],
-    japanese:[1.25,1.19,8],
-    informatics:[1.37,1.34,44],
+    statistics:[1.34,1.28,5],
+    literature:[1.25,1.25,0],
+    english:[1.35,1.22,0],
+    japanese:[1.21,1.13,8],
+    informatics:[1.33,1.32,44],
     biology:[1.27,1.28,5],
+    art:[1.31,1.29,0],
   };
   function logo(img,fallback,x,y,width){
     if(!img)return say(fallback,x,y,width/(fallback.length*.58),yellow,"center",18,-.2);
@@ -31,17 +32,6 @@ const Presentation=(()=>{
     poly([[52,-6],[67,-10],[54,4],[40,5]],c);
     g.restore();
   }
-  function stars(x,y,n){
-    say("조작 난이도",x-66,y,18,muted);
-    for(let a=0;a<5;a++){
-      const pts=[];
-      for(let j=0;j<10;j++){
-        const t=(j*.2-.5)*Math.PI,r=j%2?5.5:12;
-        pts.push([x-4+a*26+Math.cos(t)*r,y+Math.sin(t)*r]);
-      }
-      poly(pts,a<n?yellow:"#524766");
-    }
-  }
   function rays(x,y,w,c,t=0){
     g.save();g.translate(x,y);g.rotate(t);
     const beams=27;
@@ -52,20 +42,21 @@ const Presentation=(()=>{
     }
     g.restore();
   }
-  function tag(i,ready,focus,cpu){
-    const x=side(i,192),color=colors[i];
-    const title=cpu?(i?"AI 상대":"내 과목"):ready?"준비 완료":Pad.present(i)?"선택 중":"패드 대기";
-    badge(x-106,15,212,48,ink,15,4);
-    badge(x-97,20,77,38,color,11,0);
-    say(cpu&&i?"AI":i+1+"P",x-58,40,30,ink);
-    say(title,x+34,40,22,ready||focus?yellow:paper);
-    point(x-106,15,212,48,()=>{
+  function tag(i,ready,focus,cpu,skill){
+    const x=side(i,172),color=colors[i],half=skill?130:106;
+    const title=Pick.previewFor(i)?"미리 보기":cpu?(i?"AI 상대":"내 과목"):ready?"준비 완료":Pad.present(i)?"선택 중":"패드 대기";
+    // Reuse the player tag for the move name, clear of the toss and note.
+    badge(x-half,15,2*half,48,ink,15,4);
+    badge(x-half+9,20,77,38,color,11,0);
+    say(cpu&&i?"AI":i+1+"P",x-half+48,40,30,ink);
+    say(skill||title,x+34,40,skill?Math.min(22,154/skill.length):22,skill||ready||focus?yellow:paper);
+    point(x-half,15,2*half,48,()=>{
       if(cpu)ArcadeAI.choose(i,Pick.index(i));
       else{Pick.toggle(i);Pick.begin();}
     });
   }
   function fighterSide(i,now,cpu){
-    const k=Pick.index(i),item=Roster[k],c=colors[i],center=side(i,192);
+    const preview=Pick.previewFor(i), k=preview?.k??Pick.index(i),item=Roster[k],c=colors[i],center=side(i,172);
     const age=now-Pick.lockedAt[i],focus=cpu&&ArcadeAI.row===i;
     const ready=cpu?ArcadeAI.row>i:Pad.confirmed[i];
     g.save();mirror(i);
@@ -83,28 +74,8 @@ const Presentation=(()=>{
     poly([[367,73],[405,68],[354,270],[377,247],[333,475],[343,302],[317,335]],ink);
     poly([[383,112],[362,236],[373,220],[347,328],[357,255],[346,266]],paper);
     g.restore();
-    if(item){
-      g.save();
-      const chosen=ready && !lowMotion.matches;
-      const pose=chosen?"victory":"idle";
-      const [idle,victory,inset]=framing[item.id]||[1.37,1.34,0];
-      const scale=chosen?victory:idle, modelX=center+(i?-inset:inset);
-      g.beginPath();g.ellipse(modelX,498,131,13,0,0,7);g.fillStyle="#161024a0";g.fill();
-      if(!MotionFighter.draw(k,pose,chosen?Math.max(0,age):lowMotion.matches?0:world*1000,modelX,497,i?-1:1,scale,true))
-        waitingFighter(k,modelX,497,i?-1:1,scale);
-      g.restore();
-      const [style,rank]=Battle.profile(k);
-      stars(center,620,rank);
-      say(style,center,584,25,c);
-    }else{
-      burst(center,296,132,152,ink,12);
-      say("?",center,284,217,yellow,"center",11,-.18);
-      say("확인할 때 과목이 정해져요",center,592,20,c);
-    }
-    tag(i,ready,focus,cpu);
-    badge(center-171,507,342,56,ink,20,2);
-    say(item?.name||"무작위",center+3,541,47,colors[i],"center",7);
-    say(item?.name||"무작위",center,537,47,paper,"center",6);
+    const skill=SelectionView.side({i,k,item,center,now,age,ready,framing,focus,preview});
+    tag(i,ready,focus,cpu,skill);
   }
   function grid(cpu){
     const pos=[Pick.index(0),Pick.index(1)];
@@ -121,10 +92,7 @@ const Presentation=(()=>{
         print(left,top,w,75);
         g.save();
         if(x>640){g.translate(2*x,0);g.scale(-1,1);}
-        // Keep the eyes inside the narrower seven-column masks. HUD art
-        // faces right before mirroring, with its near eye around 70%.
-        const width=Math.min(105,w+31);
-        Visual07.face(k,x-width*.625,top+73-width/1.4,width,width/1.4);
+        Visual07.face(k,left+2,top+3,w-4,72);
         g.restore();
         box(left,y+22,w,31,ink);
         g.save();g.translate(x-4,y+36);
@@ -144,10 +112,11 @@ const Presentation=(()=>{
         badge(tx-half,ty-11,half*2,22,colors[n],5,2);
         say(cpu&&n?"AI":n+1+"P",tx,ty+1,compact?16:19,ink);
       }
-      point(left,top,w,h,()=>{
+      const button=point(left,top,w,h,()=>{
         const slot=cpu?(ArcadeAI.row===1?1:0):(Pad.confirmed[0]?1:0);
         if(cpu)ArcadeAI.choose(slot,k);else Pick.choose(slot,k);
       });
+      buttons[button-1].subject=k;
     }
   }
   function select(now){
