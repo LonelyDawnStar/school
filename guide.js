@@ -476,10 +476,22 @@ function heritageGuide(){
     poly([[218,y-8],[229,y],[218,y+8]],ink);
     pack.menu[id].labels.forEach((label,j)=>{
       const x=left+step*j;
+      if(j===3 && pack.heritage.eraUltimates){
+        const details=["모래로 당기기","방패 돌진","장거리 연사"];
+        pack.heritage.eraUltimates.forEach((name,i)=>{
+          const cy=y-22+23*i;
+          const icon=art[i?"eraUlt"+k+"_"+i:"skill"+k+"_2"];
+          if(icon)g.drawImage(icon,x+3,cy-12,24,24);
+          say(name,x+31,cy+1,16,paper,"left");
+          say(details[i],x+220,cy+1,15,"#d2cdeb","right");
+        });
+        return;
+      }
       const icon=art[j?"skill"+k+"_"+(j-1):"normal"+k];
       if(icon)g.drawImage(icon,x+4,y-28,56,56);
       say(label,x+72,y-11,21,paper,"left");
-      say(HeritageCombat.descriptions[id][j],x+72,y+16,16,"#d2cdeb","left");
+      const note=HeritageCombat.descriptions[id][j];
+      say(note,x+72,y+16,Math.min(16,161/note.length),"#d2cdeb","left");
     });
     Visual07.point(42,y-39,1196,81,()=>startDemo(firstDemoFor(id)));
   });

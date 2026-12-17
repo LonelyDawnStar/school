@@ -43,7 +43,7 @@ const MotionAssets = (() => {
   async function read(entry, attempt) {
     const {action, url, cell} = entry;
     const [w,h] = action.size || cell;
-    const width = w * action.cols, height = h * Math.ceil(action.count / action.cols);
+    const width = w * action.cols, height = h * Math.ceil(action.count / action.cols) * (action.variants || 1);
     // A cut-in can evict a decoded WebP before impact. Hold one ready bitmap
     // per large finisher, shared by mirrors and copies. A failed first attempt
     // goes through the normal image retry below on the next pass.

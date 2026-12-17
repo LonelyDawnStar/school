@@ -292,6 +292,7 @@ function startRound(demo=false) {
     recover: 0,
   }));
   players.forEach(ScienceCombat.init);
+  for(const p of players) Combat[p.k].init?.(p);
   prepareGraphics(demo);
   if (!demo) {
     change("intro");
@@ -335,6 +336,8 @@ function hit(p, damage, push, options = {}) {
   if (counter) options={...options, startupCounter:!options.counter};
   const strength=registerHit(p,o,Math.min(o.hp,power),options);
   Battle.contact(p,o,Math.min(o.hp,power),options,perfect);
+  if(perfect && o.coins!=null)HeritageCombat.earn(o);
+  if(p.show)HeritageCombat.credit(p,Math.min(o.hp,power));
   const air = o.y>0 || p.y>0;
   const contactX = o.x, direction = options.dir || Math.sign(o.x - p.x) || p.dir;
   o.hp = Math.max(0, o.hp - power);
@@ -359,7 +362,7 @@ function hit(p, damage, push, options = {}) {
       o.stun = .35;
       o.recover = 0;
     }
-    if (damage >= 180) {
+    if (damage >= 180 || options.knockdown) {
       o.recover = o.stun = RECOVERY_TIME;
     }
     if (counter) {
@@ -429,6 +432,7 @@ function stepOffset(progress) {
 }
 function advanceRunner(p, o, key, dt, free) {
   const move = free ? Number(held.has(key.right)) - Number(held.has(key.left)) : 0;
+  if(typeof HeritageCombat!=="undefined" && (HeritageCombat.zones.length || p.slide))HeritageCombat.slide(p,move,dt,free);
   const cancel = !free || p.y > 0 || taps.has(key.jump) || taps.has(key.hit) ||
     taps.has(key.skill1) || taps.has(key.skill2);
   if (cancel) p.stepTime = 0;
@@ -442,6 +446,7 @@ function advanceRunner(p, o, key, dt, free) {
     tone(390, 125, 0.10);
   }
   const dir = p.stepTime ? p.stepDir : move;
+  if(!dir && p.moveDir && Roster[p.k].pack.heritage) p.brakedAt=world;
   p.stride = dir && p.moveDir === dir ? p.stride + dt : 0;
   p.moveDir = dir;
   if (p.stepTime) {
@@ -637,8 +642,11 @@ function fightTick(dt) {
     const free = !p.stun && !p.blockTime && !p.guard && !p.lock && !p.dash && !p.arc;
     advanceRunner(p, o, key, dt, free && !ScienceCombat.rooted(p));
     const profile = Combat[p.k];
-    // The 550 ms return cel is visual only. Run, guard or jump may replace it.
-    if (p.action===64 && p.remain && (p.moveDir || p.guard || taps.has(key.jump) || p.stepTime))
+    // Exit visual-only recovery immediately when locomotion resumes.
+    const placing=p.cast?.kind==="theater1" && p.cast.fired && !p.lock;
+    if(placing)p.cast=null;
+    if ((p.action===64 || (p.action===48 && p.traps && !p.lock)) && p.remain &&
+        (p.moveDir || p.guard || taps.has(key.jump) || p.stepTime))
       p.remain=0;
     if (free) {
       if (taps.has(key.jump) && !p.y) p.vy = JUMP_SPEED;

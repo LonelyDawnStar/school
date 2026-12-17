@@ -18,11 +18,11 @@ const SelectionView=(()=>{
     art:                  [4,2,3,2, 114,.80],
     music:                [3,4,3,1, 126,.78],
     "physical-education": [4,4,3,2, 101,.76],
-    "world-history":      [4,3,4,1, 126,.78],
-    geography:            [3,3,5,2, 121,.76],
+    "world-history":      [4,4,4,1, 126,.78],
+    geography:            [3,3,4,2, 121,.76],
     politics:             [5,2,2,2, 132,.77],
-    economics:            [3,4,4,1, 147,.78],
-    theater:              [4,3,4,1, 143,.77]
+    economics:            [4,4,3,2, 130,.78],
+    theater:              [4,3,4,2, 130,.77]
   });
   const config=k=>cards[Roster[k].id]||[3,3,3,1,146,.78];
   const smooth=t=>{const x=clamp(t);return x*x*(3-2*x)};

@@ -1,9 +1,9 @@
 (globalThis.CharacterPacks ??= []).push({
   "id": "theater",
   "style": "heritage",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "color": "#ff4062",
-  "tip": "가면으로 시선을 끌고 장막을 내리기",
+  "tip": "장치 두 곳을 설치하고 동시 가동",
   "placement": [
     0.725,
     0.3225,
@@ -23,12 +23,12 @@
   "menu": {
     "theater": {
       "name": "연극",
-      "role": "무대 배우",
+      "role": "무대 감독",
       "labels": [
-        "왕홀 타격",
-        "가면 투척",
-        "붉은 장막",
-        "마지막 커튼콜"
+        "리허설",
+        "무대 설치",
+        "액션!",
+        "대단원"
       ],
       "model": "menu/model.webp",
       "splash": "menu/splash.webp",
@@ -47,37 +47,37 @@
     "count": 192,
     "subjects": {
       "theater": {
-        "name": "마지막 커튼콜",
-        "video": "cut/ultimate-hd.mp4",
-        "fallbackSound": "cut/score.mp3",
+        "name": "대단원",
+        "video": "cut/encore.mp4",
+        "fallbackSound": "cut/encore.mp3",
         "layers": [
           "cut/stage.webp",
-          "cut/poses-0.webp",
-          "cut/poses-1.webp",
-          "cut/finale.webp"
+          "cut/actor-0.webp",
+          "cut/actor-1.webp",
+          "cut/motifs.webp"
         ],
         "opening": [
           0,
-          43
+          45
         ],
         "actor": [
-          36,
-          144
+          45,
+          124
         ],
         "finale": [
-          128,
+          108,
           192
         ],
         "beats": [
           5,
           18,
-          36,
-          58,
-          80,
-          99,
-          118,
-          138,
-          166
+          45,
+          66,
+          87,
+          100,
+          115,
+          140,
+          168
         ]
       }
     }
@@ -760,7 +760,7 @@
         ]
       },
       "normal1": {
-        "label": "왕홀 타격 · 1",
+        "label": "리허설 · 1",
         "ms": 360,
         "repeat": "once",
         "file": "motion/normal1.webp",
@@ -820,8 +820,8 @@
             ],
             "ms": 63,
             "grip": [
-              355,
-              181
+              342,
+              194
             ]
           },
           {
@@ -863,7 +863,7 @@
         ]
       },
       "normal2": {
-        "label": "왕홀 타격 · 2",
+        "label": "리허설 · 2",
         "ms": 330,
         "repeat": "once",
         "file": "motion/normal2.webp",
@@ -923,8 +923,8 @@
             ],
             "ms": 54,
             "grip": [
-              349,
-              289
+              342,
+              290
             ]
           },
           {
@@ -966,7 +966,7 @@
         ]
       },
       "normal3": {
-        "label": "왕홀 타격 · 3",
+        "label": "리허설 · 3",
         "ms": 460,
         "repeat": "once",
         "file": "motion/normal3.webp",
@@ -1026,8 +1026,8 @@
             ],
             "ms": 48,
             "grip": [
-              340,
-              64
+              306,
+              68
             ]
           },
           {
@@ -1163,7 +1163,7 @@
         ]
       },
       "skill1": {
-        "label": "가면 투척",
+        "label": "무대 설치",
         "ms": 480,
         "repeat": "once",
         "file": "motion/skill1.webp",
@@ -1223,8 +1223,8 @@
             ],
             "ms": 51,
             "grip": [
-              352,
-              164
+              344,
+              268
             ]
           },
           {
@@ -1266,7 +1266,7 @@
         ]
       },
       "skill2": {
-        "label": "붉은 장막",
+        "label": "액션!",
         "ms": 560,
         "repeat": "once",
         "file": "motion/skill2.webp",
@@ -1326,8 +1326,8 @@
             ],
             "ms": 69,
             "grip": [
-              311,
-              350
+              268,
+              144
             ]
           },
           {
@@ -1369,7 +1369,7 @@
         ]
       },
       "ultimate": {
-        "label": "마지막 커튼콜",
+        "label": "대단원",
         "ms": 550,
         "repeat": "once",
         "file": "motion/ultimate.webp",
@@ -1442,8 +1442,8 @@
             ],
             "ms": 69,
             "grip": [
-              360,
-              222
+              346,
+              72
             ]
           },
           {
@@ -1724,7 +1724,7 @@
       "file": "fx/basic.webp",
       "character": "theater",
       "action": "normal1",
-      "label": "왕홀 타격 1타",
+      "label": "리허설 1타",
       "size": [
         192,
         176
@@ -1762,7 +1762,7 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "왕홀 타격 1타 · 첫 타격 궤적",
+      "cue": "리허설 1타 · 첫 타격 궤적",
       "origin": "original grip",
       "fps": 48
     },
@@ -1770,7 +1770,7 @@
       "file": "fx/basic2.webp",
       "character": "theater",
       "action": "normal2",
-      "label": "왕홀 타격 2타",
+      "label": "리허설 2타",
       "size": [
         200,
         184
@@ -1808,7 +1808,7 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "왕홀 타격 2타 · 두 번째 휘두름",
+      "cue": "리허설 2타 · 두 번째 휘두름",
       "origin": "original grip",
       "fps": 48
     },
@@ -1816,7 +1816,7 @@
       "file": "fx/basic3.webp",
       "character": "theater",
       "action": "normal3",
-      "label": "왕홀 타격 3타",
+      "label": "리허설 3타",
       "size": [
         232,
         216
@@ -1854,7 +1854,7 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "왕홀 타격 3타 · 마지막 올려치기",
+      "cue": "리허설 3타 · 마지막 올려치기",
       "origin": "original grip",
       "fps": 40
     },
@@ -1862,14 +1862,14 @@
       "file": "fx/skill1.webp",
       "character": "theater",
       "action": "skill1",
-      "label": "가면 투척",
+      "label": "무대 설치",
       "size": [
-        224,
-        128
+        208,
+        136
       ],
       "pivot": [
-        152,
-        63
+        101,
+        115
       ],
       "cols": 4,
       "count": 16,
@@ -1893,7 +1893,7 @@
         375,
         400
       ],
-      "repeat": "loop",
+      "repeat": "once",
       "anchor": "point",
       "offset": [
         0,
@@ -1904,22 +1904,22 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "가면 투척 · 중심에서 반복되는 발사체",
-      "origin": "projectile",
+      "cue": "무대 설치 · 발동 지점에 나타나는 효과",
+      "origin": "ground",
       "fps": 40
     },
     "skill2": {
       "file": "fx/skill2.webp",
       "character": "theater",
       "action": "skill2",
-      "label": "붉은 장막",
+      "label": "액션!",
       "size": [
-        320,
+        304,
         304
       ],
       "pivot": [
-        159,
-        274
+        150,
+        265
       ],
       "cols": 4,
       "count": 20,
@@ -1958,7 +1958,7 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "붉은 장막 · 지면 기준 100ms에 충격",
+      "cue": "액션! · 지면 기준 동작",
       "origin": "ground",
       "fps": 40,
       "impactMs": 100
@@ -1967,14 +1967,14 @@
       "file": "fx/ultimate.webp",
       "character": "theater",
       "action": "ultimate",
-      "label": "마지막 커튼콜",
+      "label": "대단원",
       "size": [
         416,
-        376
+        408
       ],
       "pivot": [
         207,
-        190
+        222
       ],
       "cols": 4,
       "count": 24,
@@ -2017,59 +2017,60 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "마지막 커튼콜 · 적중점에서 펼쳐지는 문양",
+      "cue": "대단원 · 적중점에서 펼쳐지는 문양",
       "origin": "opponent chest",
       "fps": 36
     }
   },
+  "fxRevision": "c91d7ed6e30c",
   "heritage": {
     "origins": {
       "normal1": {
         "frame": 3,
         "ms": 100,
         "grip": [
-          355,
-          181
+          342,
+          194
         ]
       },
       "normal2": {
         "frame": 3,
         "ms": 128,
         "grip": [
-          349,
-          289
+          342,
+          290
         ]
       },
       "normal3": {
         "frame": 3,
         "ms": 180,
         "grip": [
-          340,
-          64
+          306,
+          68
         ]
       },
       "skill1": {
         "frame": 3,
         "ms": 150,
         "grip": [
-          352,
-          164
+          344,
+          268
         ]
       },
       "skill2": {
         "frame": 3,
         "ms": 165,
         "grip": [
-          311,
-          350
+          268,
+          144
         ]
       },
       "ultimate": {
         "frame": 4,
         "ms": 211,
         "grip": [
-          360,
-          222
+          346,
+          72
         ]
       }
     },
@@ -2080,7 +2081,42 @@
       "skill1": "audio/skill1.ogg",
       "skill2": "audio/skill2.ogg",
       "ultimate": "audio/ultimate.ogg"
+    },
+    "start": {
+      "sheet": "victory",
+      "count": 3,
+      "edges": [
+        0,
+        24,
+        48,
+        80
+      ],
+      "frames": [
+        {
+          "rect": [
+            384,
+            384,
+            384,
+            384
+          ]
+        },
+        {
+          "rect": [
+            768,
+            384,
+            384,
+            384
+          ]
+        },
+        {
+          "rect": [
+            1152,
+            384,
+            384,
+            384
+          ]
+        }
+      ]
     }
-  },
-  "fxRevision": "8fd980f437fa"
+  }
 });

@@ -1,9 +1,9 @@
 (globalThis.CharacterPacks ??= []).push({
   "id": "world-history",
   "style": "heritage",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "color": "#ffbf29",
-  "tip": "태양의 인장에 맞춰 피라미드로 압박",
+  "tip": "평타 끝에 시대를 바꿔 유물 사용",
   "placement": [
     0.76,
     0.3425,
@@ -23,12 +23,12 @@
   "menu": {
     "world-history": {
       "name": "세계사",
-      "role": "유물 탐험가",
+      "role": "문명의 계승자",
       "labels": [
-        "유물 타격",
-        "태양의 인장",
-        "피라미드 낙하",
-        "문명의 여명"
+        "유물 탐사",
+        "문명의 유산",
+        "시대 전환",
+        "모래의 심판"
       ],
       "model": "menu/model.webp",
       "splash": "menu/splash.webp",
@@ -47,37 +47,52 @@
     "count": 192,
     "subjects": {
       "world-history": {
-        "name": "문명의 여명",
-        "video": "cut/ultimate-hd.mp4",
-        "fallbackSound": "cut/score.mp3",
+        "name": "모래의 심판",
+        "video": "cut/encore.mp4",
+        "fallbackSound": "cut/encore.mp3",
         "layers": [
           "cut/stage.webp",
-          "cut/poses-0.webp",
-          "cut/poses-1.webp",
-          "cut/finale.webp"
+          "cut/actor-0.webp",
+          "cut/actor-1.webp",
+          "cut/motifs.webp",
+          "cut/eras.webp"
         ],
         "opening": [
           0,
-          43
+          45
         ],
         "actor": [
-          36,
-          144
+          45,
+          124
         ],
         "finale": [
-          128,
+          108,
           192
         ],
         "beats": [
           5,
           18,
-          36,
-          58,
-          80,
-          99,
-          118,
-          138,
-          166
+          45,
+          66,
+          87,
+          100,
+          115,
+          140,
+          168
+        ],
+        "forms": [
+          {
+            "video": "cut/encore.mp4",
+            "fallbackSound": "cut/encore.mp3"
+          },
+          {
+            "video": "cut/rome.mp4",
+            "fallbackSound": "cut/rome.mp3"
+          },
+          {
+            "video": "cut/joseon.mp4",
+            "fallbackSound": "cut/joseon.mp3"
+          }
         ]
       }
     }
@@ -760,7 +775,7 @@
         ]
       },
       "normal1": {
-        "label": "유물 타격 · 1",
+        "label": "유물 탐사 · 1",
         "ms": 360,
         "repeat": "once",
         "file": "motion/normal1.webp",
@@ -820,8 +835,8 @@
             ],
             "ms": 63,
             "grip": [
-              336,
-              151
+              330,
+              158
             ]
           },
           {
@@ -863,7 +878,7 @@
         ]
       },
       "normal2": {
-        "label": "유물 타격 · 2",
+        "label": "유물 탐사 · 2",
         "ms": 330,
         "repeat": "once",
         "file": "motion/normal2.webp",
@@ -923,8 +938,8 @@
             ],
             "ms": 54,
             "grip": [
-              350,
-              242
+              326,
+              252
             ]
           },
           {
@@ -966,7 +981,7 @@
         ]
       },
       "normal3": {
-        "label": "유물 타격 · 3",
+        "label": "유물 탐사 · 3",
         "ms": 460,
         "repeat": "once",
         "file": "motion/normal3.webp",
@@ -1026,8 +1041,8 @@
             ],
             "ms": 48,
             "grip": [
-              298,
-              60
+              330,
+              54
             ]
           },
           {
@@ -1163,7 +1178,7 @@
         ]
       },
       "skill1": {
-        "label": "태양의 인장",
+        "label": "문명의 유산",
         "ms": 480,
         "repeat": "once",
         "file": "motion/skill1.webp",
@@ -1223,8 +1238,8 @@
             ],
             "ms": 51,
             "grip": [
-              336,
-              144
+              348,
+              138
             ]
           },
           {
@@ -1266,7 +1281,7 @@
         ]
       },
       "skill2": {
-        "label": "피라미드 낙하",
+        "label": "시대 전환",
         "ms": 560,
         "repeat": "once",
         "file": "motion/skill2.webp",
@@ -1326,8 +1341,8 @@
             ],
             "ms": 69,
             "grip": [
-              296,
-              336
+              344,
+              268
             ]
           },
           {
@@ -1369,7 +1384,7 @@
         ]
       },
       "ultimate": {
-        "label": "문명의 여명",
+        "label": "모래의 심판",
         "ms": 550,
         "repeat": "once",
         "file": "motion/ultimate.webp",
@@ -1442,8 +1457,8 @@
             ],
             "ms": 69,
             "grip": [
-              357,
-              206
+              330,
+              46
             ]
           },
           {
@@ -1724,7 +1739,7 @@
       "file": "fx/basic.webp",
       "character": "world-history",
       "action": "normal1",
-      "label": "유물 타격 1타",
+      "label": "유물 탐사 1타",
       "size": [
         232,
         192
@@ -1762,7 +1777,7 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "유물 타격 1타 · 첫 타격 궤적",
+      "cue": "유물 탐사 1타 · 첫 타격 궤적",
       "origin": "original grip",
       "fps": 48
     },
@@ -1770,7 +1785,7 @@
       "file": "fx/basic2.webp",
       "character": "world-history",
       "action": "normal2",
-      "label": "유물 타격 2타",
+      "label": "유물 탐사 2타",
       "size": [
         224,
         192
@@ -1808,7 +1823,7 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "유물 타격 2타 · 두 번째 휘두름",
+      "cue": "유물 탐사 2타 · 두 번째 휘두름",
       "origin": "original grip",
       "fps": 48
     },
@@ -1816,7 +1831,7 @@
       "file": "fx/basic3.webp",
       "character": "world-history",
       "action": "normal3",
-      "label": "유물 타격 3타",
+      "label": "유물 탐사 3타",
       "size": [
         224,
         216
@@ -1854,7 +1869,7 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "유물 타격 3타 · 마지막 올려치기",
+      "cue": "유물 탐사 3타 · 마지막 올려치기",
       "origin": "original grip",
       "fps": 40
     },
@@ -1862,14 +1877,14 @@
       "file": "fx/skill1.webp",
       "character": "world-history",
       "action": "skill1",
-      "label": "태양의 인장",
+      "label": "문명의 유산",
       "size": [
-        232,
-        144
+        312,
+        200
       ],
       "pivot": [
-        152,
-        71
+        157,
+        100
       ],
       "cols": 4,
       "count": 16,
@@ -1893,7 +1908,7 @@
         375,
         400
       ],
-      "repeat": "loop",
+      "repeat": "once",
       "anchor": "point",
       "offset": [
         0,
@@ -1904,22 +1919,23 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "태양의 인장 · 중심에서 반복되는 발사체",
-      "origin": "projectile",
-      "fps": 40
+      "cue": "문명의 유산 · 발동 지점에 나타나는 효과",
+      "origin": "chest",
+      "fps": 40,
+      "variants": 3
     },
     "skill2": {
       "file": "fx/skill2.webp",
       "character": "world-history",
       "action": "skill2",
-      "label": "피라미드 낙하",
+      "label": "시대 전환",
       "size": [
-        304,
-        296
+        272,
+        240
       ],
       "pivot": [
-        151,
-        265
+        135,
+        227
       ],
       "cols": 4,
       "count": 20,
@@ -1958,25 +1974,25 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "피라미드 낙하 · 지면 기준 100ms에 충격",
+      "cue": "시대 전환 · 지면 기준 동작",
       "origin": "ground",
       "fps": 40,
-      "impactMs": 100
+      "impactMs": 0
     },
     "ultimate": {
       "file": "fx/ultimate.webp",
       "character": "world-history",
       "action": "ultimate",
-      "label": "문명의 여명",
+      "label": "모래의 심판",
       "size": [
-        424,
-        384
+        448,
+        424
       ],
       "pivot": [
-        209,
-        188
+        235,
+        227
       ],
-      "cols": 4,
+      "cols": 8,
       "count": 24,
       "ms": 660,
       "edges": [
@@ -2017,59 +2033,61 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "문명의 여명 · 적중점에서 펼쳐지는 문양",
+      "cue": "모래의 심판 · 적중점에서 펼쳐지는 문양",
       "origin": "opponent chest",
-      "fps": 36
+      "fps": 36,
+      "variants": 3
     }
   },
+  "fxRevision": "c30b1aeaf767",
   "heritage": {
     "origins": {
       "normal1": {
         "frame": 3,
         "ms": 100,
         "grip": [
-          336,
-          151
+          330,
+          158
         ]
       },
       "normal2": {
         "frame": 3,
         "ms": 128,
         "grip": [
-          350,
-          242
+          326,
+          252
         ]
       },
       "normal3": {
         "frame": 3,
         "ms": 180,
         "grip": [
-          298,
-          60
+          330,
+          54
         ]
       },
       "skill1": {
         "frame": 3,
         "ms": 150,
         "grip": [
-          336,
-          144
+          348,
+          138
         ]
       },
       "skill2": {
         "frame": 3,
         "ms": 165,
         "grip": [
-          296,
-          336
+          344,
+          268
         ]
       },
       "ultimate": {
         "frame": 4,
         "ms": 211,
         "grip": [
-          357,
-          206
+          330,
+          46
         ]
       }
     },
@@ -2080,7 +2098,57 @@
       "skill1": "audio/skill1.ogg",
       "skill2": "audio/skill2.ogg",
       "ultimate": "audio/ultimate.ogg"
-    }
-  },
-  "fxRevision": "02aea0abb37c"
+    },
+    "start": {
+      "sheet": "victory",
+      "count": 3,
+      "edges": [
+        0,
+        24,
+        48,
+        80
+      ],
+      "frames": [
+        {
+          "rect": [
+            384,
+            384,
+            384,
+            384
+          ]
+        },
+        {
+          "rect": [
+            768,
+            384,
+            384,
+            384
+          ]
+        },
+        {
+          "rect": [
+            1152,
+            384,
+            384,
+            384
+          ]
+        }
+      ]
+    },
+    "eraIcons": [
+      "hud/glyph/skill1.png",
+      "hud/glyph/skill1-rome.png",
+      "hud/glyph/skill1-joseon.png"
+    ],
+    "eraUltimates": [
+      "모래의 심판",
+      "군단의 진격",
+      "신기전"
+    ],
+    "eraUltIcons": [
+      "hud/glyph/ultimate.png",
+      "hud/glyph/ultimate-rome.png",
+      "hud/glyph/ultimate-joseon.png"
+    ]
+  }
 });

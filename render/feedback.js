@@ -53,7 +53,168 @@ const Feedback=(()=>{
     circle(0,0,69+6*u,"transparent",2.5,"#fff7a9");
     g.restore();
   }
-  // Optional passive interface for future profiles. Today, use only live data.
+  // Persistent mechanics are painted in the arena's coordinates. Contact
+  // sheets can expire early, but a trap or climate boundary must not vanish.
+  function fields(){
+    if(mode==="end"||mode==="intro")return;
+    const t=still()?0:world;
+    for(const field of HeritageCombat.zones||[]){
+      const {x,radius:r,left,duration,kind,owner}=field;
+      const ice=kind==="ice", c=ice?"#9bf9ff":"#ff98c1", s=colors[owner];
+      const k=players[owner].k, glyph=art["skill"+k+"_"+(ice?0:1)];
+      g.save();g.translate(x,ground);
+      g.globalAlpha*=clamp(left/.15);
+      const rad=ice?14:22;
+      g.beginPath();g.ellipse(0,0,r,rad,0,0,Math.PI*2);
+      g.fillStyle=ice?"#38caff98":"#0a384499";g.fill();
+      g.strokeStyle=ink;g.lineWidth=6;g.stroke();
+      g.strokeStyle=c;g.lineWidth=3;g.stroke();
+      if(ice){
+        // The edge marks the exact start and end of the slide.
+        for(const dir of [-1,1]){
+          g.save();g.scale(dir,1);
+          for(let i=0;i<6;i++){
+            const dx=r*(.13+.14*i),dy=-2-3*Math.sin(i*3.1+t*4);
+            poly([[dx-10,dy-4],[dx+17,dy-4],[dx+4,dy+2],[dx-21,dy+2]],"#d5fcff92");
+          }
+          g.drawImage(glyph,r-45,-44,49,49);g.restore();
+        }
+      }else{
+        for(let j=0;j<4;j++){
+          const u=(.57*t+j*.25)%1,w=r*(.45+u*.53),h=158*u;
+          g.beginPath();g.ellipse(0,-h,w,17,-.16,u*11,u*11+4.95);
+          g.strokeStyle=j%2?"#85ffe3b0":"#ffb7dca6";g.lineWidth=5*(1-u)+2;g.stroke();
+        }
+        g.drawImage(glyph,-62,-136,124,124);
+      }
+      const width=Math.min(88,r*1.34), py=owner?7:-7;
+      badge(-width/2,py-4,width,8,ink,3,1);
+      badge(-width/2,py-3,width*clamp(left/duration),6,s,2,0);
+      g.restore();
+    }
+    if(!players.some(p=>p.traps?.length))return;
+    const markers=[];
+    for(const p of players){
+      if(!p.traps?.length)continue;
+      const count=p.traps.length, image=art["skill"+p.k+"_0"];
+      for(const [i,x] of p.traps.entries()){
+        const lane=count===2&&Math.abs(p.traps[1]-p.traps[0])<72?i:0;
+        g.save();g.translate(x,ground);
+        const c=colors[p.i], r=HeritageCombat.profiles.theater.slam.radius;
+        const top=-387, beam=g.createLinearGradient(0,top,0,0);
+        beam.addColorStop(0,"#fff9ce00");beam.addColorStop(.38,"#fff29b44");beam.addColorStop(1,"#fff2ba91");
+        poly([[-10,top],[10,top],[r,0],[-r,0]],beam);
+        g.beginPath();g.ellipse(0,0,r,14,0,0,Math.PI*2);
+        g.fillStyle="#fff2bfab";g.fill();g.strokeStyle=ink;g.lineWidth=6;g.stroke();
+        g.strokeStyle=c;g.lineWidth=3;g.stroke();
+        // The trap is placed under the opponent. Offset its sequence
+        // marker towards the rim so a standing fighter cannot hide it.
+        const marker=clamp(x+(p.i?1:-1)*(r-40),32,W-51);
+        markers.push({marker,image,c,i,y:ground-38-p.i*39-78*lane+Math.sin(3*t)*2});
+        g.restore();
+      }
+    }
+    // Draw all labels above both players' beams in mirror matches.
+    for(const {marker:x,image,c,i,y} of markers){
+      circle(x,y,18,ink,2,c);g.drawImage(image,x-17,y-17,34,34);
+      badge(x+13,y-11,27,21,c,5,2);
+      say(i+1,x+26,y+1,16,ink);
+    }
+  }
+  function subjectGauge(p){
+    switch(Roster[p.k].id){
+      case "world-history":return {plate:"era",label:["이집트","로마","조선"][p.era||0],value:p.era||0,max:3};
+      case "economics":return {plate:"coins",label:"자본",value:p.coins||0,max:5};
+      case "theater":return {plate:"traps",label:"무대 장치",value:p.traps?.length||0,max:2};
+      case "politics":
+        if(p.cast?.kind==="politics1" && p.cast.counterReady)
+          return {label:"반격",value:1,max:1};
+        break;
+      case "geography":{
+        const field=HeritageCombat.zones?.find(a=>a.owner===p.i);
+        if(field)return {label:field.kind==="ice"?"빙판":"태풍",value:field.left,max:field.duration};
+      }
+    }
+    return null;
+  }
+  function inventory(p,{label,plate,value,max}){
+    const c=colors[p.i];
+    g.save();g.translate(p.i?W-462:462,100);
+    badge(-106,-14,212,28,ink,8,2);
+    if(plate==="era"){
+      for(const [i,name] of ["이집트","로마","조선"].entries()){
+        const x=-65+65*i;
+        if(i===value)badge(x-32,-11,64,22,yellow,7,0);
+        say(name,x,2,16,i===value?ink:"#c6bfd8");
+      }
+    }else{
+      say(label,-86,1,17,paper,"left");
+      if(plate==="coins"){
+        for(let i=0;i<max;i++){
+          const x=-25+22*i, active=i<value;
+          circle(x,0,8,active?"#ffac23":"#3d3455",1.5,active?"#fff090":"#786f90");
+          if(active){
+            circle(x,0,5,yellow,1,"#d76600");
+            poly([[x,-4],[x+3,0],[x,4],[x-3,0]],"#ae4202");
+          }
+        }
+      }else{
+        for(let i=0;i<max;i++){
+          const x=-9+41*i;
+          badge(x,-6,36,12,i<value?c:"#4c4662",4,0);
+        }
+      }
+      say(value,86,1,17,value===max?yellow:paper);
+    }
+    g.restore();
+  }
+  // Each simultaneous performance has its own total. The lower middle is
+  // reserved for the 500 ms lock and demo controls while those are visible.
+  function playbill(locked){
+    const acts=players.filter(p=>p.show?.left>0||p.encore?.left>0);
+    const narrow=compactBill(locked);
+    for(const [i,p] of acts.entries()){
+      const end=p.encore?.left>0, state=end?p.encore:p.show;
+      const c=colors[p.i], gold="#ffdf79", timer=(Math.ceil(10*state.left)/10).toFixed(1);
+      const damage=Math.round(state.damage),bonus=state.bonus;
+      g.save();
+      if(narrow){
+        g.translate(p.i?W-443:443,100);
+        badge(-128,-14,256,28,ink,7,2);
+        say(end?"커튼콜":"무대 "+timer+"초",-114,1,16,gold,"left");
+        say(end?damage+" 피해  +"+bonus:"누적 "+damage,111,1,17,paper,"right");
+      }else{
+        const y=(Festival.watching?624:644)+(acts.length>1?(i-.5)*60:0);
+        g.translate(W/2,y);
+        if(!still() && end){
+          const pop=1+.035*Math.sin(Math.PI*clamp((1.5-state.left)/.26));g.scale(pop,pop);
+        }
+        badge(-211,-25,422,52,ink,13,3,ink);
+        badge(-208,-25,416,49,end?"#65122e":"#261531",12,2,gold);
+        badge(-207,-22,64,43,c,11,2);
+        say(ArcadeAI.tag(p.i),-175,1,23,ink);
+        if(end){
+          say("커튼콜",-102,2,24,gold);
+          say("누적 "+damage,-44,2,21,paper,"left");
+          badge(59,-18,137,36,yellow,10,2);
+          say("추가 +"+bonus,128,2,23,ink);
+        }else{
+          say("대단원",-100,-1,23,gold);
+          say(timer+"초",-15,-1,24,state.left<1?yellow:paper);
+          say("누적 피해",77,-1,19,"#fff1d2");
+          say(damage,178,-1,26,yellow,"right");
+          badge(-143,14,327,6,"#65506e",2,0);
+          const w=327*clamp(state.left/5);
+          if(w>2)badge(-143,14,w,6,c,2,0);
+        }
+      }
+      g.restore();
+    }
+  }
+  function compactBill(locked){
+    return locked || mode==="demo" || (Festival.watching && players.every(p=>p.show || p.encore));
+  }
+
   function status(p){
     const direct=p.passiveGauge;
     if(direct && Number.isFinite(direct.value) && Number.isFinite(direct.max) && direct.max>0 && direct.label)
@@ -63,10 +224,12 @@ const Feedback=(()=>{
       if(win)return win;
     }
     if(p.lab?.special>0)return {label:"특수 시약",value:p.lab.special,max:2,plate:"reagent"};
-    return null;
+    return subjectGauge(p);
   }
   function meter(p,item=status(p)){
     if(!item||item.plate==="reagent"||mode==="end")return;
+    if(compactBill(mode==="fight"&&Combat12.skillsLocked) && (p.show||p.encore))return;
+    if(["era","coins","traps"].includes(item.plate))return inventory(p,item);
     const t=clamp(item.value/item.max), x=p.i?W-501:501;
     const y=99;
     g.save();g.translate(x,y);
@@ -129,5 +292,5 @@ const Feedback=(()=>{
       g.restore();
     }
   }
-  return {health,ready,glow,status,meter,zoom,contact};
+  return {health,ready,glow,status,meter,zoom,contact,fields,playbill};
 })();

@@ -5,6 +5,8 @@ const sources = {
   vTitle: "assets/shared/title.webp",
   vStage: "assets/shared/arena.webp",
   crowd: "assets/shared/crowd.webp",
+  playhouse: "assets/characters/theater/cut/stage.webp",
+  stageCurtain: "assets/characters/theater/curtain.webp",
 };
 const Roster = (() => {
   const renderers = new Map([
@@ -31,6 +33,13 @@ const Roster = (() => {
     if (!renderer.iconRenderer) {
       sources["normal" + k] = base + menu.normalIcon;
       menu.icons.forEach((file, i) => { sources["skill" + k + "_" + i] = base + file; });
+      // Era zero shares the normal skill icon and its decoded bitmap.
+      pack.heritage?.eraIcons?.forEach((file, i)=>{
+        if(i)sources["era"+k+"_"+i]=base+file;
+      });
+      pack.heritage?.eraUltIcons?.forEach((file, i)=>{
+        if(i)sources["eraUlt"+k+"_"+i]=base+file;
+      });
     }
     return Object.freeze({
       id, pack, base, color, tip, placement, ...renderer,

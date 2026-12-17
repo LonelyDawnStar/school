@@ -143,8 +143,56 @@
     }
   }
 
-  window.drawStage = function drawStage(g, art, t) {
+  // World time stops in a cut-in or pause. Derive the reveal and the curtain
+  // entirely from each owner's combat timers, including overlapping shows.
+  function playhouse(g,art,t,actors){
+    const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+    const reduce=lowMotion.matches;
+    let live=false, close=0;
+    for(const p of actors){
+      if(p.show?.left>0){
+        live=true;
+        close=Math.max(close,smooth(1-p.show.left/.28));
+      }
+      if(p.encore?.left>0)close=Math.max(close,smooth((p.encore.left-.96)/.4));
+    }
+    if(!live && close<=0)return false;
+    // Paint the stage behind both fighters. Curtains part to reveal the roof
+    // unless the other player is still performing on the same stage.
+    if(live){
+      g.drawImage(art.playhouse,0,0,width,height);
+      const shade=g.createLinearGradient(0,54,0,675);
+      shade.addColorStop(0,"#17032615");shade.addColorStop(.53,"#22072e63");
+      shade.addColorStop(1,"#0d05147f");
+      g.fillStyle=shade;g.fillRect(0,0,width,height);
+      const beat=reduce?0:Math.sin(1.62*t);
+      for(const side of [1,-1]){
+        const x=640+side*(246+89*beat),y=545,source=640+side*465;
+        const light=g.createLinearGradient(source,185,x,y);
+        light.addColorStop(0,"#fffbd786");light.addColorStop(1,"#ffdd792d");
+        g.beginPath();g.moveTo(source-11,170);g.lineTo(source+11,170);
+        g.lineTo(x+154,y);g.lineTo(x-154,y);g.closePath();
+        g.fillStyle=light;g.fill();
+        g.beginPath();g.ellipse(x,y,154,19,0,0,tau);
+        g.fillStyle="#ffed9c50";g.fill();
+      }
+      if(!reduce)drawPaper(g,t);
+    }else g.drawImage(art.vStage,0,0,width,height);
+    if(close>0){
+      g.save();
+      if(reduce)g.globalAlpha*=close;
+      const gap=reduce?0:Math.floor(width/2*(1-close));
+      for(const half of [0,1]){
+        const x=half*width/2;
+        g.drawImage(art.stageCurtain,x,0,width/2,height,x+(half?gap:-gap),0,width/2,height);
+      }
+      g.restore();
+    }
+    return true;
+  }
+  window.drawStage = function drawStage(g, art, t, actors) {
     g.save();
+    if(actors && playhouse(g,art,t,actors)){g.restore();return;}
     g.drawImage(art.vStage,0,0,width,height);
     // The new skyline stays fixed. Thin inked clouds drift above the roof.
     g.save();

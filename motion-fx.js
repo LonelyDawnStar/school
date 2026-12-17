@@ -120,7 +120,7 @@
         if (["run","jump","dashBack","dashForward","victory"].includes(pose)) return;
       }
       const ms = e.id==="ball" ? (e.dur-e.ttl)*1000 : phase*sheet.ms;
-      return ShowtimeFX.draw(g,subject,e.id,ms,e.x,e.y,e.dir,subject.pack.scale);
+      return ShowtimeFX.draw(g,subject,e.id,ms,e.x,e.y,e.dir,subject.pack.scale,undefined,e.variant);
     }
     const sheet = eventSheet(e);
     if (!sheet) return drawFX(g, e, phase);

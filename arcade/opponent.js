@@ -130,37 +130,76 @@ const ArcadeAI=(()=>{
         // Advance over a telegraphed low projectile instead of trading into it.
         move=dir;press("jump");return;
       }
+      // Read the animation once it commits. A grab beats guard, a counter
+      // becomes vulnerable after the parry window. Never consult a rival queue.
+      if(level>=2 && !p.y && !p.blockTime && !p.root &&
+        o.cast?.kind==="politics2" && !o.cast.fired &&
+        d<=HeritageCombat.range(o,1) && chance(block)){
+        press("jump");return;
+      }
       if(!p.y && incoming(p,o,d) && chance(block)){
         if(id==="speech-language" && usable(1) && !p.blockTime && d<=298 && !p.wake && chance(skills))
           press("skill2");
-        else if(id==="politics" && usable(0) && !p.blockTime && o.pending && d<=heritage.shot.range &&
-          STRINGS[o.k][o.chain-1].start-(o.duration-o.remain)>.052 && chance(skills)) press("skill1");
+        else if(id==="politics" && usable(0) && !p.blockTime && d<=HeritageCombat.range(p,0) &&
+          o.pending && STRINGS[o.k][o.chain-1].start-(o.duration-o.remain)>.054 && chance(skills))
+          press("skill1");
         else guard=true;
         return;
       }
       if(p.blockTime || chance(idle))return;
       const invulnerable=o.wake>0 || o.recover>0;
-      if(invulnerable || o.cast?.kind==="listen" && level>=3){
+      if(id==="theater" && o.recover>.33 && !p.y && usable(0) && p.dir===dir &&
+         p.traps.length<2 && d<526 && chance(skills)){press("skill1");return;}
+      if(invulnerable || level>=3 && (o.cast?.kind==="listen" ||
+        o.cast?.kind==="politics1" && !o.cast.fired && o.duration-o.remain<.25)){
         if(d>reach-28)move=dir;
         else if(d<reach-65)move=-dir;
         return;
       }
       // Random Call targets a safe distance for all donors. Its draw is
       // deliberately absent here and in all other controller decisions.
-      const maxRange=heritage ? heritage.ult.range-30 : ultReach[id]||400;
-      const opportunity=o.stun || o.lock || o.y || !o.guard || o.hp<=65 || id==="chemistry";
-      const height={calculus:4*(d/820)*(1-d/820)*420+25,literature:180,"speech-language":280,japanese:279,informatics:180,biology:135}[id]??heritage?.ult.height??350;
+      const ultimate=id==="world-history" ? HeritageCombat.ultimateSpec(p) : heritage?.ult;
+      const maxRange=ultimate ? ultimate.range-30 : ultReach[id]||400;
+      const opportunity=o.stun || o.lock || o.y || !o.guard || o.hp<=65 || id==="chemistry" || id==="politics";
+      const height={calculus:4*(d/820)*(1-d/820)*420+25,literature:180,"speech-language":280,japanese:279,informatics:180,biology:135}[id]??ultimate?.height??350;
       if(unlocked && p.meter>=100 && d<=maxRange && o.y<=height &&
         opportunity && p.dir===dir && chance(.36+.64*skills)) { press("ult");return; }
       const closing=(o.moveDir===-dir && !o.lock && !o.guard);
       if(p.dir===dir && !p.y && o.y<145 && unlocked){
-        if(heritage && d>reach && chance(skills)){
-          const {shot,slam}=heritage;
-          const at=slam.at+(!p.root && slam.step || 0);
-          const gap=d-(closing ? 60 : 0);
-          const inLane=gap<=at+slam.radius && (id==="world-history" || gap>=at-slam.radius);
-          if(usable(1) && inLane){press("skill2");return;}
-          if(usable(0) && d<=shot.range){press("skill1");return;}
+        if(heritage && chance(skills)){
+          const first=HeritageCombat.range(p,0), second=HeritageCombat.range(p,1);
+          const gap=Math.max(118,d-(closing ? 60 : 0));
+          if(id==="politics"){
+            // Do not spend the parry as a projectile. Grapple a planted guard
+            // or catch a standing opponent at the end of their recovery.
+            if(!o.y && usable(1) && !p.root && gap<=second &&
+               (o.guard || o.lock || o.blockTime || d>=reach)){
+              press("skill2");return;
+            }
+          }else if(id==="theater"){
+            // Aim ahead of a moving target, plant after a confirmed
+            // ender or outside an incoming rush.
+            const target=o.x+(!o.lock && !o.guard ? 90*o.moveDir : 0);
+            const near=p.traps.some(x=>Math.abs(x-target)<=heritage.slam.radius);
+            if(near && usable(1) && (d>reach || o.lock || o.stun)){press("skill2");return;}
+            const afterPush=p.chain===3 && p.landed && !closing && d>reach;
+            if(usable(0) && (afterPush || gap>=first-95) && gap<=first+100 && p.traps.length<2){press("skill1");return;}
+          }else if(id==="economics"){
+            // Bank the third normal or the advancing uppercut for capital.
+            // Cash in when the enlarged hitbox reaches, or before a knockout.
+            if(usable(1) && p.coins && gap<=second && (p.coins>=2 || o.hp<=90 || !usable(0) && d>reach)){
+              press("skill2");return;
+            }
+            if(usable(0) && !p.root && d>reach && gap<=first){press("skill1");return;}
+          }else if(id==="world-history"){
+            if(d>=reach && usable(0) && gap<=first && !(p.era===1 && p.root)){
+              press("skill1");return;
+            }
+            if(usable(1) && d>=reach && gap<=second){press("skill2");return;}
+          }else if(id==="geography" && d>=reach){
+            if(usable(0) && gap<=first){press("skill1");return;}
+            if(usable(1) && gap<=second){press("skill2");return;}
+          }
         }
         if(id==="art" && d<332 && chance(skills)) {
           const bloom=effects.some(e=>e.kind==="showtime" && e.owner===i && e.id==="skill2");
@@ -224,6 +263,14 @@ const ArcadeAI=(()=>{
         bait=0;
         const useSkills=unlocked && !p.y && chance(skills);
         let route=Links.best(p,o,useSkills);
+        if(heritage && useSkills){
+          // Earn capital before investing, and abandon grounded movement
+          // cancels while rooted. Traps are placed after the ender.
+          const build=id==="economics" && !p.coins && !usable(0);
+          const rush=(id==="world-history" && p.era===1 || id==="economics") && route.includes("6");
+          const grab=id==="politics" && route.includes("7");
+          if(id==="theater" || build || (p.root && (rush || grab)))route=Links.best(p,o,false);
+        }
         if(o.guard && level>=2 && !p.y){
           // Defended moves do chip damage but cannot start a true combo.
           if(d<reach-45 && !p.root && retreat<=0 && chance(.27)){

@@ -313,12 +313,13 @@ const Visual07 = (() => {
     g.restore();
   }
   // Draw the subject's icon in the actual skill slot, independent of player side.
-  function glyph({k,i},j,c){
+  function glyph({k,i,era},j,c){
     const {id,iconRenderer}=Roster[k];
     // Leave the outside corner clear for the controller button, especially RT.
     if(!iconRenderer){
       const size=j===2?42:56, x=(i?-1:1)*(j===2?9:10);
-      g.drawImage(art["skill"+k+"_"+j],x-size/2,-3-size/2,size,size);
+      const alternate=j!==1 && era>0 && art[(j===2?"eraUlt":"era")+k+"_"+era];
+      g.drawImage(alternate||art["skill"+k+"_"+j],x-size/2,-3-size/2,size,size);
       return;
     }
     g.save();
@@ -357,8 +358,8 @@ const Visual07 = (() => {
   function skill(p,j,locked) {
     const {i,k,lab}=p, c=colors[i],x=side(i,210+j*119),left=p.cd[j];
     const next=ScienceArt.hint(lab,j), enhanced=lab?.special>0;
-    const duration=lab?ScienceCombat.rules.charge:
-      Roster[k].id==="biology" && j===1?ScienceCombat.rules.seedCooldown:5+j;
+    const duration=HeritageCombat.profiles[Roster[k].id]?.cd?.[j] ?? (lab?ScienceCombat.rules.charge:
+      Roster[k].id==="biology" && j===1?ScienceCombat.rules.seedCooldown:5+j);
     g.save();g.translate(x,lab?610:627);
     // The extra reagent strip sits below the two skills. Give it its own
     // row without raising the bindings over the character's feet.
@@ -384,7 +385,8 @@ const Visual07 = (() => {
       const top=32-69*clamp(left/duration);
       box(-55,top,112,84,"#040118d9");
       box(-55,top,112,3,snow);
-      say(Math.ceil(left),0,0,44,snow,"center",9);
+      if(duration<2)say((Math.ceil(left*10)/10).toFixed(1),0,0,36,snow,"center",8);
+      else say(Math.ceil(left),0,0,44,snow,"center",9);
     }
     g.restore();
     Feedback.ready(p,j,locked);
@@ -444,7 +446,7 @@ const Visual07 = (() => {
     g.translate(0,-12);glyph(p,2,c);g.translate(0,12);
     say(ready?"MAX":Math.floor(p.meter)+"%",0,23,27,ready?yellow:paper,"center",6);
     badge(-53,43,106,28,ready?yellow:ink,8,3);
-    const label=Roster[k].ultimate;
+    const label=Roster[k].pack.heritage?.eraUltimates?.[p.era] || Roster[k].ultimate;
     say(label,0,58,Math.min(19,95/label.length),ready?ink:snow);
     if(showBinding(i))padKey(Pad.key("RT",i,"fight"),i?39:-39,-41,35);
     if(locked)lockMark(i?-36:36,-32);
@@ -460,6 +462,7 @@ const Visual07 = (() => {
       Feedback.meter(p,gauge);
     }
     if(locked)skillLockCue();
+    Feedback.playbill(locked);
     clock();
   }
   function pause(){

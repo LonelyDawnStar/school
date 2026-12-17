@@ -25,12 +25,12 @@ function arc(a,b,t,height=0){
   return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u-4*height*u*(1-u)};
 }
 // Pass the visual scale used by CCMotion. 'image' optionally bypasses the game's cache.
-function draw(g,subject,key,ms,x,y,dir=1,scale=subject.pack.scale,image){
+function draw(g,subject,key,ms,x,y,dir=1,scale=subject.pack.scale,image,variant=0){
   const s=subject.pack.fx[key];
   if(!s||ms<0||!Number.isFinite(ms))return false;
   if(!image&&typeof MotionAssets!=="undefined")image=MotionAssets.get(s.file,subject.base);
   const elapsed=key==="ball"?ms%s.ms:ms;
-  return !!image&&subject.fxRenderer.draw(g,s,image,elapsed,x,y,dir,scale*(s.recommendedScale??1));
+  return !!image&&subject.fxRenderer.draw(g,s,image,elapsed,x,y,dir,scale*(s.recommendedScale??1),variant);
 }
 // Wind-up keys are in the original 384 px actor cells. At the active cel
 // always defer to the pack's contact mark. No inferred motion between poses.

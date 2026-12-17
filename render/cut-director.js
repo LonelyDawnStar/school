@@ -2,12 +2,14 @@
 const CutDirector = (() => {
   "use strict";
   // Loader scoped to a renderer, shared across the gallery, matches and mirrors.
-  function layerLoader(loaded, files, bind) {
+  function layerLoader(loaded, files, bind, shared) {
     const pending = new Map();
     return function load(id, base) {
       if (loaded.has(id)) return Promise.resolve();
       if (pending.has(id)) return pending.get(id);
       const images = files(id).map(name => new Promise((resolve, reject) => {
+        const ready = shared?.(id, name);
+        if (ready) return resolve(ready);
         const image = new Image();
         image.decoding = "async";
         image.onload = () => {

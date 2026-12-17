@@ -160,7 +160,7 @@ function shakeArena() {
   g.translate(W/2,H/2);
   g.scale(1+r/540,1+r/540);
   g.translate(-W/2,-H/2);
-  drawStage(g,art,world);
+  drawStage(g,art,world,players);
   g.restore();
 }
 // Draw the actual earlier pose at its previous position in either direction.
@@ -206,7 +206,7 @@ function arena(elapsed=0) {
   g.save();
   if (Knockout.active()) Knockout.shake(elapsed);
   if (kick && !lowMotion.matches) shakeArena();
-  else drawStage(g, art, world);
+  else drawStage(g, art, world, players);
   Presentation.shade();
   // Keep body, hands, particles and collision space under one camera.
   // The upper HUD stays fixed as both fighters come into view at jump height.
@@ -230,6 +230,7 @@ function arena(elapsed=0) {
   for (const h of pillars) drawFX(g,{kind:"hist",...h,y:ground},0);
   NewFX.hazards(true);
   ScienceView.hazards(true);
+  Feedback.fields();
   paintEffects(true);
   // The attacking hand and its prop stay together in front of the target.
   const striking = p => p.remain && p.action===32 && !p.stun;
@@ -359,6 +360,7 @@ function help() {
   guideTabs();
 }
 let gallerySplash = false;
+globalThis.galleryEra = 0;
 function galleryImageKey() {
   return (gallerySplash ? "splash" : "design")+galleryK;
 }
@@ -366,6 +368,7 @@ function toggleIllustration() {
   gallerySplash = !gallerySplash;
 }
 function gallerySwitch(n) {
+  globalThis.galleryEra = 0;
   gallerySplash = false;
   galleryFull = false;
   galleryMode = n;
@@ -373,6 +376,33 @@ function gallerySwitch(n) {
   galleryTime = 0;
   cursor = n;
   Cinema.review();
+}
+function gallerySelectEra(index) {
+  const names=Roster[galleryK].pack.heritage?.eraUltimates;
+  if(galleryMode!==2 || !names)return;
+  globalThis.galleryEra=(index+names.length)%names.length;
+  galleryTime=0;
+  galleryPlay=true;
+  Cinema.review();
+}
+function galleryEraTabs(k) {
+  const {pack,color}=Roster[k];
+  const ultimates=pack.heritage?.eraUltimates;
+  if(!ultimates)return;
+  // Keep these selectors outside the film and hide them in fullscreen.
+  const x=66;
+  say("시대 선택",x,164,21,paper);
+  say(Pad.usingKeyboard()?"W·S로 변경":"상하로 변경",x,190,16,yellow);
+  ultimates.forEach((title,i)=>{
+    const y=264+118*i, picked=i===globalThis.galleryEra;
+    badge(x-54,y-52,108,106,ink,9,3);
+    badge(x-53,y-54,106,104,picked?color:"#2d244a",9,3,picked?ink:"#77658c");
+    const icon=art[i?"eraUlt"+k+"_"+i:"skill"+k+"_2"];
+    if(icon)g.drawImage(icon,x-21,y-48,42,42);
+    say(["이집트","로마","조선"][i],x,y+7,21,picked?ink:paper);
+    say(title,x,y+31,15,picked?ink:"#ddd2ea");
+    buttons.push({x:x-53,y:y-54,w:106,h:104,pointerOnly:true,fn:()=>gallerySelectEra(i)});
+  });
 }
 function galleryStep(step) {
   const count=sequences.length+ScienceView.reactions(Roster[galleryK]).length;
@@ -499,7 +529,7 @@ function heritageGallery(track,behind,ms,x,y,dir,zoom,compact=false) {
       scale*=.73;
     }
   }
-  ShowtimeFX.draw(g,subject,sample.key,sample.ms,x+dir*dx*zoom,y+dy*zoom,dir,scale);
+  ShowtimeFX.draw(g,subject,sample.key,sample.ms,x+dir*dx*zoom,y+dy*zoom,dir,scale,undefined,sample.variant);
 }
 function galleryTrack(k,id,action,reaction) {
   const key=reaction??action;
@@ -642,6 +672,7 @@ function gallery() {
     box(133, 85, 1014, 570, c);
     if (galleryMode === 2) {
       Cinema.paint(k, frame, 139, 91, 1002, 558);
+      galleryEraTabs(k);
       buttons.push({
         x: 139,
         y: 91,

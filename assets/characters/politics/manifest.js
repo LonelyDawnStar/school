@@ -1,9 +1,9 @@
 (globalThis.CharacterPacks ??= []).push({
   "id": "politics",
   "style": "heritage",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "color": "#43cf86",
-  "tip": "원탁으로 버티고 의사봉으로 반격",
+  "tip": "공격에는 반격, 방어에는 잡기",
   "placement": [
     0.7125,
     0.3975,
@@ -26,9 +26,9 @@
       "role": "원탁의 전략가",
       "labels": [
         "원탁 강타",
-        "협상의 문장",
-        "의사봉",
-        "균형의 판결"
+        "거부권",
+        "불신임",
+        "권력 이양"
       ],
       "model": "menu/model.webp",
       "splash": "menu/splash.webp",
@@ -47,37 +47,37 @@
     "count": 192,
     "subjects": {
       "politics": {
-        "name": "균형의 판결",
-        "video": "cut/ultimate-hd.mp4",
-        "fallbackSound": "cut/score.mp3",
+        "name": "권력 이양",
+        "video": "cut/encore.mp4",
+        "fallbackSound": "cut/encore.mp3",
         "layers": [
           "cut/stage.webp",
-          "cut/poses-0.webp",
-          "cut/poses-1.webp",
-          "cut/finale.webp"
+          "cut/actor-0.webp",
+          "cut/actor-1.webp",
+          "cut/motifs.webp"
         ],
         "opening": [
           0,
-          43
+          45
         ],
         "actor": [
-          36,
-          144
+          45,
+          124
         ],
         "finale": [
-          128,
+          108,
           192
         ],
         "beats": [
           5,
           18,
-          36,
-          58,
-          80,
-          99,
-          118,
-          138,
-          166
+          45,
+          66,
+          87,
+          100,
+          115,
+          140,
+          168
         ]
       }
     }
@@ -820,8 +820,8 @@
             ],
             "ms": 63,
             "grip": [
-              339,
-              179
+              330,
+              194
             ]
           },
           {
@@ -923,8 +923,8 @@
             ],
             "ms": 54,
             "grip": [
-              329,
-              285
+              326,
+              294
             ]
           },
           {
@@ -1026,8 +1026,8 @@
             ],
             "ms": 48,
             "grip": [
-              296,
-              91
+              294,
+              94
             ]
           },
           {
@@ -1163,7 +1163,7 @@
         ]
       },
       "skill1": {
-        "label": "협상의 문장",
+        "label": "거부권",
         "ms": 480,
         "repeat": "once",
         "file": "motion/skill1.webp",
@@ -1223,8 +1223,8 @@
             ],
             "ms": 51,
             "grip": [
-              340,
-              171
+              296,
+              188
             ]
           },
           {
@@ -1266,7 +1266,7 @@
         ]
       },
       "skill2": {
-        "label": "의사봉",
+        "label": "불신임",
         "ms": 560,
         "repeat": "once",
         "file": "motion/skill2.webp",
@@ -1326,8 +1326,8 @@
             ],
             "ms": 69,
             "grip": [
-              317,
-              295
+              322,
+              142
             ]
           },
           {
@@ -1369,7 +1369,7 @@
         ]
       },
       "ultimate": {
-        "label": "균형의 판결",
+        "label": "권력 이양",
         "ms": 550,
         "repeat": "once",
         "file": "motion/ultimate.webp",
@@ -1442,8 +1442,8 @@
             ],
             "ms": 69,
             "grip": [
-              334,
-              206
+              332,
+              134
             ]
           },
           {
@@ -1862,14 +1862,14 @@
       "file": "fx/skill1.webp",
       "character": "politics",
       "action": "skill1",
-      "label": "협상의 문장",
+      "label": "거부권",
       "size": [
-        176,
-        168
+        232,
+        192
       ],
       "pivot": [
-        86,
-        77
+        108,
+        96
       ],
       "cols": 4,
       "count": 16,
@@ -1904,22 +1904,22 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "협상의 문장 · 문장을 부딪쳐 펼치는 원탁",
-      "origin": "bash",
+      "cue": "거부권 · 발동 지점에 나타나는 효과",
+      "origin": "chest",
       "fps": 40
     },
     "skill2": {
       "file": "fx/skill2.webp",
       "character": "politics",
       "action": "skill2",
-      "label": "의사봉",
+      "label": "불신임",
       "size": [
-        312,
-        312
+        328,
+        320
       ],
       "pivot": [
-        160,
-        277
+        165,
+        280
       ],
       "cols": 4,
       "count": 20,
@@ -1958,23 +1958,23 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "의사봉 · 지면 기준 100ms에 충격",
+      "cue": "불신임 · 지면 기준 동작",
       "origin": "ground",
       "fps": 40,
-      "impactMs": 100
+      "impactMs": 125
     },
     "ultimate": {
       "file": "fx/ultimate.webp",
       "character": "politics",
       "action": "ultimate",
-      "label": "균형의 판결",
+      "label": "권력 이양",
       "size": [
         416,
-        392
+        376
       ],
       "pivot": [
         203,
-        195
+        186
       ],
       "cols": 4,
       "count": 24,
@@ -2017,59 +2017,60 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "균형의 판결 · 적중점에서 펼쳐지는 문양",
+      "cue": "권력 이양 · 적중점에서 펼쳐지는 문양",
       "origin": "opponent chest",
       "fps": 36
     }
   },
+  "fxRevision": "e3f877587f4d",
   "heritage": {
     "origins": {
       "normal1": {
         "frame": 3,
         "ms": 100,
         "grip": [
-          339,
-          179
+          330,
+          194
         ]
       },
       "normal2": {
         "frame": 3,
         "ms": 128,
         "grip": [
-          329,
-          285
+          326,
+          294
         ]
       },
       "normal3": {
         "frame": 3,
         "ms": 180,
         "grip": [
-          296,
-          91
+          294,
+          94
         ]
       },
       "skill1": {
         "frame": 3,
         "ms": 150,
         "grip": [
-          340,
-          171
+          296,
+          188
         ]
       },
       "skill2": {
         "frame": 3,
         "ms": 165,
         "grip": [
-          317,
-          295
+          322,
+          142
         ]
       },
       "ultimate": {
         "frame": 4,
         "ms": 211,
         "grip": [
-          334,
-          206
+          332,
+          134
         ]
       }
     },
@@ -2080,7 +2081,42 @@
       "skill1": "audio/skill1.ogg",
       "skill2": "audio/skill2.ogg",
       "ultimate": "audio/ultimate.ogg"
+    },
+    "start": {
+      "sheet": "victory",
+      "count": 3,
+      "edges": [
+        0,
+        24,
+        48,
+        80
+      ],
+      "frames": [
+        {
+          "rect": [
+            384,
+            384,
+            384,
+            384
+          ]
+        },
+        {
+          "rect": [
+            768,
+            384,
+            384,
+            384
+          ]
+        },
+        {
+          "rect": [
+            1152,
+            384,
+            384,
+            384
+          ]
+        }
+      ]
     }
-  },
-  "fxRevision": "789d5704ce7d"
+  }
 });

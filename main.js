@@ -130,6 +130,8 @@ function menuInput(input) {
     else if (galleryMode === 0 && has("A")) toggleIllustration();
     else if (galleryMode === 1 && (has("Up") || has("Down")))
       galleryStep(has("Up") ? -1 : 1);
+    else if (galleryMode === 2 && (has("Up") || has("Down")))
+      gallerySelectEra(globalThis.galleryEra+(has("Up") ? -1 : 1));
     else if (galleryMode === 1 && has("X")) flipGallery();
     else if (galleryMode === 2 && has("X")) {
       Cinema.stop();
@@ -269,7 +271,9 @@ function loop(now) {
 // menu taps, controller changes and direct URLs, even while still decoding.
 const artRequests = new Map();
 function loadArtwork(name) {
-  const url = sources[name];
+  const file = sources[name];
+  const glyph = file?.includes('/hud/glyph/') && Roster.find(s=>s.pack.heritage && file.startsWith(s.base));
+  const url = glyph ? file+'?v='+glyph.pack.version : file;
   // HUD, guide and gallery can share one PNG under different display keys.
   if (artRequests.has(url)) return artRequests.get(url).then(image => {
     art[name] = image;

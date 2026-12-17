@@ -20,11 +20,11 @@ const Battle = (() => {
     art:["설치 · 밀어내기",3,452,730,"sine"],
     music:["박자 연계",3,523,784,"triangle"],
     "physical-education":["토스 · 스파이크",2,211,570,"square"],
-    "world-history":["왕복 투사체",3,391,784,"triangle"],
-    geography:["장거리 · 띄우기",3,783,1175,"sine"],
-    politics:["방패 · 근접 압박",4,294,147,"square"],
-    economics:["튕기는 금화 · 돌진",4,659,1318,"triangle"],
-    theater:["지연 공격 · 견제",4,493,739,"sine"],
+    "world-history":["문명 교체 · 변칙",4,391,784,"triangle"],
+    geography:["빙판 · 태풍 제어",3,783,1175,"sine"],
+    politics:["반격 · 잡기",4,294,147,"square"],
+    economics:["코인 축적 · 강화",3,659,1318,"triangle"],
+    theater:["무대 설치 · 기습",4,493,739,"sine"],
   };
   function profile(k){return profiles[Roster[k].id]||["균형형",3,550,280,"triangle"];}
   function chime(k,select=false){

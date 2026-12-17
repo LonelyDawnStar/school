@@ -1,39 +1,56 @@
-// The five subjects share contact markers with the gallery. A copied finisher
-// borrows the donor's profile and graphics, never its player or controller.
+// The five performers share contact timing with their motion atlases. All
+// field changes, delayed hits and curtain calls are owned by fightTick.
 const HeritageCombat = (() => {
   "use strict";
   const EPS=1e-8;
   const history="world-history", geo="geography", pol="politics", econ="economics", stage="theater";
+  const relics=[
+    {range:520,power:90,push:-140},
+    {range:450,power:110,push:108,step:220},
+    {range:790,power:120,push:89}
+  ];
+  const legacies=[
+    {name:"모래의 심판",range:730,power:285,push:18,height:228},
+    {name:"군단의 진격",range:640,power:300,push:156,height:236},
+    {name:"신기전",range:915,power:261,push:74,height:290}
+  ];
+  const investments=[
+    {range:240,power:76,push:30},
+    {range:344,power:97,push:60},
+    {range:370,power:119,push:46},
+    {range:430,power:146,push:98}
+  ];
   const profiles={
     [history]:{
-      damage:[45,40,60], reach:[242,254,278], push:[14,16,92], tones:[408,820],
-      shot:{range:530,power:86,push:38,life:.72}, slam:{at:380,radius:82,power:124,push:80},
-      ult:{range:760,power:285,push:96,height:228},
-      notes:["유물로 세 번","왕복 중 한 번","낙하 전 이동 가능","지정한 곳에 폭발"]
+      damage:[45,40,60],reach:[242,254,278],push:[14,16,92],tones:[408,820],cd:[5,6],
+      shot:relics[0], slam:{range:305,power:95,push:148},
+      ult:legacies[0],
+      notes:["3타로 문명 전환","모래 · 방패 · 화포","밀어내고 전환","문명별 궁극기"]
     },
     [geo]:{
-      damage:[41,42,57], reach:[252,267,286], push:[13,18,112], tones:[552,1130],
-      shot:{range:650,power:90,push:26,life:.56}, slam:{at:296,radius:128,power:123,push:18,lift:true},
-      ult:{range:830,power:280,push:114,height:160},
-      notes:["지구의로 밀어내기","물결치는 고리","중거리 띄우기","전진하는 파도"]
+      damage:[41,42,57],reach:[252,267,286],push:[13,18,112],tones:[552,1130],cd:[5,6],
+      shot:{range:560,power:83,push:22,duration:3.5},
+      slam:{range:510,power:110,push:0,duration:.78,radius:220},
+      ult:{range:790,power:282,push:114,height:265},
+      notes:["바람 3연타","미끄러운 빙판","태풍으로 당기기","띄우고 내리꽂기"]
     },
     [pol]:{
-      damage:[49,43,62], reach:[244,260,276], push:[12,18,96], tones:[231,510],
-      shot:{range:296,power:95,push:58,life:.30}, slam:{at:175,radius:75,power:140,push:115},
-      ult:{range:550,power:300,push:126,height:252},
-      notes:["방패로 세 번","정면 평타 1회 차단","근접 강타","가까울 때 판결"]
+      damage:[49,43,62],reach:[244,260,276],push:[12,18,96],tones:[231,510],cd:[4,6],
+      shot:{range:352,power:135,push:55}, slam:{range:332,power:129,push:102,step:128},
+      ult:{range:380,power:305,push:126,height:22},
+      notes:["방패와 주먹","정면 공격 반격","방어 관통 잡기","근거리 필살 잡기"]
     },
     [econ]:{
-      damage:[42,43,60], reach:[245,264,282], push:[13,16,82], tones:[725,1230],
-      shot:{range:600,power:84,push:32,life:.50}, slam:{at:150,radius:65,power:115,push:33,lift:true,step:120},
-      ult:{range:730,power:275,push:95,height:212},
-      notes:["계산기 연타","한 번 튀는 동전","전진 후 띄우기","멀리서 피해 증가"]
+      damage:[42,43,60],reach:[245,264,282],push:[13,16,82],tones:[725,1230],cd:[4.5,6],
+      shot:{range:445,power:93,push:42,step:200}, slam:investments[0],
+      ult:{range:730,power:280,push:95,height:212},
+      notes:["3타로 코인 획득","돌진 적중 시 +1","최대 3코인 소비","금화 폭격"]
     },
     [stage]:{
-      damage:[43,45,57], reach:[255,273,292], push:[14,16,96], tones:[349,988],
-      shot:{range:560,power:96,push:46,life:.45,delay:.11}, slam:{at:260,radius:100,power:110,push:0},
-      ult:{range:695,power:290,push:88,height:300},
-      notes:["왕홀로 세 번","잠시 후 출발","중거리 끌어오기","공중까지 장악"]
+      damage:[43,45,57],reach:[255,273,292],push:[14,16,96],tones:[349,988],cd:[1.05,5],
+      shot:{range:460,power:0}, slam:{range:610,power:115,push:38,radius:145},
+      ult:{range:680,power:235,push:88,height:300},
+      notes:["왕홀 3연타","장치 2개 설치","차례대로 작동","5초 피해의 5%"]
     }
   };
   const descriptions=Object.fromEntries(Object.entries(profiles).map(([id,s])=>[id,s.notes]));
@@ -43,187 +60,344 @@ const HeritageCombat = (() => {
     const [x,y]=heritage.origins[move].grip;
     return {dx:(x-pivot[0])*scale,dy:(y-pivot[1])*scale};
   }
-  // The muzzle may cross a close target. Test the whole first swept segment
-  // from the actor, then only the interval travelled since the previous tick.
-  const radius=40;
-  function flight(id,start,range,u){
-    if(id===pol)return {dx:range,dy:-145};
-    const t=id===history ? Math.sin(u*Math.PI) : u;
-    const dx=start.dx+(range-start.dx)*t;
-    const dy=start.dy+(-136-start.dy)*clamp(u*5);
-    if(id===geo)return {dx,dy:dy+43*Math.sin(u*2*Math.PI)};
-    if(id===econ){
-      const y=u<.47 ? start.dy-(start.dy+34)*(u/.47)**2 :
-        -34-105*Math.sin((u-.47)/.53*Math.PI);
-      return {dx,dy:y};
-    }
-    return {dx,dy};
+  function init(p){
+    const id=Roster[p.k].id;
+    if(id===history)p.era=0;
+    if(id===econ)p.coins=0;
+    if(id===stage)p.traps=[];
   }
-  const life=(s,key)=>key==="skill1"?profiles[s.id].shot.life:s.pack.fx[key].ms/1000;
+  function range(p,slot){
+    const id=Roster[p.k].id;
+    if(!slot && id===history)return relics[p.era??0].range;
+    if(slot && id===econ)return investments[Math.min(3,p.coins||0)].range;
+    if(slot && id===stage && !p.traps?.length)return 179;
+    return profiles[id][slot?"slam":"shot"].range;
+  }
+  function ultimateSpec(p){
+    const id=Roster[p.k].id;
+    return id===history?legacies[p.era??0]:profiles[id]?.ult;
+  }
+  function life(s,key){return s.pack.fx[key].ms/1000;}
   function previewDuration(s,move){
     const action=s.pack.characters[s.id][move], mark=s.pack.heritage.origins[move];
-    return mark ? Math.max(action.ms,mark.ms+life(s,keyFor(move))*1000) : action.ms;
+    return mark ? Math.max(action.ms,mark.ms+s.pack.fx[keyFor(move)].ms) : action.ms;
   }
-  function preview(s,move,ms){
+  function preview(s,move,ms,variant=0){
     const mark=s.pack.heritage.origins[move];
     if(!mark || ms<mark.ms)return null;
-    const key=keyFor(move), conf=profiles[s.id], t=(ms-mark.ms)/1000, duration=life(s,key);
-    if(t>=duration)return null;
-    const u=t/duration;
+    const key=keyFor(move), age=ms-mark.ms, id=s.id;
+    if(age>=s.pack.fx[key].ms)return null;
     let point;
-    if(key==="skill1"){
-      const delay=conf.shot.delay||0;
-      point=flight(s.id,grip(s,move),s.id===pol?185:310,clamp((t-delay)/(duration-delay)));
-    }else if(key==="skill2")point={dx:Math.min(225,conf.slam.at),dy:0};
-    else if(key==="ultimate")point={dx:s.id===geo?102+195*clamp(t/.43):260,dy:-130};
+    if(key==="skill1")point={dx:id===geo?240:id===stage?215:162,dy:id===geo||id===stage?0:-136};
+    else if(key==="skill2")point={dx:190,dy:0,variant:id===econ?3:0};
+    else if(key==="ultimate")point={dx:230,dy:-130};
     else point=grip(s,move);
-    return {key,ms:u*s.pack.fx[key].ms,...point};
+    return {key,ms:age,variant,...point};
   }
   const distance=(a,o)=>(o.x-a.x)*a.dir;
   const ahead=(a,d)=>clamp(a.x+d*a.dir,68,W-68);
-  const close=(a,o,d,h)=>distance(a,o)>=0 && distance(a,o)<=d && o.y<=h;
-  function cue(s,p,key,x,y,dir){
-    return effect("showtime",p,life(s,key),{id:key,owner:p.i,k:subjectIndex(s.id),x,y,dir,audio:key});
+  const close=(a,o,d,h)=>distance(a,o)>=0 && distance(a,o)<=d+EPS && o.y<=h;
+  function cue(s,p,key,x,y,dir,variant=0){
+    return effect("showtime",p,life(s,key),{id:key,owner:p.i,k:subjectIndex(s.id),x,y,dir,audio:key,variant});
   }
   function normalFX(p,n){
     const s=Roster[p.k],move="normal"+n,{dx,dy}=grip(s,move);
     cue(s,p,keyFor(move),p.x+dx*p.dir,ground-p.y+dy,p.dir);
   }
-  // Each attack keeps its own origin even if the caster changes facing.
-  const pending=[];
-  function shoot(a,spec,s){
-    const {p,x,dir}=a,o=players[1-p.i],start=grip(s,"skill1");
-    if(s.id===pol){
-      const connect=close(a,o,spec.range,178);
-      cue(s,p,"skill1",connect?o.x:ahead(a,185),ground-145,dir);
-      if(connect)hit(p,spec.power,spec.push,{dir,contactY:ground-145});
+  const earn=p=>{p.coins=Math.min(5,p.coins+1)};
+  function confirm(p,o,n){
+    if(n!==3)return;
+    if(p.era!=null)p.era=(p.era+1)%3;
+    if(p.coins!=null)earn(p);
+  }
+  const later=[],zones=[],shows=[];
+  // Every entry is independent of the current facing and of subsequently
+  // cancelled animations. Clear them all on a round restart or practice swap.
+  function schedule(delay,run){later.push({at:world+delay,run});}
+  function reset(){later.length=zones.length=shows.length=0;}
+  function zone(a,kind,x,radius,duration){
+    zones.push({kind,owner:a.p.i,x,radius,duration,left:duration,born:world});
+  }
+  function fields(dt){
+    for(let i=zones.length-1;i>=0;i--){
+      const z=zones[i],o=players[1-z.owner];
+      z.left=z.duration-(world-z.born);
+      if(z.left<EPS){zones.splice(i,1);continue;}
+      if(z.kind!=="typhoon" || o.recover || o.wake || o.dash || o.arc || o.guard || o.y>195)continue;
+      const dx=z.x-o.x;
+      if(Math.abs(dx)<=z.radius)o.x=clamp(o.x+clamp(dx,-310*dt,310*dt),100,1180);
+    }
+  }
+  // Ice changes stopping distance only. Guard, dash, jump and attacking
+  // always respond immediately. Normal movement outside the strip is untouched.
+  function slide(p,move,dt,free){
+    if(!free || p.y || p.stepTime || !zones.some(z=>z.kind==="ice" && z.owner!==p.i && Math.abs(p.x-z.x)<=z.radius)){
+      p.slide=0;return;
+    }
+    if(move){p.slide=move*358;return;}
+    if(!p.slide)return;
+    const next=Math.sign(p.slide)*Math.max(0,Math.abs(p.slide)-1160*dt);
+    p.x+=(p.slide+next)*.5*dt;
+    p.slide=next||0;
+  }
+  function historyMove(a,o,slot){
+    const {s,p,dir,spec,variant}=a;
+    if(slot){
+      cue(s,p,"skill2",ahead(a,166),ground,dir);
+      p.era=(p.era+1)%3;
+      if(close(a,o,spec.range,171))hit(p,spec.power,spec.push,{dir});
       return;
     }
-    const path=Math.min(spec.range-radius,dir>0?W-64-x:x-64);
-    const fx=cue(s,p,"skill1",x+start.dx*dir,ground+start.dy,dir);
-    pending.push({...a,type:"shot",s,spec,start,path,fx,last:0,born:world});
-  }
-  function tickShot(a,t,o){
-    const {p,spec,s,dir,fx}=a;
-    const delay=spec.delay||0;
-    if(t+EPS<delay)return false;
-    const u=clamp((t-delay)/(spec.life-delay));
-    const {dx,dy}=flight(s.id,a.start,a.path,u);
-    fx.x=a.x+dx*dir;fx.y=ground+dy;
-    const d=distance(a,o), high=o.y+232;
-    // Preserve the full reach even when a simulation step straddles the turn.
-    const turning=s.id===history && u>=.5 && !a.turned;
-    if(turning)a.turned=true;
-    const limit=turning ? a.path : Math.max(a.last,dx);
-    const crossing=d>=Math.max(0,Math.min(a.last,dx)-radius) && d<=limit+radius+EPS;
-    const back=dx<a.last;
-    a.last=dx;
-    if(crossing && o.y<=-dy+12 && -dy<=high && !o.wake && !o.recover){
-      fx.x=o.x;
-      // Shorten the tail without skipping the current visual frame.
-      if(fx.ttl>.072){
-        fx.dur*=.072/fx.ttl;
-        fx.ttl=.072;
-      }
-      hit(p,spec.power,spec.push,{dir:back?-dir:dir,contactY:fx.y});
-      return true;
+    if(variant===2){
+      const start=grip(s,"skill1");
+      const fx=cue(s,p,"skill1",p.x+start.dx*dir,ground+start.dy,dir,2);
+      const launch=world, span=Math.min(.48,life(s,"skill1")*.95);
+      let last=0;
+      const travel=()=>{
+        const t=clamp((world-launch)/span);
+        const dx=start.dx+(spec.range-38-start.dx)*t, h=136+65*Math.sin(t*Math.PI);
+        fx.x=a.x+dx*dir;fx.y=ground-h;
+        const d=distance(a,o);
+        if(d>=Math.max(0,last-38)&&d<=dx+38+EPS&&o.y<=h+15&&!o.wake&&!o.recover){
+          hit(p,spec.power,spec.push,{dir,contactY:fx.y});fx.ttl=Math.min(fx.ttl,.08);return;
+        }
+        last=dx;
+        if(t<1 && fx.x<1280 && fx.x>0)schedule(0,travel);
+      };
+      travel();return;
     }
-    return u>=1-EPS;
-  }
-  function slam(a,spec,s){
-    const {p,dir}=a,o=players[1-p.i];
-    // The pyramid marks the current position. All other slams commit to
-    // a lane, leaving a space to approach or retreat through.
-    const dx=s.id===history ? clamp(distance(a,o),118,spec.at) : spec.at;
-    const x=a.x+dir*dx;
-    cue(s,p,"skill2",clamp(x,68,W-68),ground,dir);
-    pending.push({...a,spec,s,type:"slam",target:x,born:world});
-  }
-  function tickSlam(a,t,o){
-    if(t+EPS<.10)return false;
-    const {p,dir,spec,s}=a, gap=distance(a,o);
-    if(gap>=0 && Math.abs(o.x-a.target)<=spec.radius+EPS && o.y<=(spec.lift?152:217)){
-      const pull=s.id===stage && !o.guard ? -clamp(gap-155,0,120) : spec.push;
-      hit(p,spec.power,pull,{dir,lift:!!spec.lift});
+    const reach=spec.range-(spec.step||0);
+    cue(s,p,"skill1",ahead(a,variant?155:232),ground-133,dir,variant);
+    if(close(a,o,reach,180)){
+      const push=variant?spec.push:o.guard?0:-clamp(distance(a,o)-151,0,-spec.push);
+      hit(p,spec.power,push,{dir});
     }
+  }
+  function climate(a,o,slot){
+    const {s,p,dir,spec}=a, radius=slot?spec.radius:spec.range/2;
+    const x=a.x+(spec.range-radius)*dir;
+    cue(s,p,slot?"skill2":"skill1",clamp(x,68,W-68),ground,dir);
+    zone(a,slot?"typhoon":"ice",x,radius,spec.duration);
+    if(!slot){
+      if(close(a,o,spec.range,65))hit(p,spec.power,spec.push,{dir});
+    }else schedule(.1,()=>{
+      if(Math.abs(o.x-x)<=radius+EPS && o.y<=195)hit(p,spec.power,0,{dir});
+    });
+  }
+  function veto(p,attacker,options){
+    const age=p.duration-p.remain;
+    if(this.used||age+EPS<.045||age>=.32||options.counter||options.ultimate||
+       !close(this,attacker,this.spec.range,205))return false;
+    this.used=this.fired=true;this.counterReady=false;
+    if(this.shown){
+      this.shown.x=attacker.x;
+      this.shown.y=ground-attacker.y-135;
+    }else cue(this.s,p,"skill1",attacker.x,ground-attacker.y-135,this.dir);
+    hit(p,this.spec.power,this.spec.push,{dir:this.dir,counter:true});
     return true;
   }
-  function intercept(p,attacker,options){
-    const t=p.duration-p.remain;
-    if(!options.normal || this.used || t+EPS<.04 || t>=this.active || distance(this,attacker)<0)return false;
-    this.used=true;
-    effect("block",p,.20,{x:p.x+this.dir*76,y:ground-143});
-    tone(275,93,.1,"triangle");
-    return true;
+  function grab(a,o,ultimate){
+    const {p,dir,spec}=a, reach=spec.range-(spec.step||0);
+    if(!close(a,o,reach,ultimate?spec.height:8)||o.recover||o.wake||o.hp<=0)return;
+    // A throw bypasses guard and counter stances. An airborne target escapes.
+    o.guard=false;o.justUntil=-1;
+    o.cast?.stop?.();o.cast=null;
+    clearCommands(o);o.lock=o.remain=o.stepTime=o.arc=o.dash=o.recoil=0;
+    o.pending=false;o.volley=null;o.vy=0;
+    o.x=clamp(a.x+dir*124,100,1180);
+    o.stun=o.stunSpan=.13;
+    const start=world;
+    const toss=()=>{
+      const u=clamp((world-start)/.125);
+      o.y=76*Math.sin(Math.PI*u);
+      if(u<1-EPS){schedule(0,toss);return;}
+      o.y=0;
+      hit(p,spec.power,spec.push,{dir,ultimate,contactY:ground-60});
+    };
+    schedule(0,toss);
+  }
+  function business(a,o,slot){
+    const {s,p,dir,spec,variant}=a;
+    if(!slot){
+      cue(s,p,"skill1",ahead(a,127),ground-132,dir);
+      if(close(a,o,spec.range-spec.step,155)&&hit(p,spec.power,spec.push,{dir,lift:true}))earn(p);
+      return;
+    }
+    p.coins-=variant;
+    const x=ahead(a,clamp(distance(a,o),120,spec.range));
+    cue(s,p,"skill2",x,ground,dir,variant);
+    if(variant===2){
+      if(close(a,o,spec.range,172))hit(p,51,0,{dir,series:"invest"});
+      schedule(.12,()=>{if(close(a,o,spec.range,172))hit(p,spec.power-51,spec.push,{dir,lift:true,series:"invest"})});
+    }else if(variant===3){
+      schedule(.12,()=>{if(close(a,o,spec.range,240)&&Math.abs(x-o.x)<=145)hit(p,spec.power,spec.push,{dir})});
+    }else if(close(a,o,spec.range,163))hit(p,spec.power,spec.push,{dir});
+  }
+  function direct(a,o,slot){
+    const {s,p,dir,spec}=a;
+    if(!slot){
+      const x=ahead(a,clamp(distance(a,o),124,spec.range));
+      if(p.traps.length===2)p.traps.shift();
+      p.traps.push(x);
+      // A placement does no direct damage. Allow a step or normal during
+      // recovery, after the device and the first stage cue have appeared.
+      p.lock=Math.max(0,.305-(p.duration-p.remain));
+      cue(s,p,"skill1",x,ground,dir);
+      return;
+    }
+    const traps=p.traps.splice(0);
+    if(!traps.length){
+      cue(s,p,"skill2",ahead(a,132),ground,dir);
+      if(close(a,o,179,130))hit(p,50,16,{dir});return;
+    }
+    const series={};
+    let contacts=0;
+    traps.forEach((x,i)=>{
+      schedule(.22*i,()=>cue(s,p,"skill2",x,ground,dir));
+      schedule(.1+.22*i,()=>{
+        if(Math.abs(o.x-x)<=spec.radius && o.y<=227){
+          hit(p,contacts?65:spec.power,spec.push,{dir,series});
+          contacts++;
+        }
+      });
+    });
   }
   function skill(p,slot){
-    const s=Roster[p.k], move=slot?"skill2":"skill1", spec=profiles[s.id];
-    const {characters,heritage}=s.pack;
-    p.cd[slot]=5+slot;
-    p.lock=characters[s.id][move].ms/1000;
+    const s=Roster[p.k], {id}=s, cfg=profiles[id], move=slot?"skill2":"skill1";
+    const variant=id===history&&!slot?p.era:id===econ&&slot?Math.min(p.coins,3):0;
+    const spec=id===history&&!slot?relics[variant]:id===econ&&slot?investments[variant]:slot?cfg.slam:cfg.shot;
+    const counter=id===pol&&!slot;
+    p.cd[slot]=cfg.cd[slot];
+    p.lock=s.pack.characters[id][move].ms/1000;
     p.vy=0;
     animate(p,48+8*slot,p.lock);
-    p.cast={kind:s.id+(slot+1),active:heritage.origins[move].ms/1000,x:p.x,
-      threat:slot ? spec.slam.at+spec.slam.radius+(spec.slam.step||0) : (s.id===pol ? spec.shot.range : 275),
-      dir:p.dir,fired:false,intercept:!slot && s.id===pol?intercept:undefined,
+    p.cast={kind:id+(slot+1),active:s.pack.heritage.origins[move].ms/1000,x:p.x,dir:p.dir,
+      s,spec,variant,threat:id===stage ? (slot&&!p.traps.length?179:0) : counter?0:spec.range, fired:false,intercept:counter?veto:undefined,
       tick(p,o,t){
         if(this.fired)return;
-        if(slot && spec.slam.step && !ScienceCombat.rooted(p)){
-          const step=spec.slam.step*(1-(1-clamp(t/this.active))**2);
+        if(counter){
+          this.counterReady=t+EPS>=.045 && t<.32;
+          if(t+EPS>=this.active&&!this.shown){
+            this.shown=cue(s,p,move,ahead(this,127),ground-132,this.dir);
+          }
+          if(t+EPS>=.32)this.fired=true;
+          return;
+        }
+        if(spec.step&&!ScienceCombat.rooted(p)){
+          const step=spec.step*(1-(1-clamp(t/this.active))**2);
           p.x=ahead(this,Math.max(distance(this,p),Math.min(step,distance(this,o)-118)));
         }
         if(t+EPS<this.active)return;
         this.fired=true;
-        const origin={p,x:p.x,dir:this.dir};
-        if(slot)slam(origin,spec.slam,s);
-        else shoot(origin,spec.shot,s);
+        const a={s,spec,p,dir:this.dir,x:p.x,variant};
+        if(id===history)historyMove(a,o,slot);
+        if(id===geo)climate(a,o,slot);
+        if(id===pol){cue(s,p,move,ahead(a,128),ground,this.dir);grab(a,o,false);}
+        if(id===econ)business(a,o,slot);
+        if(id===stage)direct(a,o,slot);
       }};
   }
-  function finish(s,p,o=players[1-p.i]){
-    const wait=s.pack.heritage.origins.ultimate.ms/1000;
-    pending.push({type:"ultimate",s,p,x:p.x,dir:p.dir,born:world+wait,
-      spec:profiles[s.id].ult,target:o.x});
+  function openShow(p){
+    const show={left:5,damage:0,start:world};
+    shows.push({p,show});p.show=show;
   }
-  function tickUlt(a,t,o){
-    const {p,s,spec,dir}=a;
-    if(t+EPS<0)return false;
-    const d=distance(a,o);
-    if(s.id===geo){
-      const u=clamp(t/.43),dx=105+(spec.range-105)*u;
-      if(!a.fx)a.fx=cue(s,p,"ultimate",a.x,ground-118,dir);
-      a.fx.x=a.x+dx*dir;
-      if(d<dx-90 || d>Math.min(spec.range,dx+64) || o.y>spec.height)return u>=1;
-    }else if(s.id===history){
-      if(!a.fx){
-        a.target=a.x+clamp((a.target-a.x)*dir,85,spec.range-90)*dir;
-        a.fx=cue(s,p,"ultimate",a.target,ground-130,dir);
+  function credit(p,power){
+    // Damage is already reduced by guard, perfect guard, shields and lost HP.
+    // In practice a second ultimate can start before the first show closes.
+    for(const row of shows)if(row.p===p && world-row.show.start<=5+EPS)row.show.damage+=power;
+  }
+  function settle(p,show){
+    const o=players[1-p.i], damage=show.damage, bonus=Math.round(damage*.05);
+    if(p.show===show)p.show=null;
+    p.encore={left:1.5,damage,bonus};
+    tone(523,1046,.25,"triangle");
+    if(!bonus || o.hp<=0)return;
+    // Commission on confirmed damage is exact even through a guard or wake-up.
+    // It cannot interrupt another move, add a third hit or earn another bonus.
+    const power=Math.min(o.hp,bonus), guard=o.guard;
+    o.guard=false;
+    const opt={ultimate:true,dir:p.dir,pulse:true};
+    registerHit(p,o,power,opt);
+    Battle.contact(p,o,power,opt,false);
+    o.guard=guard;
+    o.hp-=power;
+    effect("hit",o,.32,{damage:power,dir:p.dir,y:ground-o.y-130,impactKind:p.lastContact,
+      strength:1,ultimate:true,k:p.k});
+  }
+  function legacy(a,o,fx,era){
+    const {p,dir,spec}=a;
+    // Sand drags the opponent to the caster. The legion covers one another
+    // with overlapping shield bashes. The hwacha fires five separate volleys.
+    const hits=[[73,212],[66,75,159],[43,43,43,43,89]][era];
+    const step=[.21,.12,.09][era];
+    const strike=i=>{
+      if(!close(a,o,spec.range,spec.height))return;
+      const last=i===hits.length-1;
+      let push=last?spec.push:0;
+      if(era===0&&!last&&!o.guard)push=-clamp(distance(a,o)-180,0,305);
+      if(era===1&&!last){
+        // The advancing shield line carries the target ahead. The initial
+        // range check is made once for the charge, never increased on a miss.
+        push=34;
+        a.x+=dir*push;
       }
-      if(t+EPS<.18)return false;
-      if(!close(a,o,spec.range,spec.height) || Math.abs(o.x-a.target)>100)return true;
-    }else{
-      const caught=close(a,o,spec.range,spec.height);
-      cue(s,p,"ultimate",caught?o.x:ahead(a,260),ground-130-(caught?o.y:0),dir);
-      if(!caught)return true;
-    }
-    const bonus=s.id===econ && d>=480 ? 20:0;
-    hit(p,spec.power+bonus,spec.push,{dir,ultimate:true});
-    return true;
+      fx.x=o.x;
+      hit(p,hits[i],push,{dir,ultimate:true,pulse:!last,knockdown:last});
+    };
+    hits.forEach((_,i)=>i?schedule(i*step,()=>strike(i)):strike(i));
   }
-  function tick(){
-    for(let j=pending.length-1;j>=0;j--){
-      const a=pending[j],t=world-a.born,o=players[1-a.p.i];
-      const done=a.type==="ultimate"?tickUlt(a,t,o):a.type==="shot"?tickShot(a,t,o):tickSlam(a,t,o);
-      if(done)pending.splice(j,1);
+  function finish(s,p){
+    const era=s.id===history && Roster[p.k].id===history ? p.castEra??p.era??0 : 0;
+    if(s.id===history)delete p.castEra;
+    const spec=s.id===history?legacies[era]:profiles[s.id].ult, o=players[1-p.i], dir=p.dir;
+    const a={p,s,dir,spec,x:p.x};
+    if(s.id===stage)openShow(p);
+    schedule(s.pack.heritage.origins.ultimate.ms/1000,()=>{
+      const caught=close(a,o,spec.range,spec.height);
+      const fx=cue(s,p,"ultimate",caught?o.x:ahead(a,247),ground-130-(caught?o.y:0),dir,era);
+      if(s.id===pol)return grab(a,o,true);
+      if(s.id===stage){
+        let power=spec.power;
+        for(const x of p.traps?.splice(0)||[]){
+          cue(s,p,"skill2",x,ground,dir);
+          if(Math.abs(o.x-x)<=profiles[stage].slam.radius && o.y<=218)power+=30;
+        }
+        if(caught)hit(p,power,spec.push,{dir,ultimate:true});
+        return;
+      }
+      if(!caught)return;
+      if(s.id===history)return legacy(a,o,fx,era);
+      const amounts=s.id===geo?[92,spec.power-92]:[75,67,spec.power-142];
+      const step=s.id===geo?.235:.133;
+      const strike=i=>{
+        if(!close(a,o,spec.range,spec.height))return;
+        const last=i===amounts.length-1;
+        fx.x=o.x;
+        if(last && s.id===geo)o.vy=-885;
+        hit(p,amounts[i],last?spec.push:0,{dir,ultimate:true,pulse:!last,
+          lift:!last&&i===0,knockdown:last});
+      };
+      amounts.forEach((_,i)=>i?schedule(i*step,()=>strike(i)):strike(i));
+    });
+  }
+  function tick(dt){
+    if(zones.length)fields(dt);
+    for(let i=later.length-1;i>=0;i--){
+      if(later[i].at>world+EPS)continue;
+      later.splice(i,1)[0].run();
+    }
+    for(const p of players)if(p.encore&&(p.encore.left-=dt)<=EPS)p.encore=null;
+    for(let i=shows.length-1;i>=0;i--){
+      const {p,show}=shows[i];
+      show.left=5-(world-show.start);
+      if(show.left>EPS)continue;
+      shows.splice(i,1);
+      settle(p,show);
     }
   }
   function incoming(p){
-    for(const a of pending){
-      if(a.p.i===p.i)continue;
-      if(a.type==="shot" && Math.abs(a.fx.x-p.x)<175)return true;
-      if(a.type==="slam" && Math.abs(a.target-p.x)<=a.spec.radius)return true;
-      if(a.type==="ultimate" && close(a,p,a.spec.range,a.spec.height))return true;
-    }
-    return false;
+    if(zones.some(z=>z.kind==="typhoon" && z.owner!==p.i && Math.abs(p.x-z.x)<=z.radius))return true;
+    return players.some(o=>o.i!==p.i && o.cast?.kind===stage+"2" && o.traps.some(x=>Math.abs(p.x-x)<=145));
   }
   for(const s of Roster){
     if(!s.pack.heritage)continue;
@@ -234,11 +408,12 @@ const HeritageCombat = (() => {
       n.start=s.pack.heritage.origins[move].ms/1000;
       n.duration=s.pack.characters[s.id][move].ms/1000;
     });
-    registerCombat(s.id,{normals,normalFX,skill,groundOnly:[true,true],
-      mobility:cfg.slam.step?["skill2"]:[], tones:cfg.tones,
-      resolve:(p,o)=>finish(s,p,o),
-      // All subjects use the same queue. Advance and reset it exactly once.
-      ...(s.id===history?{tick,reset:()=>{pending.length=0;}}:{})});
+    registerCombat(s.id,{normals,normalFX,confirm,init,skill,groundOnly:[true,true],
+      mobility:s.id===pol?["skill2"]:s.id===econ?["skill1"]:[],tones:cfg.tones,
+      prepare:s.id===history?p=>{p.castEra=p.era}:undefined,
+      resolve:p=>finish(s,p),
+      // One global scheduler for projectiles, traps and post-cut scenes.
+      ...(s.id===history?{tick,reset}:{})});
   }
-  return Object.freeze({preview,previewDuration,descriptions,profiles,incoming});
+  return Object.freeze({preview,previewDuration,descriptions,profiles,incoming,range,ultimateSpec,zones,slide,credit,earn});
 })();

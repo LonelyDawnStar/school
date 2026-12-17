@@ -35,7 +35,7 @@ function collectInputs() {
     const commands = Combat12.skillsLocked ? ["hit"] : ["ult","skill1","skill2","hit"];
     // A root rejects movement skills at the input edge. A late press cannot
     // spend a cooldown or trigger a delayed dash after the vines disappear.
-    const blocked = ScienceCombat.rooted(p) && Combat[p.k].mobility;
+    const blocked = ScienceCombat.rooted(p) && (p.era===1 ? ["skill1"] : Combat[p.k].mobility);
     const name = commands.find(a=>taps.has(key[a]) && !(blocked && blocked.includes(a)));
     if (!name) continue;
     if (ShowtimeCombat.capture(p,name)) continue;

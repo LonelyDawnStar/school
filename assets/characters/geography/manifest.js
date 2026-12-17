@@ -1,9 +1,9 @@
 (globalThis.CharacterPacks ??= []).push({
   "id": "geography",
   "style": "heritage",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "color": "#2fe4be",
-  "tip": "경도 고리로 거리를 조절하고 빙하로 차단",
+  "tip": "얼음 위에 태풍으로 끌어당기기",
   "placement": [
     0.7225,
     0.385,
@@ -23,12 +23,12 @@
   "menu": {
     "geography": {
       "name": "지리",
-      "role": "공간 탐험가",
+      "role": "기후 조율사",
       "labels": [
-        "지축 회전",
-        "경도 고리",
-        "빙하 융기",
-        "하나의 지구"
+        "편서풍",
+        "한랭전선",
+        "열대저기압",
+        "대기 대순환"
       ],
       "model": "menu/model.webp",
       "splash": "menu/splash.webp",
@@ -47,37 +47,37 @@
     "count": 192,
     "subjects": {
       "geography": {
-        "name": "하나의 지구",
-        "video": "cut/ultimate-hd.mp4",
-        "fallbackSound": "cut/score.mp3",
+        "name": "대기 대순환",
+        "video": "cut/encore.mp4",
+        "fallbackSound": "cut/encore.mp3",
         "layers": [
           "cut/stage.webp",
-          "cut/poses-0.webp",
-          "cut/poses-1.webp",
-          "cut/finale.webp"
+          "cut/actor-0.webp",
+          "cut/actor-1.webp",
+          "cut/motifs.webp"
         ],
         "opening": [
           0,
-          43
+          45
         ],
         "actor": [
-          36,
-          144
+          45,
+          124
         ],
         "finale": [
-          128,
+          108,
           192
         ],
         "beats": [
           5,
           18,
-          36,
-          58,
-          80,
-          99,
-          118,
-          138,
-          166
+          45,
+          66,
+          87,
+          100,
+          115,
+          140,
+          168
         ]
       }
     }
@@ -760,7 +760,7 @@
         ]
       },
       "normal1": {
-        "label": "지축 회전 · 1",
+        "label": "편서풍 · 1",
         "ms": 360,
         "repeat": "once",
         "file": "motion/normal1.webp",
@@ -820,8 +820,8 @@
             ],
             "ms": 63,
             "grip": [
-              321,
-              138
+              332,
+              136
             ]
           },
           {
@@ -863,7 +863,7 @@
         ]
       },
       "normal2": {
-        "label": "지축 회전 · 2",
+        "label": "편서풍 · 2",
         "ms": 330,
         "repeat": "once",
         "file": "motion/normal2.webp",
@@ -923,8 +923,8 @@
             ],
             "ms": 54,
             "grip": [
-              347,
-              245
+              340,
+              260
             ]
           },
           {
@@ -966,7 +966,7 @@
         ]
       },
       "normal3": {
-        "label": "지축 회전 · 3",
+        "label": "편서풍 · 3",
         "ms": 460,
         "repeat": "once",
         "file": "motion/normal3.webp",
@@ -1026,8 +1026,8 @@
             ],
             "ms": 48,
             "grip": [
-              289,
-              67
+              290,
+              84
             ]
           },
           {
@@ -1163,7 +1163,7 @@
         ]
       },
       "skill1": {
-        "label": "경도 고리",
+        "label": "한랭전선",
         "ms": 480,
         "repeat": "once",
         "file": "motion/skill1.webp",
@@ -1223,8 +1223,8 @@
             ],
             "ms": 51,
             "grip": [
-              320,
-              139
+              296,
+              256
             ]
           },
           {
@@ -1266,7 +1266,7 @@
         ]
       },
       "skill2": {
-        "label": "빙하 융기",
+        "label": "열대저기압",
         "ms": 560,
         "repeat": "once",
         "file": "motion/skill2.webp",
@@ -1326,8 +1326,8 @@
             ],
             "ms": 69,
             "grip": [
-              305,
-              306
+              296,
+              122
             ]
           },
           {
@@ -1369,7 +1369,7 @@
         ]
       },
       "ultimate": {
-        "label": "하나의 지구",
+        "label": "대기 대순환",
         "ms": 550,
         "repeat": "once",
         "file": "motion/ultimate.webp",
@@ -1442,8 +1442,8 @@
             ],
             "ms": 69,
             "grip": [
-              350,
-              208
+              272,
+              60
             ]
           },
           {
@@ -1724,7 +1724,7 @@
       "file": "fx/basic.webp",
       "character": "geography",
       "action": "normal1",
-      "label": "지축 회전 1타",
+      "label": "편서풍 1타",
       "size": [
         216,
         168
@@ -1762,7 +1762,7 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "지축 회전 1타 · 첫 타격 궤적",
+      "cue": "편서풍 1타 · 첫 타격 궤적",
       "origin": "original grip",
       "fps": 48
     },
@@ -1770,7 +1770,7 @@
       "file": "fx/basic2.webp",
       "character": "geography",
       "action": "normal2",
-      "label": "지축 회전 2타",
+      "label": "편서풍 2타",
       "size": [
         224,
         200
@@ -1808,7 +1808,7 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "지축 회전 2타 · 두 번째 휘두름",
+      "cue": "편서풍 2타 · 두 번째 휘두름",
       "origin": "original grip",
       "fps": 48
     },
@@ -1816,7 +1816,7 @@
       "file": "fx/basic3.webp",
       "character": "geography",
       "action": "normal3",
-      "label": "지축 회전 3타",
+      "label": "편서풍 3타",
       "size": [
         232,
         224
@@ -1854,7 +1854,7 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "지축 회전 3타 · 마지막 올려치기",
+      "cue": "편서풍 3타 · 마지막 올려치기",
       "origin": "original grip",
       "fps": 40
     },
@@ -1862,14 +1862,14 @@
       "file": "fx/skill1.webp",
       "character": "geography",
       "action": "skill1",
-      "label": "경도 고리",
+      "label": "한랭전선",
       "size": [
-        232,
-        160
+        336,
+        128
       ],
       "pivot": [
-        152,
-        76
+        168,
+        106
       ],
       "cols": 4,
       "count": 16,
@@ -1893,7 +1893,7 @@
         375,
         400
       ],
-      "repeat": "loop",
+      "repeat": "once",
       "anchor": "point",
       "offset": [
         0,
@@ -1904,22 +1904,22 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "경도 고리 · 중심에서 반복되는 발사체",
-      "origin": "projectile",
+      "cue": "한랭전선 · 발동 지점에 나타나는 효과",
+      "origin": "ground",
       "fps": 40
     },
     "skill2": {
       "file": "fx/skill2.webp",
       "character": "geography",
       "action": "skill2",
-      "label": "빙하 융기",
+      "label": "열대저기압",
       "size": [
-        304,
-        320
+        344,
+        272
       ],
       "pivot": [
-        151,
-        280
+        168,
+        232
       ],
       "cols": 4,
       "count": 20,
@@ -1958,7 +1958,7 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "빙하 융기 · 지면 기준 100ms에 충격",
+      "cue": "열대저기압 · 지면 기준 동작",
       "origin": "ground",
       "fps": 40,
       "impactMs": 100
@@ -1967,14 +1967,14 @@
       "file": "fx/ultimate.webp",
       "character": "geography",
       "action": "ultimate",
-      "label": "하나의 지구",
+      "label": "대기 대순환",
       "size": [
-        416,
-        392
+        400,
+        384
       ],
       "pivot": [
-        211,
-        197
+        201,
+        193
       ],
       "cols": 4,
       "count": 24,
@@ -2017,59 +2017,60 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "하나의 지구 · 적중점에서 펼쳐지는 문양",
+      "cue": "대기 대순환 · 적중점에서 펼쳐지는 문양",
       "origin": "opponent chest",
       "fps": 36
     }
   },
+  "fxRevision": "40ec2b9c60ff",
   "heritage": {
     "origins": {
       "normal1": {
         "frame": 3,
         "ms": 100,
         "grip": [
-          321,
-          138
+          332,
+          136
         ]
       },
       "normal2": {
         "frame": 3,
         "ms": 128,
         "grip": [
-          347,
-          245
+          340,
+          260
         ]
       },
       "normal3": {
         "frame": 3,
         "ms": 180,
         "grip": [
-          289,
-          67
+          290,
+          84
         ]
       },
       "skill1": {
         "frame": 3,
         "ms": 150,
         "grip": [
-          320,
-          139
+          296,
+          256
         ]
       },
       "skill2": {
         "frame": 3,
         "ms": 165,
         "grip": [
-          305,
-          306
+          296,
+          122
         ]
       },
       "ultimate": {
         "frame": 4,
         "ms": 211,
         "grip": [
-          350,
-          208
+          272,
+          60
         ]
       }
     },
@@ -2080,7 +2081,42 @@
       "skill1": "audio/skill1.ogg",
       "skill2": "audio/skill2.ogg",
       "ultimate": "audio/ultimate.ogg"
+    },
+    "start": {
+      "sheet": "victory",
+      "count": 3,
+      "edges": [
+        0,
+        24,
+        48,
+        80
+      ],
+      "frames": [
+        {
+          "rect": [
+            384,
+            384,
+            384,
+            384
+          ]
+        },
+        {
+          "rect": [
+            768,
+            384,
+            384,
+            384
+          ]
+        },
+        {
+          "rect": [
+            1152,
+            384,
+            384,
+            384
+          ]
+        }
+      ]
     }
-  },
-  "fxRevision": "a4608973a833"
+  }
 });

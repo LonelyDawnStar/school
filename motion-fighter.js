@@ -121,6 +121,18 @@ globalThis.MotionFighter = (() => {
     const { id, ms } = pose(p);
     const same=players.length===2 && players[0].k===players[1].k;
     const outline=same ? (p.i===0 ? "#1268ff" : "#ff167d") : null;
+    // At rest the same three poses settle back into the idle stance. Sample
+    // simulation time, so pausing, hitstop and different refresh rates agree.
+    const start=Roster[p.k].pack.heritage?.start;
+    if(start && (id==='run'||id==='idle'||id==='tired')){
+      const span=start.edges[start.count];
+      const time=id==='run'?ms:span-.001-1000*(world-p.brakedAt);
+      if(time>=0 && time<span){
+        const cel=sheet(p.k,start.sheet);
+        const frame=start.edges.findIndex(edge=>edge>time)-1;
+        if(cel && CCMotion.draw(g,cel.image,start,frame,p.x,ground-p.y,p.dir,SCALE,outline))return true;
+      }
+    }
     const view={ceiling,vy:p.dash ? p.vy : 0,outline};
     return draw(p.k,id,ms,p.x,ground-p.y,p.dir,SCALE,true,view) ||
       (same && id!=="idle" && draw(p.k,"idle",0,p.x,ground-p.y,p.dir,SCALE,false,view));

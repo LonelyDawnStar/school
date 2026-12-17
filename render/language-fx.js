@@ -11,7 +11,7 @@
     }
     return lo;
   }
-  function draw(ctx, sheet, image, elapsed, x, y, dir = 1, scale = 1) {
+  function draw(ctx, sheet, image, elapsed, x, y, dir = 1, scale = 1, variant = 0) {
     const frame = frameAt(sheet, elapsed);
     if (frame < 0 || !image || image.complete === false || image.naturalWidth === 0) return false;
     const [w,h] = sheet.size, [px,py] = sheet.pivot, [dx,dy] = sheet.offset;
@@ -21,7 +21,10 @@
     ctx.save();
     ctx.translate(x + side*dx*scale, y + dy*scale);
     ctx.scale(facing*scale, scale);
-    ctx.drawImage(image, w*(frame%sheet.cols), h*Math.floor(frame/sheet.cols), w,h,-px,-py,w,h);
+    // Variants share the same timeline, pivot, and decoded atlas.
+    const start = Number.isInteger(variant) && variant > 0 && variant < sheet.variants ?
+      variant * Math.ceil(sheet.count/sheet.cols) : 0;
+    ctx.drawImage(image, w*(frame%sheet.cols), h*(start+Math.floor(frame/sheet.cols)), w,h,-px,-py,w,h);
     ctx.restore();
     return true;
   }

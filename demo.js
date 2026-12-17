@@ -28,11 +28,13 @@ const SHOWCASE = [
   {id:"art",rival:"music",x:[490,660],title:"스텐실 · 덧칠",keys:[7,6],cues:[.35,1]},
   {id:"music",rival:"physical-education",x:[490,670],title:"스타카토 · 화음",keys:[6,5],cues:[.35,.88]},
   {id:"physical-education",rival:"art",x:[404,739],title:"슬라이딩 토스 · 스파이크",keys:[6,7],cues:[.35,.68]},
-  {id:"world-history",rival:"geography",x:[524,756],title:"태양의 인장 · 피라미드 낙하",keys:[6,7],cues:[.35,1]},
-  {id:"geography",rival:"politics",x:[495,780],title:"경도 고리 · 빙하 융기",keys:[6,7],cues:[.35,1]},
-  {id:"politics",rival:"economics",x:[565,715],title:"협상의 문장 · 의사봉",keys:[6,7],cues:[.35,1]},
-  {id:"economics",rival:"theater",x:[528,752],title:"금화 발행 · 상승 곡선",keys:[6,7],cues:[.35,1]},
-  {id:"theater",rival:"world-history",x:[534,746],title:"가면 투척 · 붉은 장막",keys:[6,7],cues:[.35,1]},
+  // Stance swap follows the Egyptian pull; the investment spends the coin just earned.
+  {id:"world-history",rival:"geography",x:[450,803],title:"문명의 유산 · 시대 전환",keys:[6,7],cues:[.35,1.18]},
+  {id:"geography",rival:"politics",x:[465,815],title:"한랭전선 · 열대저기압",keys:[6,7],cues:[.35,1.05]},
+  {id:"politics",rival:"economics",x:[555,725],title:"거부권 · 불신임",keys:[6,7],cues:[.37,1.16],rivalHitAt:.41},
+  {id:"economics",rival:"theater",x:[476,804],title:"수익 창출 · 대규모 투자",keys:[6,7],cues:[.35,1.18]},
+  // Respect the trap recharge. The performer sets both devices, then calls the cue.
+  {id:"theater",rival:"world-history",x:[490,790],title:"무대 설치 ×2 · 액션!",keys:[6,6,7],cues:[.32,1.54,2.23],duration:3.96},
 ].filter(({id,rival})=>subjectIndex(id)>=0 && subjectIndex(rival)>=0);
 let reel=null;
 function firstDemoFor(id) {

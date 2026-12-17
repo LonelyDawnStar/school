@@ -28,14 +28,30 @@ const Cinema = (() => {
     }
     return clip.frames;
   }
-  function prepare(k) {
-    const clip = media[k];
+  // Match and gallery share illustrated layers, but variants have independent
+  // decoders. An opponent switching eras must not replace the playing movie.
+  function formFor(k) {
+    const r=Roster[k];
+    if (!r.pack?.cut?.subjects?.[r.id]?.forms) return 0;
+    const v=mode==='gallery'?globalThis.galleryEra:
+      mode==='cut' && players[cutOwner]?.k===k?players[cutOwner].castEra:0;
+    return v===1||v===2 ? v : 0;
+  }
+  const alternates = new Map();
+  function decoder(k,form) {
+    if (!form) return media[k];
+    const key=k+':'+form;
+    if (!alternates.has(key))alternates.set(key,{});
+    return alternates.get(key);
+  }
+  function prepare(k, form = formFor(k)) {
+    const clip = decoder(k,form),r=Roster[k];
     if (!clip.video) {
       const v = document.createElement("video");
       v.playsInline = true;
       v.preload = "auto";
       v.volume = 0.82;
-      v.src = Roster[k].movie;
+      v.src = form ? r.base+r.pack.cut.subjects[r.id].forms[form].video : r.movie;
       v.load();
       clip.video = v;
     }
@@ -55,9 +71,9 @@ const Cinema = (() => {
     const {cutRenderer, id} = Roster[k];
     return media[k].missing || cutRenderer.ready(id);
   }
-  function drawStill(ctx, k, frame) {
+  function drawStill(ctx, k, frame, form) {
     const {cutRenderer, id, name, color, ultimate} = Roster[k];
-    if (cutRenderer.draw(ctx, id, frame)) return true;
+    if (cutRenderer.draw(ctx, id, frame, form)) return true;
     // Last resort when the media cannot be decoded. Never switch to old art.
     ctx.save();
     ctx.fillStyle = ink;
@@ -74,7 +90,7 @@ const Cinema = (() => {
     ctx.fillText(name, 640, 290);
     ctx.fillStyle = color;
     ctx.font = "112px Pop";
-    ctx.fillText(ultimate, 640, 425);
+    ctx.fillText(Roster[k].pack?.heritage?.eraUltimates?.[form]??ultimate, 640, 425);
     ctx.restore();
     return false;
   }
@@ -98,17 +114,18 @@ const Cinema = (() => {
   }
   window.addEventListener("pagehide", () => {
     stop();
-    for (const clip of media) {
+    for (const clip of [...media,...alternates.values()]) {
       if (clip.scoreURL) URL.revokeObjectURL(clip.scoreURL);
       clip.scoreURL = clip.audio = clip.scoreData = null;
     }
   });
   function start(k, offset = 0) {
     stop();
-    prepare(k);
-    const v = media[k].video,
+    const form=formFor(k);
+    prepare(k,form);
+    const v = decoder(k,form).video,
       id = token;
-    current = { k, v, stamp: performance.now() - offset * 1000, failed: false };
+    current = { k, v, form, stamp: performance.now() - offset * 1000, failed: false };
     const subject = Roster[k];
     if (mode === "cut" && ["physics", "chemistry", "biology"].includes(subject.id)) {
       // Select a picture source per activation. The video still owns audio.
@@ -119,7 +136,8 @@ const Cinema = (() => {
     async function playScore() {
       // Reuse the same audio element across seeks. On HTTP a single short
       // blob keeps the score seekable even on servers without range support.
-      const clip = media[k], file = Roster[k].score;
+      const clip = decoder(k,form);
+      const file = form ? subject.base+subject.pack.cut.subjects[subject.id].forms[form].fallbackSound : subject.score;
       if (!clip.audio) {
         if (window.location?.protocol?.startsWith("http")) {
           clip.scoreData ??= fetch(file).then(r => r.ok ? r.blob() : null).catch(() => null);
@@ -214,8 +232,10 @@ const Cinema = (() => {
       return;
     }
     prepareFrames(k);
-    if (cacheKey !== k + ":" + frame) {
-      cacheKey = drawStill(cg, k, frame) ? k + ":" + frame : "";
+    const form=current?.k===k?current.form:formFor(k);
+    const key=k+":"+form+":"+frame;
+    if (cacheKey !== key) {
+      cacheKey = drawStill(cg, k, frame, form) ? key : "";
     }
     g.drawImage(sample, x, y, w, h);
   }
@@ -331,6 +351,7 @@ const Cinema = (() => {
   }
   function switchActor(dir = 1) {
     galleryK = nextSubject(galleryK, dir);
+    globalThis.galleryEra=0;
     if (galleryAction>=sequences.length) galleryAction=0;
     if (galleryMode !== 2 || galleryPlay) galleryTime = 0;
     else if (galleryTime >= durationFor(galleryK))
