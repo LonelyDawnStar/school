@@ -325,6 +325,10 @@ function effect(kind, p, dur, extras = {}) {
   if (kind==="showtime" && event.audio) globalThis.ShowtimeAudio?.play(event.k,event.audio);
   return event;
 }
+// A performance owns the ultimate slot until the curtain has opened.
+function gainMeter(p,amount) {
+  if (!p.show && !p.encore) p.meter=Math.min(100,p.meter+amount);
+}
 function hit(p, damage, push, options = {}) {
   const o = players[1 - p.i];
   if (o.wake>0 || o.recover>0 || o.hp<=0) return false;
@@ -341,8 +345,8 @@ function hit(p, damage, push, options = {}) {
   const air = o.y>0 || p.y>0;
   const contactX = o.x, direction = options.dir || Math.sign(o.x - p.x) || p.dir;
   o.hp = Math.max(0, o.hp - power);
-  o.meter = Math.min(100, o.meter + power * 0.16);
-  if (damage < 200 && !options.ultimate) p.meter = Math.min(100, p.meter + power * 0.1);
+  gainMeter(o,power * 0.16);
+  if (damage < 200 && !options.ultimate) gainMeter(p,power * 0.1);
   o.recoil=perfect?0:1;
   o.force=direction*push*(o.guard ? .25 : 1);
   if (o.guard) {
@@ -398,7 +402,7 @@ function resolve(now=performance.now()) {
   if (mode !== "cut") return;
   const p = players[cutOwner], o = players[1 - cutOwner];
   Combat[p.k].resolve(p, o, (o.x - p.x) * p.dir);
-  if (practice) p.meter = 100;
+  if (practice && !p.show) p.meter = 100;
   // Resolve the existing impact exactly once, including a pre-cut guard.
   change("fight");
   Combat12.start(now);

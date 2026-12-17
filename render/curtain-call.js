@@ -64,18 +64,30 @@ const CurtainCall = (() => {
     const playersDue=players.filter(p=>p.encore);
     if(!playersDue.length || t<=closeMs)return;
     const pair=playersDue.length===2, reduce=lowMotion.matches;
-    const enter=ramp(closeMs,655,t),exit=ease(ramp(1620,1790,t));
+    const enter=ramp(closeMs,HeritageCombat.landMs,t),exit=ease(ramp(1620,1790,t));
     const paid=t>=HeritageCombat.strikeMs;
     const beat=ramp(HeritageCombat.strikeMs,1200,t);
     const pulse=reduce?0:Math.sin(beat*Math.PI)*(1-beat);
     const light=reduce?0:ease(enter);
     const width=962,height=width*art.curtainScore.height/art.curtainScore.width;
-    const rise=reduce?0:1-enter;
-    const zoom=reduce?1:1-.19*rise**3+.053*Math.sin(Math.PI*enter)-.08*exit+.017*pulse;
+    // A diagonal throw gathers speed before contact. Recoil and sparks
+    // share the landing beat, independently of the later damage reveal.
+    const flight=reduce?0:1-enter*(.62+.38*enter);
+    const age=t-HeritageCombat.landMs;
+    const rebound=reduce||age<0?0:Math.exp(-age/64)*Math.sin(age*.053);
+    if(!reduce && age>=0 && age<285){
+      const u=age/285;
+      for(const side of [-1,1])for(let j=0;j<13;j++){
+        const a=j*2.4, spread=(1-(1-u)**3)*(84+8*(j%6));
+        glint(640+side*(433+spread*Math.cos(a)),520+spread*Math.sin(a)+100*u*u, (1-u)*(8+j%5*3));
+      }
+    }
+    const zoom=reduce?1:1-.41*flight+.046*rebound-.08*exit+.017*pulse;
     g.save();
     g.globalAlpha=ease(ramp(closeMs,closeMs+130,t))*(1-exit);
-    g.translate(640,349+rise**3*150-(reduce?0:exit*128));
-    g.scale(zoom,zoom);
+    g.translate(640-1020*flight+18*rebound,349-520*flight+12*rebound-(reduce?0:exit*128));
+    g.rotate(-.31*flight+.034*rebound);
+    g.scale(zoom,zoom-.12*rebound);
     g.save();
     g.shadowBlur=26;g.shadowOffsetY=13;g.shadowColor="#080319d9";
     g.drawImage(art.curtainScore,-width/2,-height/2,width,height);

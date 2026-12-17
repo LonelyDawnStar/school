@@ -109,7 +109,7 @@ const Battle = (() => {
     row.max=Math.max(row.max,p.combo.hits);
     if(perfect){
       stats[o.i].guards++;
-      o.justUntil=-1;o.meter=Math.min(100,o.meter+bonus);
+      o.justUntil=-1;gainMeter(o,bonus);
       signal(o,"PERFECT GUARD!",5,colors[0]);
       tone(930,1840,.18,"sine");tone(577,1190,.28,"triangle");
     }else if(!o.guard){

@@ -434,7 +434,28 @@ const Visual07 = (() => {
       say(gauge.label,cx,y+25,19,"#eeb4ff");
     }
   }
+  function performanceClock(p,left){
+    const fraction=clamp(left/5),gold=left<=1?"#ff6848":"#ffda61";
+    const start=-Math.PI/2;
+    g.save();
+    g.translate(side(p.i,82),632);
+    circle(0,0,60,ink,4);
+    circle(0,0,51,"#30132e",10,"#633048");
+    g.beginPath();
+    g.arc(0,0,51,start,start+fraction*2*Math.PI);
+    g.strokeStyle=gold;g.lineWidth=10;g.stroke();
+    for(let i=0;i<5;i++){
+      box(-1.5,-57,3,12,ink);
+      g.rotate(Math.PI*2/5);
+    }
+    say("남은 시간",0,-19,15,"#ffeac2","center",0,0);
+    say((Math.ceil(left*10-1e-7)/10).toFixed(1)+"초",0,10,35,paper,"center",3);
+    badge(-53,43,106,28,"#6f152c",8,3,gold);
+    say("대단원",0,58,19,gold);
+    g.restore();
+  }
   function ultimate(p,locked){
+    if(p.show || p.encore)return performanceClock(p,p.show?.left || 0);
     const {i,k}=p,x=side(i,82),y=632,ready=p.meter>=100,c=ready?yellow:colors[i];
     g.save();g.translate(x,y);
     if(ready && !locked)Feedback.glow();

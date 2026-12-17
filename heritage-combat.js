@@ -304,12 +304,12 @@ const HeritageCombat = (() => {
   }
   function credit(p,power){
     // Damage is already reduced by guard, perfect guard, shields and lost HP.
-    // In practice a second ultimate can start before the first show closes.
     for(const row of shows)if(row.p===p && world-row.show.start<=5+EPS)row.show.damage+=power;
   }
   // The five-second ledger closes on the simulation tick. A separate,
   // input-locked presentation clock never advances the match or another show.
-  const encoreMs=2200, strikeMs=950;
+  const encoreMs=2200, landMs=610, strikeMs=950;
+  let landed=false;
   function closeLedger(p,show){
     if(p.show===show)p.show=null;
     const damage=show.damage;
@@ -318,6 +318,13 @@ const HeritageCombat = (() => {
   function advanceEncore(now){
     if(mode!=="encore")return;
     const elapsed=now-stamp;
+    if(!landed && elapsed>=landMs){
+      landed=true;
+      if(elapsed<landMs+140){
+        tone(162,44,.18,"triangle");
+        tone(712,126,.066,"square");
+      }
+    }
     if(elapsed<strikeMs)return;
     let struck=false;
     for(const p of players){
@@ -332,7 +339,10 @@ const HeritageCombat = (() => {
       tone(784,1046,.23,"triangle");
     }
     if(elapsed<encoreMs)return;
-    for(const p of players)p.encore=null;
+    for(const p of players)if(p.encore){
+      p.encore=null;
+      if(practice)p.meter=100;
+    }
     change("fight");
     // Both ledgers are paid before judging even a simultaneous K.O.
     finish();
@@ -424,6 +434,7 @@ const HeritageCombat = (() => {
       closing=true;
     }
     if(closing){
+      landed=false;
       change("encore");
       tone(262,131,.27,"triangle");
     }
@@ -448,5 +459,5 @@ const HeritageCombat = (() => {
       // One global scheduler for projectiles, traps and post-cut scenes.
       ...(s.id===history?{tick,reset}:{})});
   }
-  return Object.freeze({advanceEncore,encoreMs,strikeMs,preview,previewDuration,descriptions,profiles,incoming,range,ultimateSpec,zones,slide,credit,earn});
+  return Object.freeze({advanceEncore,encoreMs,landMs,strikeMs,preview,previewDuration,descriptions,profiles,incoming,range,ultimateSpec,zones,slide,credit,earn});
 })();
