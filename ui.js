@@ -332,7 +332,7 @@ function help() {
         say(row[i*2+1],x+180,y+2,26,paper,"left");
       }
     });
-    say("메뉴   W A S D 이동   ·   J 확인   ·   L 뒤로   ·   타이틀 E 축제 설정",640,590,23,yellow);
+    say("메뉴   W A S D 이동   ·   J 확인   ·   L 뒤로   ·   타이틀 E 설정",640,590,23,yellow);
     Visual07.tool("J   콤보 시범",371,641,225,()=>startDemo());
     Visual07.tool("L   돌아가기",684,641,225,()=>change("home"));
     scienceGuideButton();
@@ -382,6 +382,96 @@ function flipGallery() {
 // simulated attacks are started and no battle state is advanced here.
 const galleryTracks = new WeakMap();
 const galleryContacts = {dashForward:"skid", dashBack:"skid", jump:"land", hurt:"hit2"};
+// A gallery seek is read-only. Reconstruct detached flower, notes and ball
+// positions at the requested time without invoking any battle callbacks.
+function showtimeTrack(track,id) {
+  const {subject}=track, {fx,showtime:s}=subject.pack, mark=s.origins[id];
+  const pe=subject.id==="physical-education", music=subject.id==="music";
+  if (!mark) return;
+  const time=mark.ms, ultimate=id==="ultimate", first=id==="skill1";
+  track.showtime=id;
+  const add=(key,start,life=fx[key].ms)=>{
+    if(key==="ball")track.ballEnd=start+life;
+    MotionAssets.get(fx[key].file,subject.base);
+    track.duration=Math.max(track.duration,start+life);
+  };
+  if (id.startsWith("normal")) {
+    track.framing=[514,1.05];
+    add("basic",time);
+  } else if (pe) {
+    track.framing=first?[428,.97]:[364,.94];
+    if (first) {
+      add("skill1",time);
+      add("ball",time,660);
+    } else {
+      const land=time+(ultimate?205:200);
+      add("ball",0,land+(ultimate?0:220));
+      if (!ultimate) add("skill2",time,200);
+      add(ultimate?"ultimate":"spike",land);
+    }
+  } else {
+    track.framing=ultimate?[424,.94]:music&&!first?[572,1.08]:[437,1.04];
+    add(id,time);
+    if (music && first) {
+      add(id,s.origins.skill1Second.ms);
+      add("beat",s.origins.skill1Second.ms,s.chordWindow);
+    }
+    if (subject.id==="art" && id==="skill2") add("bloom",time+s.flowerDelay);
+  }
+  MotionAssets.get(subject.pack.characters[subject.id].idle.file,subject.base);
+}
+function showtimeOffset(track,ms) {
+  const {subject,showtime:id}=track, start=subject.pack.showtime.origins[id].ms;
+  const push=t=>1-(1-clamp(t))**2;
+  if (subject.id==="physical-education" && id==="skill1") return 148*push(ms/start);
+  if (subject.id==="music" && id==="skill2") return -130*push((ms-start)/(subject.pack.characters.music.skill2.ms-start));
+  return 0;
+}
+function showtimeGallery(track,behind,ms,x,y,origin,floor,dir,zoom) {
+  const {subject,showtime:id}=track, {showtime:s,fx}=subject.pack;
+  const scale=zoom*SCALE, d=zoom*dir, time=s.origins[id].ms, age=ms-time;
+  const at=(key,t,pt)=>{
+    if ((fx[key].layer==="behind")===behind && t>=0 && (key==="ball" || t<fx[key].ms))
+      ShowtimeFX.draw(g,subject,key,t,pt.x,pt.y,dir,scale);
+  };
+  const grip=key=>ShowtimeFX.origin(subject,key,origin,floor,dir,scale);
+  const forward=(dx,height=0)=>({x:origin+d*dx,y:floor-zoom*height});
+  const ultimate=id==="ultimate", first=id==="skill1";
+  if (id.startsWith("normal")) return at("basic",age,grip(id));
+  if (subject.id==="art") {
+    if (id==="skill2") return age<s.flowerDelay ? at(id,age,forward(280)) : at("bloom",age-s.flowerDelay,forward(280));
+    return at(id,age,ultimate?forward(260,130):grip(id));
+  }
+  if (subject.id==="music") {
+    at(id,age,ultimate?forward(260,128):grip(id));
+    if (first) {
+      const second=ms-s.origins.skill1Second.ms;
+      at(id,second,grip("skill1Second"));
+      if (second<s.chordWindow) at("beat",second,{x,y:y-308*zoom});
+    }
+    return;
+  }
+  if (first) {
+    // The first three frames have a baked-in ball. Do not overlay a second one.
+    if (age<0 || age>=660) return;
+    const release=forward(148);
+    const from=ShowtimeFX.world(subject,s.ball.skill1.launch,release.x,floor,dir,scale);
+    at("skill1",age,release);
+    return at("ball",age,ShowtimeFX.arc(from,forward(148+165,18),age/660,150*zoom));
+  }
+  const toss=t=>ShowtimeFX.selfToss(subject,id,t,origin,floor,dir,scale);
+  if (age<0) return at("ball",ms,toss(ms));
+  const flight=ultimate?205:200, dx=ultimate?440:300;
+  if (age<flight) {
+    const pt=ShowtimeFX.arc(toss(time),forward(dx,18),age/flight);
+    if (!ultimate) at("skill2",age,pt);
+    return at("ball",ms,pt);
+  }
+  const landed=age-flight;
+  at(ultimate?"ultimate":"spike",landed,forward(dx));
+  if (!ultimate && landed<220)
+    at("ball",ms,ShowtimeFX.arc(forward(dx,18),forward(dx+92,18),landed/220,62*zoom));
+}
 function galleryTrack(k,id,action,reaction) {
   const key=reaction??action;
   if (galleryTracks.has(key)) return galleryTracks.get(key);
@@ -393,6 +483,11 @@ function galleryTrack(k,id,action,reaction) {
   MotionAssets.get(action.file,subject.base);
   const contact = galleryContacts[id];
   if (contact && !subject.flow) MotionAssets.get(CC_MOTION.fx[contact].file);
+  if (subject.pack.showtime) {
+    showtimeTrack(track,id);
+    galleryTracks.set(key,track);
+    return track;
+  }
   if (subject.pack.science) {
     ScienceView.prepare(track,id,reaction);
     galleryTracks.set(key,track);
@@ -420,6 +515,7 @@ function galleryTrack(k,id,action,reaction) {
   return track;
 }
 function galleryEffects(track, behind, ms, x, y, origin, floor, dir, scale) {
+  if (track.showtime) return showtimeGallery(track,behind,ms,x,y,origin,floor,dir,scale);
   if (track.move) return ScienceView.gallery(track,behind,ms,origin,floor,dir,scale);
   if (track.subject.fxRenderer===NewFX) NewFX.gallery(galleryK,sequences[galleryAction],ms,x,y,dir,scale*SCALE,behind);
   for (const {sheet,start} of track.cues) {
@@ -568,8 +664,9 @@ function gallery() {
     const origin = dir===1 ? cx : W-cx;
     const landing = id==="jump" ? action.edges[action.landingIndex] : 0;
     const jump = landing ? Math.min(ms/landing,1) : 0;
-    const floor = track.move ? 550 : 573;
+    const floor = track.move || track.showtime ? 550 : 573;
     let x = origin, y=floor-(isArc ? 4*phase*(1-phase)*228*sc/SCALE : 4*jump*(1-jump)*65);
+    if (track.showtime) x += dir*showtimeOffset(track,ms)*sc/SCALE;
     if (track.move) x += dir*ScienceView.displacement(track,ms)*sc/SCALE;
     if (calc && skill2) x += dir*1470*Math.min(.22,ms/1000)*sc/SCALE;
     if (subject.id==="literature" && id==="skill2") {
@@ -605,7 +702,8 @@ function gallery() {
       g.restore();
     }
     // On return the graph can outlive the fighter's 550 ms action.
-    const rest = ((calc || stat) && isUlt || subject.fxRenderer===NewFX || track.move) && ms>=action.ms;
+    const rest = ((calc || stat) && isUlt || subject.fxRenderer===NewFX || track.move || track.showtime) &&
+      ms>=Math.max(action.ms,track.ballEnd ?? 0);
     if (!MotionFighter.draw(k,rest?"idle":id,rest?ms-action.ms:ms,x,y,dir,sc))
       waitingFighter(k,x,y,dir,sc);
     galleryEffects(track,false,ms,x,y,origin,floor,dir,sc/SCALE);
@@ -632,9 +730,10 @@ function gallery() {
       NewIcons.letter(Number(id.at(-1))-1,cx+56,137,.54,ink);
     } else pill(action.label, 640-302*dir, 137, 285, 51, yellow, 28);
     // Leave the entire ground plane clear for fields, vines and healing.
-    const frameX=track.move ? 640+262*dir : 640;
-    const frameY=track.move ? 137 : 606;
-    badge(frameX-189, track.move?111:586, 378, 51, ink, 16, 0);
+    const headLabel=track.move || track.showtime;
+    const frameX=headLabel ? 640+262*dir : 640;
+    const frameY=headLabel ? 137 : 606;
+    badge(frameX-189, headLabel?111:586, 378, 51, ink, 16, 0);
     say(
       "FRAME   " + (index+1) + " / " + count + "      ·      " + Math.floor(ms) + " ms",
       frameX,

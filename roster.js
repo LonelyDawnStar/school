@@ -12,6 +12,7 @@ const Roster = (() => {
     ["math", {flow:true, cutRenderer:FlowCut, fxRenderer:FlowFX}],
     ["language", {cutRenderer:DuoCut, iconRenderer:DuoIcons, fxRenderer:DuoFX}],
     ["science", {cutRenderer:ScienceCut, fxRenderer:DuoFX}],
+    ["showtime", {cutRenderer:ShowtimeCut, fxRenderer:DuoFX}],
   ]);
   const ids = new Set();
   function register(pack, k) {

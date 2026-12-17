@@ -36,6 +36,7 @@ function collectInputs() {
     const blocked = ScienceCombat.rooted(p) && Combat[p.k].mobility;
     const name = commands.find(a=>taps.has(key[a]) && !(blocked && blocked.includes(a)));
     if (!name) continue;
+    if (ShowtimeCombat.capture(p,name)) continue;
     // Do not cash in a fourth mash as an automatic new chain.
     if (name==="hit" && p.action===32 && p.chain===3 && p.remain>BUFFER) continue;
     if (name==="ult" && p.meter<100) continue;
@@ -134,11 +135,11 @@ function resolveNormals() {
     if (p.duration-p.remain+1e-8<a.start) continue;
     p.pending=false;
     p.activeAt=world;
-    Combat[p.k].normalFX?.(p,p.chain);
+    const normalBonus = Combat[p.k].normalFX?.(p,p.chain);
     const o=players[1-p.i], d=(o.x-p.x)*p.dir;
     if (ScienceCombat.normal(p,o,p.chain)) continue;
     if (d>=0 && d<a.range && Math.abs(o.y-p.y)<146)
-      contacts.push({p,a,n:p.chain});
+      contacts.push({p,a:Number.isFinite(normalBonus) ? {...a,damage:a.damage+normalBonus} : a,n:p.chain});
   }
   for (const {p,a,n} of contacts) {
     const y=ground-p.y-a.height;

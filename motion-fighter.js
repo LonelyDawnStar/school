@@ -54,6 +54,13 @@ globalThis.MotionFighter = (() => {
       return { id, ms: (STEP_TIME - p.stepTime) * 1000 };
     }
     if (p.moveDir) return { id: "run", ms: p.stride * 1000 };
+    // PE's idle cel already holds a ball. Keep the empty-handed follow-through
+    // only while this player's external toss or bounce is still on screen.
+    if (Roster[p.k].id==="physical-education" && effects.some(e=>
+        e.kind==="showtime" && e.owner===p.i && e.id==="ball")) {
+      const id=p.action===56?"skill2":"skill1";
+      return {id,ms:action(p.k,id).ms};
+    }
     return { id: p.hp <= tiredHP ? "tired" : "idle", ms: world * 1000 + p.i * 250 };
   }
 

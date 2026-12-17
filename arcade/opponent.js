@@ -24,9 +24,11 @@ const ArcadeAI=(()=>{
   const labels=profiles.map(p=>p[0]);
   const cpu=i=>active && i===1;
   const spellReach={call:467,counter:315,linebreak:238,english1:350,english2:320,japanese1:520,japanese2:235,
-    physics1:300,physics2:255,chemistry1:410,chemistry2:410,mix:410,biology1:245};
+    physics1:300,physics2:255,chemistry1:410,chemistry2:410,mix:410,biology1:245,
+    art1:330,music1:290,music2:300,"physical-education1":370,"physical-education2":390};
   const ultReach={calculus:815,statistics:1081,literature:836,"speech-language":478,
-    english:1081,japanese:606,informatics:380,physics:1081,chemistry:715,biology:985};
+    english:1081,japanese:606,informatics:380,physics:1081,chemistry:715,biology:985,
+    art:735,music:735,"physical-education":700};
   const projectiles=new Set(["phy-puppy","chem-shot","bio-arrow","bio-seed","bio-dna"]);
   function hazards(){
     return typeof NewClass==="undefined" ? [] : NewClass.hazards;
@@ -78,6 +80,17 @@ const ArcadeAI=(()=>{
       const unlocked=!Combat12.skillsLocked;
       const usable=j=>unlocked && !p.cd[j] && (!p.y || !Combat[p.k].groundOnly?.[j]);
       move=0;guard=false;
+      // Follow our own visible cue using the same button edges as a human player.
+      if(level>=1 && !p.inputs.length && !p.stun && !p.recover && !p.guard && unlocked){
+        if(id==="music" && p.cast?.second && d<230 && chance(finish) &&
+           effects.some(e=>e.kind==="showtime" && e.owner===i && e.id==="beat")){
+          press("hit");return;
+        }
+        if(id==="physical-education" && p.cast?.kind==="physical-education1" &&
+           p.cast.fired && o.stun && usable(1) && chance(finish)){
+          press("skill2");return;
+        }
+      }
       if(p.stun || p.recover || p.lock || p.arc || p.dash || p.inputs.length)return;
       const field=fields.find(f=>f.owner!==i && !f.fired && Math.abs(f.x-p.x)<401);
       if(field && level>=3 && !p.y && !p.root && field.age<.3) {
@@ -137,6 +150,20 @@ const ArcadeAI=(()=>{
         opportunity && p.dir===dir && chance(.36+.64*skills)) { press("ult");return; }
       const closing=(o.moveDir===-dir && !o.lock && !o.guard);
       if(p.dir===dir && !p.y && o.y<145 && unlocked){
+        if(id==="art" && d<332 && chance(skills)) {
+          const bloom=effects.some(e=>e.kind==="showtime" && e.owner===i && e.id==="skill2");
+          if(bloom && usable(0)){press("skill1");return;}
+          if(usable(1) && d>128){press("skill2");return;}
+          if(usable(0)){press("skill1");return;}
+        }
+        if(id==="music" && d<285 && chance(skills)) {
+          if(usable(0)){press("skill1");return;}
+          if(usable(1) && !p.root && (d<175 || closing)){press("skill2");return;}
+        }
+        if(id==="physical-education" && chance(skills)) {
+          if(usable(0) && d<362 && !p.root){press("skill1");return;}
+          if(usable(1) && d>182 && d<362){press("skill2");return;}
+        }
         if(id==="physics" && d>reach && d<=550 && chance(skills)){
           // Accelerate through a long gap, or send the pet while stepping back.
           if(usable(0) && !p.root && (!closing || !usable(1))){press("skill1");return;}

@@ -17,6 +17,9 @@ const Battle = (() => {
     physics:["근접 돌진형",2,191,514,"sawtooth"],
     chemistry:["중거리 폭발형",3,640,1210,"sine"],
     biology:["원거리 궁수",3,1110,611,"triangle"],
+    art:["설치 · 밀어내기",3,452,730,"sine"],
+    music:["박자 연계",3,523,784,"triangle"],
+    "physical-education":["토스 · 스파이크",2,211,570,"square"],
   };
   function profile(k){return profiles[Roster[k].id]||["균형형",3,550,280,"triangle"];}
   function chime(k,select=false){

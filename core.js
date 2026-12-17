@@ -226,6 +226,7 @@ const RoundTiming = Object.freeze({
 function prepareGraphics(demo=false) {
   const pair = players;
   const copies = selected.some(k=>Roster[k].id==="informatics") ? NewClass.candidates() : [];
+  if (!demo) globalThis.ShowtimeAudio?.prepare(selected);
   const ready = MotionAssets.prepareRound(selected,copies);
   if (demo || !ready) return;
   // Warm the cut-in layers for an immediate ultimate. Give practice players
@@ -246,6 +247,7 @@ function startRound(demo=false) {
   time = practice || demo ? 60 : Festival.time;
   Battle.round(demo);
   clearImpact();
+  globalThis.ShowtimeAudio?.stop();
   Combat12.reset();
   for (const profile of Combat) profile.reset?.();
   globalThis.MotionFX?.reset();
@@ -319,6 +321,7 @@ function effect(kind, p, dur, extras = {}) {
     ...extras,
   };
   effects.push(event);
+  if (kind==="showtime" && event.audio) globalThis.ShowtimeAudio?.play(event.k,event.audio);
   return event;
 }
 function hit(p, damage, push, options = {}) {

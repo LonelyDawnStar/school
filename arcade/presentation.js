@@ -121,10 +121,16 @@ const Presentation=(()=>{
         print(left,top,w,75);
         g.save();
         if(x>640){g.translate(2*x,0);g.scale(-1,1);}
-        Visual07.face(k,x-52,top+1,105,75);
+        // Keep the eyes inside the narrower seven-column masks. HUD art
+        // faces right before mirroring, with its near eye around 70%.
+        const width=Math.min(105,w+31);
+        Visual07.face(k,x-width*.625,top+73-width/1.4,width,width/1.4);
         g.restore();
         box(left,y+22,w,31,ink);
-        say(item.name,x-3,y+36,Math.min(18,(w-14)/item.name.length),paper);
+        g.save();g.translate(x-4,y+36);
+        g.scale(Math.min(1,(w-18)/(15*item.name.length)),1);
+        say(item.name,0,0,18,paper);
+        g.restore();
       }else{
         rays(x,y,w*.6,"#513f78");
         say("?",x-53,y+1,31,yellow,"center",4);
@@ -132,9 +138,11 @@ const Presentation=(()=>{
       }
       g.restore();
       for(const n of [0,1])if(pos[n]===k){
-        const tx=x+(n?1:-1)*(w/2-(item?23:38)),ty=item?top+1:y;
-        badge(tx-19,ty-12,38,24,colors[n],6,3);
-        say(cpu&&n?"AI":n+1+"P",tx,ty+1,19,ink);
+        const compact=item && both && w<82;
+        const half=compact?14:19, offset=item?(both?w/4:0):w/2-38;
+        const tx=x+(n?offset:-offset),ty=item?top+1:y;
+        badge(tx-half,ty-11,half*2,22,colors[n],5,2);
+        say(cpu&&n?"AI":n+1+"P",tx,ty+1,compact?16:19,ink);
       }
       point(left,top,w,h,()=>{
         const slot=cpu?(ArcadeAI.row===1?1:0):(Pad.confirmed[0]?1:0);

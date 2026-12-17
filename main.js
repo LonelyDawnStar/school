@@ -78,6 +78,7 @@ canvas.onpointerdown = (e) => {
 };
 function toggleSound() {
   sound = !sound;
+  if (!sound) globalThis.ShowtimeAudio?.stop();
   if (sound) audio(true);
   Cinema.volume();
 }

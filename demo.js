@@ -25,6 +25,9 @@ const SHOWCASE = [
   {id:"chemistry",rival:"biology",x:[370,865],title:"파랑 + 파랑 · 흡열 반응",keys:[7,7],cues:[.35,1],duration:3.65},
   {id:"biology",rival:"physics",x:[360,900],title:"종자 발아 · 세포 분열",keys:[7,6],cues:[.35,1.12]},
   {id:"physics",rival:"chemistry",x:[505,692],title:"충격량 · 평타 3단",keys:[5,5,5]},
+  {id:"art",rival:"music",x:[490,660],title:"스텐실 · 덧칠",keys:[7,6],cues:[.35,1]},
+  {id:"music",rival:"physical-education",x:[490,670],title:"스타카토 · 화음",keys:[6,5],cues:[.35,.88]},
+  {id:"physical-education",rival:"art",x:[404,739],title:"슬라이딩 토스 · 스파이크",keys:[6,7],cues:[.35,.68]},
 ].filter(({id,rival})=>subjectIndex(id)>=0 && subjectIndex(rival)>=0);
 let reel=null;
 function firstDemoFor(id) {

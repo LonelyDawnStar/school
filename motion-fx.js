@@ -110,6 +110,18 @@
   function paint(g, e) {
     const phase = clamp(1 - e.ttl / e.dur);
     if (e.kind==="class") return NewFX.paint(e,phase);
+    if (e.kind==="showtime") {
+      const subject = Roster[e.k], sheet = subject.pack.fx[e.id];
+      if (!sheet) return;
+      // A player can move before the toss finishes. Moving cels already carry
+      // the ball. A copied spike belongs to the hologram, not that player's pose.
+      if (e.id==="ball" && players[e.owner]?.k===e.k) {
+        const pose=MotionFighter.pose(players[e.owner]).id;
+        if (["run","jump","dashBack","dashForward","victory"].includes(pose)) return;
+      }
+      const ms = e.id==="ball" ? (e.dur-e.ttl)*1000 : phase*sheet.ms;
+      return ShowtimeFX.draw(g,subject,e.id,ms,e.x,e.y,e.dir,subject.pack.scale);
+    }
     const sheet = eventSheet(e);
     if (!sheet) return drawFX(g, e, phase);
     const actor = sheet.anchor === "actor" && players[e.owner];

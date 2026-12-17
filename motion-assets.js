@@ -17,7 +17,8 @@ const MotionAssets = (() => {
         if (!entry) {
           const rank = priority.indexOf(key);
           entry = {action, url, cell:pack.cell, rank:rank<0 ? priority.length : rank,
-            ultimate:key==="ultimate" || action.action==="ultimate"};
+            ultimate:key==="ultimate" || action.action==="ultimate" ||
+              (pack.id==="physical-education" && key==="ball")};
           catalog.set(path, entry);
         } else if (entry.url !== url) throw Error("동작 파일 버전 충돌 " + path);
         entries.push(entry);

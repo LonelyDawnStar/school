@@ -1,9 +1,18 @@
-// The decoder and the per-subject still renderer sample one four-second clock.
+// The decoder and the per-subject still renderer sample the casting subject’s clock.
 // A frame is always complete, including transitions and lettering.
 const Cinema = (() => {
-  const fps = 60,
-    count = 240,
-    duration = count / fps;
+  const fps = 60;
+  function countFor(k) {
+    const count = Roster[k]?.pack?.cut?.count;
+    return Number.isInteger(count) && count > 0 ? count : 240;
+  }
+  const durationFor = k => countFor(k) / fps;
+  function activeSubject() {
+    if (mode === "gallery") return galleryK;
+    // A copy still plays the caster's own cut-in.
+    if (mode === "cut") return players[cutOwner].k;
+    return current?.k;
+  }
   // One decoder and one preparation request per chosen subject, including
   // mirror matches. Loading artwork never holds up the game clock.
   const media = Roster.map(() => ({}));
@@ -127,7 +136,7 @@ const Cinema = (() => {
         if (id !== token) return;
         stopScore();
       };
-      const position = () => Math.min(duration, (performance.now() - current.stamp) / 1000);
+      const position = () => Math.min(durationFor(k), (performance.now() - current.stamp) / 1000);
       fallback.currentTime = position();
       if (clip.scoreURL && fallback.readyState < 3) fallback.oncanplay = () => {
         if (id !== token) return;
@@ -258,8 +267,9 @@ const Cinema = (() => {
     callSign(k,frame);
   }
   function battle(k, elapsed) {
+    const count = countFor(k);
     cutFrame = Math.min(count - 1, Math.floor((elapsed * fps) / 1000));
-    const open = Math.min(1, elapsed / 95, (duration * 1000 - elapsed) / 225);
+    const open = Math.max(0, Math.min(1, elapsed / 95, (count * 1000 / fps - elapsed) / 225));
     if (open >= 1) {
       battleLayer(k, cutFrame);
       return;
@@ -291,7 +301,7 @@ const Cinema = (() => {
       stop();
       return;
     }
-    galleryTime = galleryTime % duration;
+    galleryTime %= durationFor(galleryK);
     start(galleryK, galleryTime);
   }
   function advance(now) {
@@ -308,7 +318,7 @@ const Cinema = (() => {
       Math.abs(clock - v.currentTime) < 0.36
         ? v.currentTime
         : clock;
-    if (galleryTime >= duration) {
+    if (galleryTime >= durationFor(galleryK) || (!current.failed && !v.seeking && v.ended)) {
       galleryTime = 0;
       start(galleryK);
     }
@@ -321,12 +331,14 @@ const Cinema = (() => {
     galleryK = nextSubject(galleryK, dir);
     if (galleryAction>=sequences.length) galleryAction=0;
     if (galleryMode !== 2 || galleryPlay) galleryTime = 0;
+    else if (galleryTime >= durationFor(galleryK))
+      galleryTime = (countFor(galleryK) - 1 + 0.001) / fps;
     review();
   }
   return {
     fps,
-    count,
-    duration,
+    get count() { return countFor(activeSubject()); },
+    get duration() { return durationFor(activeSubject()); },
     prepare,
     ready,
     start,
