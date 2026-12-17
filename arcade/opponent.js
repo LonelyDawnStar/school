@@ -34,10 +34,11 @@ const ArcadeAI=(()=>{
     return typeof NewClass==="undefined" ? [] : NewClass.hazards;
   }
   function incoming(p,o,d) {
+    if(typeof HeritageCombat!=="undefined" && HeritageCombat.incoming(p))return true;
     const ranged=o.lab || Roster[o.k].id==="biology";
     if(o.pending && d<(ranged?270:STRINGS[o.k][o.chain-1].range+26) && Math.abs(o.y-p.y)<165) return true;
     if((o.dash || o.arc) && !o.connected && d<318) return true;
-    if(o.cast && !o.cast.fired && d<(spellReach[o.cast.kind]||0))return true;
+    if(o.cast && !o.cast.fired && d<(o.cast.threat||spellReach[o.cast.kind]||0))return true;
     if(o.volley && d<265) return true;
     for(const h of ScienceCombat.hazards) {
       if(h.owner===p.i || !projectiles.has(h.id))continue;
@@ -77,6 +78,7 @@ const ArcadeAI=(()=>{
     function think(p,o){
       const id=Roster[p.k].id, dx=o.x-p.x, d=Math.abs(dx), dir=Math.sign(dx)||p.dir;
       const reach=STRINGS[p.k][0].range;
+      const heritage=Roster[p.k].pack.heritage && HeritageCombat.profiles[id];
       const unlocked=!Combat12.skillsLocked;
       const usable=j=>unlocked && !p.cd[j] && (!p.y || !Combat[p.k].groundOnly?.[j]);
       move=0;guard=false;
@@ -131,6 +133,8 @@ const ArcadeAI=(()=>{
       if(!p.y && incoming(p,o,d) && chance(block)){
         if(id==="speech-language" && usable(1) && !p.blockTime && d<=298 && !p.wake && chance(skills))
           press("skill2");
+        else if(id==="politics" && usable(0) && !p.blockTime && o.pending && d<=heritage.shot.range &&
+          STRINGS[o.k][o.chain-1].start-(o.duration-o.remain)>.052 && chance(skills)) press("skill1");
         else guard=true;
         return;
       }
@@ -143,13 +147,21 @@ const ArcadeAI=(()=>{
       }
       // Random Call targets a safe distance for all donors. Its draw is
       // deliberately absent here and in all other controller decisions.
-      const maxRange=ultReach[id]||400;
+      const maxRange=heritage ? heritage.ult.range-30 : ultReach[id]||400;
       const opportunity=o.stun || o.lock || o.y || !o.guard || o.hp<=65 || id==="chemistry";
-      const height={calculus:4*(d/820)*(1-d/820)*420+25,literature:180,"speech-language":280,japanese:279,informatics:180,biology:135}[id]??350;
+      const height={calculus:4*(d/820)*(1-d/820)*420+25,literature:180,"speech-language":280,japanese:279,informatics:180,biology:135}[id]??heritage?.ult.height??350;
       if(unlocked && p.meter>=100 && d<=maxRange && o.y<=height &&
         opportunity && p.dir===dir && chance(.36+.64*skills)) { press("ult");return; }
       const closing=(o.moveDir===-dir && !o.lock && !o.guard);
       if(p.dir===dir && !p.y && o.y<145 && unlocked){
+        if(heritage && d>reach && chance(skills)){
+          const {shot,slam}=heritage;
+          const at=slam.at+(!p.root && slam.step || 0);
+          const gap=d-(closing ? 60 : 0);
+          const inLane=gap<=at+slam.radius && (id==="world-history" || gap>=at-slam.radius);
+          if(usable(1) && inLane){press("skill2");return;}
+          if(usable(0) && d<=shot.range){press("skill1");return;}
+        }
         if(id==="art" && d<332 && chance(skills)) {
           const bloom=effects.some(e=>e.kind==="showtime" && e.owner===i && e.id==="skill2");
           if(bloom && usable(0)){press("skill1");return;}

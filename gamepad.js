@@ -40,7 +40,7 @@ const Pad = (() => {
     fight: ["Dash", "LT", "LB", "RT", "X", "Y", "B", "Menu"],
     menu: ["A", "B", "View", "Y", null, null, "RB", "Menu"],
     gallery: ["A", "B", "LB", "RB", "LT", "RT", "Y", "X"],
-    help: [null, null, null, null, "X", "RB", null, "B"],
+    help: [null, null, null, null, "X", "RB", "LB", "B"],
   };
   // Keep the same physical key indices across screens. The pad adapter
   // handles button edges, release after cut-ins, dash pairs and lockouts.
@@ -226,7 +226,7 @@ const Pad = (() => {
     if (m === "cpu") menuPlayer=0;
     if (m === "help") {
       guideStick = null;
-      guideScience = false;
+      guideScience = guideHeritage = false;
     }
     if (m === "select" || m === "home") confirmed.fill(false);
     if (m === "home" || m === "intro") hardPause = false;

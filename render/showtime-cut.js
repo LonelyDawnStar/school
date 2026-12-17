@@ -45,11 +45,11 @@
     }
     return g.createPattern(stipple, "repeat");
   }
-  window.ccEye = function ccEye(g, k, u) {
+  window.ccEye = function ccEye(g, k, u, custom) {
 
     const f = k!==2;
     u = clamp(u);
-    const [ink,ink2,dark,shade,light,hair,flash,skin,cool,neon,accent,hot] = [
+    const [ink,ink2,dark,shade,light,hair,flash,skin,cool,neon,accent,hot] = custom?.palette ?? [
       ['#210e25','#883029','#8a2a17','#c54814','#ffbc4b','#fe6816','#fff8cc','#ffe3ce','#d1a0ff','#751ece','#e8c2ff','#fff3f8'],
       ['#090f26','#0e1d32','#102c36','#0b343a','#51c596','#11604e','#e4ffaf','#ffdec9','#83ffc3','#0ab275','#c0ffaf','#fffdcc'],
       ['#100c25','#241a38','#14132f','#252044','#695e9b','#2c2848','#ffd242','#ffb874','#ffce35','#ed8207','#fff48c','#fffbc4']
@@ -317,8 +317,8 @@
           173,
           [0, "#0e0829"],
 
-          [0.24, ["#44145e","#133940","#632339"][k]],
-          [0.57, ["#9134e9","#09a571","#bd6206"][k]],
+          [0.24, custom?.palette[1] ?? ["#44145e","#133940","#632339"][k]],
+          [0.57, custom?.palette[9] ?? ["#9134e9","#09a571","#bd6206"][k]],
           [0.79, cool],
           [0.96, accent],
           [1, "#edffff"],
@@ -379,7 +379,7 @@
         g.strokeStyle=accent+"8a";g.lineWidth=2.3;g.stroke();
       }
       glow(0,0,111,accent,.6);
-      insignia(g,k,u,pulse);
+      if(custom)custom.emblem(g,u,pulse);else insignia(g,k,u,pulse);
       star(-53,37,29+14*pulse,"#fffbe2",1.13,-.16);
       star(53,-46,22,"white",1.27,.26);
       g.restore();
@@ -572,7 +572,7 @@
         Y,
         [0, c.ink],
         [0.27, c.shade],
-        [0.51, k===2 && n>=(13) && n<=(13)+1 ? "#ffbd1a" : c.lock],
+        [0.51, !custom && k===2 && n>=(13) && n<=(13)+1 ? "#ffbd1a" : c.lock],
         [0.8, c.shade],
         [1, c.ink2],
       );
@@ -1859,5 +1859,5 @@ function bind(id,images){
  if(images.length!==paths(id).length||images.some(i=>!i?.width))throw Error('incomplete SHOWTIME '+id);
  cache.set(id,Object.fromEntries(files[id].map((n,i)=>[n,images[i]])));
 }
-root.ShowtimeCut=Object.freeze({paths,bind,ready:id=>cache.has(id),draw,load:CutDirector.layerLoader(cache,paths,bind),unload:id=>cache.delete(id),count:192,fps:60});
+root.ShowtimeCut=Object.freeze({eye:window.ccEye,paths,bind,ready:id=>cache.has(id),draw,load:CutDirector.layerLoader(cache,paths,bind),unload:id=>cache.delete(id),count:192,fps:60});
 })(globalThis);

@@ -426,18 +426,70 @@ function arcadeGuide() {
 }
 
 // Keep the reference within Help so opening it never resets a match.
-let guideScience=false;
-function scienceGuideButton(){
-  const label=guideScience?"조작법":"과학 기술표";
-  pill(label,1100,69,240,52,yellow,24);
-  padKey(Pad.key("RB",undefined,"help"),1015,69,32);
-  Visual07.point(980,43,240,52,()=>{guideScience=!guideScience;});
+let guideScience=false, guideHeritage=false;
+function guidePage(page){
+  guideScience=page==="science" && !guideScience;
+  guideHeritage=page==="heritage" && !guideHeritage;
+}
+function guideTabs(){
+  function tab(page,label,key,x,w,tint) {
+    pill("",x+w/2,69,w,52,tint);
+    padKey(Pad.key(key,undefined,"help"),x+35,69,32);
+    say(label,x+w/2+21,70,24,ink);
+    Visual07.point(x,43,w,52,()=>guidePage(page));
+  }
+  tab("heritage",guideHeritage?"조작법":"사회·연극 기술표","LB",60,270,colors[0]);
+  tab("science",guideScience?"조작법":"과학 기술표","RB",980,240,yellow);
+}
+function guideFooter(label,id){
+  const demoKey=Pad.usingKeyboard()?"J":Pad.key("X",undefined,"help");
+  pill("",489,675,252,47,yellow);
+  padKey(demoKey,405,674,31);
+  say(label,509,676,23,ink);
+  Visual07.point(363,651,252,48,()=>startDemo(firstDemoFor(id)));
+  pill("",791,675,252,47,paper);
+  padKey(Pad.key("B",undefined,"help"),718,674,31);
+  say("돌아가기",818,676,23,ink);
+  Visual07.point(665,651,252,48,()=>guidePage());
+}
+function heritageGuide(){
+  striped();
+  badge(449,28,382,66,yellow,18,4);
+  say("사회·연극 기술표",640,63,40,ink);
+  guideTabs();
+  const left=259, step=244;
+  badge(42,116,1196,49,ink,12,2);
+  say("과목별 시범",150,141,22,paper);
+  ["X","Y","B","RT"].forEach((key,j)=>{
+    const x=left+step*j;
+    padKey(Pad.key(key,undefined,"fight"),x+65,140,32);
+    say(["평타","스킬 1","스킬 2","궁극기"][j],x+143,141,22,paper);
+  });
+  let row=0;
+  Roster.forEach(({id,name,color,pack},k)=>{
+    if(!pack.heritage)return;
+    const y=213+94*row++;
+    badge(42,y-39,1196,81,"#241e3f",13,3,color);
+    badge(42,y-39,207,81,color,13,0);
+    Visual07.face(k,58,y-32,64,64);
+    say(name,130,y+2,28,ink,"left");
+    poly([[218,y-8],[229,y],[218,y+8]],ink);
+    pack.menu[id].labels.forEach((label,j)=>{
+      const x=left+step*j;
+      const icon=art[j?"skill"+k+"_"+(j-1):"normal"+k];
+      if(icon)g.drawImage(icon,x+4,y-28,56,56);
+      say(label,x+72,y-11,21,paper,"left");
+      say(HeritageCombat.descriptions[id][j],x+72,y+16,16,"#d2cdeb","left");
+    });
+    Visual07.point(42,y-39,1196,81,()=>startDemo(firstDemoFor(id)));
+  });
+  guideFooter("사회·연극 시범","world-history");
 }
 function scienceGuide(){
   striped();
   badge(449,28,382,66,yellow,18,4);
   say("과학 기술표",640,63,42,ink);
-  scienceGuideButton();
+  guideTabs();
 
   const notes={
     physics:["글러브 3연타","멀리 달릴수록 강해짐","펫 발사 · 뒤로 이동","왕복 3회 · 최대 6타"],
@@ -491,11 +543,5 @@ function scienceGuide(){
     say(["총 230 · 넓은 폭발","총 185 · 밀치기 · 보호막 80","총 165 · 1초 속박"][j],467,y,17,paper,"left");
     say(["총 290 · 폭발 범위 증가","총 220 · 밀치기 · 보호막 150","총 200 · 1.5초 속박"][j],899,y,19,paper,"left");
   });
-  const demoKey=Pad.usingKeyboard()?"J":Pad.key("X",undefined,"help");
-  pill("과학 시범",489,675,252,47,yellow,23);
-  padKey(demoKey,410,674,31);
-  Visual07.point(363,651,252,48,()=>startDemo(firstDemoFor("physics")));
-  pill("돌아가기",791,675,252,47,paper,23);
-  padKey(Pad.key("B",undefined,"help"),718,674,31);
-  Visual07.point(665,651,252,48,()=>{guideScience=false;});
+  guideFooter("과학 시범","physics");
 }

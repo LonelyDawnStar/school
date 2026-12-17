@@ -2,8 +2,12 @@
 globalThis.ShowtimeAudio = (() => {
   "use strict";
   const voices = new Map();
+  function files(k){
+    const pack=Roster[k]?.pack;
+    return pack?.showtime?.audio || pack?.heritage?.audio;
+  }
   function warm(k, name){
-    const subject = Roster[k], file = subject?.pack?.showtime?.audio?.[name];
+    const subject = Roster[k], file = files(k)?.[name];
     if (!file || typeof Audio !== "function") return;
     const url = subject.base + file;
     if (!voices.has(url)){
@@ -17,7 +21,7 @@ globalThis.ShowtimeAudio = (() => {
   }
   function prepare(indices){
     for(const k of new Set(indices))
-      for(const name of Object.keys(Roster[k]?.pack?.showtime?.audio || {})) warm(k,name);
+      for(const name of Object.keys(files(k) || {})) warm(k,name);
   }
   function play(k, name){
     if(!name || !sound || mode === "demo" || mode === "gallery") return;
@@ -38,5 +42,5 @@ globalThis.ShowtimeAudio = (() => {
   function stop(){
     for(const pair of voices.values()) for(const v of pair) v.pause();
   }
-  return Object.freeze({prepare,play,stop});
+  return Object.freeze({prepare,prepareMove(k,name){warm(k,name);},play,stop});
 })();

@@ -17,7 +17,12 @@ const SelectionView=(()=>{
     biology:              [3,2,5,2, 121,.74],
     art:                  [4,2,3,2, 114,.80],
     music:                [3,4,3,1, 126,.78],
-    "physical-education": [4,4,3,2, 101,.76]
+    "physical-education": [4,4,3,2, 101,.76],
+    "world-history":      [4,3,4,1, 126,.78],
+    geography:            [3,3,5,2, 121,.76],
+    politics:             [5,2,2,2, 132,.77],
+    economics:            [3,4,4,1, 147,.78],
+    theater:              [4,3,4,1, 143,.77]
   });
   const config=k=>cards[Roster[k].id]||[3,3,3,1,146,.78];
   const smooth=t=>{const x=clamp(t);return x*x*(3-2*x)};
@@ -72,7 +77,8 @@ const SelectionView=(()=>{
         break;
       }
     }
-    if(r.fxRenderer===NewFX)NewFX.gallery(k,id,u,ax,ground+dy,d,SCALE,behind);
+    if(track.heritage)heritageGallery(track,behind,u,ax,ground+dy,d,1,true);
+    else if(r.fxRenderer===NewFX)NewFX.gallery(k,id,u,ax,ground+dy,d,SCALE,behind);
     else galleryEffects(track,behind,u,ax,ground+dy,ox,ground,d,1);
     g.restore();
   }
@@ -143,7 +149,8 @@ const SelectionView=(()=>{
       say("?",center,242,184,yellow,"center",9);
       badge(center-159,428,318,49,ink,14,3);
       say("무작위",center,454,39,paper);
-      say("확인할 때 과목이 정해져요",center,557,20,c);
+      badge(center-151,504,302,62,ink,14,3);
+      say("확인할 때 과목이 정해져요",center,536,20,c);
       return;
     }
     const [idle,victory,inset]=framing[item.id]||[1.37,1.31,0];

@@ -319,6 +319,7 @@ function striped() { Visual07.backdrop(); }
 function home() { Visual07.home(); }
 function help() {
   if (guideScience) return scienceGuide();
+  if (guideHeritage) return heritageGuide();
   if (Pad.usingKeyboard()) {
     Visual07.backdrop();
     say("키보드 조작법",640,82,54,yellow);
@@ -340,7 +341,7 @@ function help() {
     say("메뉴   W A S D 이동   ·   J 확인   ·   L 뒤로   ·   타이틀 E 설정",640,590,23,yellow);
     Visual07.tool("J   콤보 시범",371,641,225,()=>startDemo());
     Visual07.tool("L   돌아가기",684,641,225,()=>change("home"));
-    scienceGuideButton();
+    guideTabs();
     return;
   }
   const stick = guideStick ?? Pad.stickUI();
@@ -355,7 +356,7 @@ function help() {
   const label = stick ? "Xbox 조작법" : "다훈 조작법";
   pill(label, 1102, 661, 218, 48, colors[0], 22);
   buttons.push({ x: 990, y: 636, w: 224, h: 52, pointerOnly: true, fn: () => {guideStick = !stick;} });
-  scienceGuideButton();
+  guideTabs();
 }
 let gallerySplash = false;
 function galleryImageKey() {
@@ -477,6 +478,29 @@ function showtimeGallery(track,behind,ms,x,y,origin,floor,dir,zoom) {
   if (!ultimate && landed<220)
     at("ball",ms,ShowtimeFX.arc(forward(dx,18),forward(dx+92,18),landed/220,62*zoom));
 }
+// Use the battle preview clock in both the gallery and the selection cards.
+// A tight card shortens only released projectiles and detached ground effects.
+function heritageGallery(track,behind,ms,x,y,dir,zoom,compact=false) {
+  const {subject,heritage:move}=track;
+  const sample=HeritageCombat.preview(subject,move,ms);
+  if(!sample)return;
+  const sheet=subject.pack.fx[sample.key];
+  if((sheet.layer==="behind")!==behind)return;
+  let {dx,dy}=sample, scale=zoom*SCALE;
+  if(compact){
+    if(move==="skill1"){
+      // Keep the grip fixed, then compress the path to the card's inner margin.
+      const from=subject.pack.heritage.origins[move].grip;
+      const grip=(from[0]-subject.pack.pivot[0])*SCALE;
+      dx=grip+.17*(dx-grip);
+      scale*=.78;
+    }else if(move==="skill2"){
+      dx*=.62;
+      scale*=.73;
+    }
+  }
+  ShowtimeFX.draw(g,subject,sample.key,sample.ms,x+dir*dx*zoom,y+dy*zoom,dir,scale);
+}
 function galleryTrack(k,id,action,reaction) {
   const key=reaction??action;
   if (galleryTracks.has(key)) return galleryTracks.get(key);
@@ -488,6 +512,18 @@ function galleryTrack(k,id,action,reaction) {
   MotionAssets.get(action.file,subject.base);
   const contact = galleryContacts[id];
   if (contact && !subject.flow) MotionAssets.get(CC_MOTION.fx[contact].file);
+  if (subject.pack.heritage?.origins[id]) {
+    const fx=id==="normal1"?"basic":id.replace("normal","basic");
+    track.heritage=id;
+    // The third strike reaches overhead. Leave room for the full impact
+    // above the raised weapon, clear of the frame counter on either side.
+    track.framing=id.startsWith("normal")?[535,.98]:id==="ultimate"?[475,.94]:[501,.98];
+    track.duration=Math.max(action.ms,HeritageCombat.previewDuration(subject,id));
+    MotionAssets.get(subject.pack.fx[fx].file,subject.base);
+    MotionAssets.get(subject.pack.characters[subject.id].idle.file,subject.base);
+    galleryTracks.set(key,track);
+    return track;
+  }
   if (subject.pack.showtime) {
     showtimeTrack(track,id);
     galleryTracks.set(key,track);
@@ -520,6 +556,7 @@ function galleryTrack(k,id,action,reaction) {
   return track;
 }
 function galleryEffects(track, behind, ms, x, y, origin, floor, dir, scale) {
+  if (track.heritage) return heritageGallery(track,behind,ms,x,y,dir,scale);
   if (track.showtime) return showtimeGallery(track,behind,ms,x,y,origin,floor,dir,scale);
   if (track.move) return ScienceView.gallery(track,behind,ms,origin,floor,dir,scale);
   if (track.subject.fxRenderer===NewFX) NewFX.gallery(galleryK,sequences[galleryAction],ms,x,y,dir,scale*SCALE,behind);
@@ -669,7 +706,7 @@ function gallery() {
     const origin = dir===1 ? cx : W-cx;
     const landing = id==="jump" ? action.edges[action.landingIndex] : 0;
     const jump = landing ? Math.min(ms/landing,1) : 0;
-    const floor = track.move || track.showtime ? 550 : 573;
+    const floor = track.move || track.showtime || (track.heritage && !normal) ? 550 : 573;
     let x = origin, y=floor-(isArc ? 4*phase*(1-phase)*228*sc/SCALE : 4*jump*(1-jump)*65);
     if (track.showtime) x += dir*showtimeOffset(track,ms)*sc/SCALE;
     if (track.move) x += dir*ScienceView.displacement(track,ms)*sc/SCALE;
@@ -707,7 +744,7 @@ function gallery() {
       g.restore();
     }
     // On return the graph can outlive the fighter's 550 ms action.
-    const rest = ((calc || stat) && isUlt || subject.fxRenderer===NewFX || track.move || track.showtime) &&
+    const rest = ((calc || stat) && isUlt || subject.fxRenderer===NewFX || track.move || track.showtime || track.heritage) &&
       ms>=Math.max(action.ms,track.ballEnd ?? 0);
     if (!MotionFighter.draw(k,rest?"idle":id,rest?ms-action.ms:ms,x,y,dir,sc))
       waitingFighter(k,x,y,dir,sc);
@@ -735,7 +772,7 @@ function gallery() {
       NewIcons.letter(Number(id.at(-1))-1,cx+56,137,.54,ink);
     } else pill(action.label, 640-302*dir, 137, 285, 51, yellow, 28);
     // Leave the entire ground plane clear for fields, vines and healing.
-    const headLabel=track.move || track.showtime;
+    const headLabel=track.move || track.showtime || track.heritage;
     const frameX=headLabel ? 640+262*dir : 640;
     const frameY=headLabel ? 137 : 606;
     badge(frameX-189, headLabel?111:586, 378, 51, ink, 16, 0);

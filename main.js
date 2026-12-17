@@ -146,10 +146,11 @@ function menuInput(input) {
     return;
   }
   if (mode === "help") {
-    if (has("RB")) {guideScience=!guideScience;return;}
-    if (has("B") && guideScience) {guideScience=false;return;}
+    if (has("LB")) return guidePage("heritage");
+    if (has("RB")) return guidePage("science");
+    if (has("B") && (guideScience || guideHeritage)) return guidePage();
     if (has("B")) change("home");
-    else if (has("X")) startDemo(guideScience?firstDemoFor("physics"):0);
+    else if (has("X")) startDemo(guideHeritage?firstDemoFor("world-history"):guideScience?firstDemoFor("physics"):0);
     return;
   }
   if (mode === "result" && has("B")) {

@@ -17,7 +17,12 @@ const FaceFrame=(()=>{
     biology:               [348,149,222],
     art:                   [285,183,264],
     music:                 [325,159,248],
-    "physical-education":  [290,158,264]
+    "physical-education":  [290,158,264],
+    "world-history":       [304,137,230],
+    geography:             [289,154,239],
+    politics:              [285,159,255],
+    economics:             [293,159,261],
+    theater:               [290,129,221]
   });
   function layout(k,w,h,large=false){
     const m=marks[Roster[k].id], img=art["portrait"+k];

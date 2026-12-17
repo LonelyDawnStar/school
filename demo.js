@@ -28,6 +28,11 @@ const SHOWCASE = [
   {id:"art",rival:"music",x:[490,660],title:"스텐실 · 덧칠",keys:[7,6],cues:[.35,1]},
   {id:"music",rival:"physical-education",x:[490,670],title:"스타카토 · 화음",keys:[6,5],cues:[.35,.88]},
   {id:"physical-education",rival:"art",x:[404,739],title:"슬라이딩 토스 · 스파이크",keys:[6,7],cues:[.35,.68]},
+  {id:"world-history",rival:"geography",x:[524,756],title:"태양의 인장 · 피라미드 낙하",keys:[6,7],cues:[.35,1]},
+  {id:"geography",rival:"politics",x:[495,780],title:"경도 고리 · 빙하 융기",keys:[6,7],cues:[.35,1]},
+  {id:"politics",rival:"economics",x:[565,715],title:"협상의 문장 · 의사봉",keys:[6,7],cues:[.35,1]},
+  {id:"economics",rival:"theater",x:[528,752],title:"금화 발행 · 상승 곡선",keys:[6,7],cues:[.35,1]},
+  {id:"theater",rival:"world-history",x:[534,746],title:"가면 투척 · 붉은 장막",keys:[6,7],cues:[.35,1]},
 ].filter(({id,rival})=>subjectIndex(id)>=0 && subjectIndex(rival)>=0);
 let reel=null;
 function firstDemoFor(id) {

@@ -20,6 +20,11 @@ const Presentation=(()=>{
     informatics:[1.33,1.32,44],
     biology:[1.27,1.28,5],
     art:[1.31,1.29,0],
+    "world-history":[1.31,1.24,0],
+    geography:[1.31,1.24,-6],
+    politics:[1.31,1.24,-4],
+    economics:[1.31,1.24,0],
+    theater:[1.30,1.22,17],
   };
   function logo(img,fallback,x,y,width){
     if(!img)return say(fallback,x,y,width/(fallback.length*.58),yellow,"center",18,-.2);
@@ -88,14 +93,15 @@ const Presentation=(()=>{
       if(both)poly([[x-15,top+h],[x+15,top],[left+w,top],[left+w,top+h]],colors[1]);
       badge(left+4,top+4,w-8,h-8,ink,10,1);g.clip();
       if(item){
-        box(left,top,w,75,item.color);
-        print(left,top,w,75);
+        const portraitH=h-26;
+        box(left,top,w,portraitH,item.color);
+        print(left,top,w,portraitH);
         g.save();
         if(x>640){g.translate(2*x,0);g.scale(-1,1);}
-        Visual07.face(k,left+2,top+3,w-4,72);
+        Visual07.face(k,left+2,top+3,w-4,portraitH-3);
         g.restore();
-        box(left,y+22,w,31,ink);
-        g.save();g.translate(x-4,y+36);
+        box(left,top+portraitH,w,26,ink);
+        g.save();g.translate(x-4,top+h-14);
         g.scale(Math.min(1,(w-18)/(15*item.name.length)),1);
         say(item.name,0,0,18,paper);
         g.restore();
@@ -126,9 +132,9 @@ const Presentation=(()=>{
     poly([[823,0],[993,0],[653,640],[484,640]],"#17122b");
     for(let i=0;i<2;i++)fighterSide(i,now,cpu);
     const title=cpu?"AI 대전":"과목 선택";
-    accent(474,69,-1,colors[0]);accent(806,69,1,colors[1]);
-    say(title,644,78,55,rose,"center",9,-.16);
-    say(title,640,73,55,paper,"center",7,-.16);
+    accent(493,42,-1,colors[0]);accent(787,42,1,colors[1]);
+    say(title,644,52,46,rose,"center",9,-.16);
+    say(title,640,47,46,paper,"center",7,-.16);
     grid(cpu);
     if(cpu){
       const row=ai.row;
@@ -306,17 +312,24 @@ const Presentation=(()=>{
     badge(672,143,542,57,colors[0],17,3);
     say("축제 대전 기록",713,174,27,ink,"left");
     say("총 "+b.matches+"경기",1178,174,25,ink,"right");
-    say("과목",723,229,20,muted,"left");
-    ["선택","승리","승률"].forEach((x,n)=>say(x,956+96*n,229,20,muted));
-    const step=290/Roster.length;
-    Roster.forEach(({id,color,name},k)=>{
-      const y=248+step*(k+.5),r=b.subjects[id];
-      badge(671,y-step/2+1,529,step-2,k%2?"#201a36":"#362c50",10,0);
-      badge(692,y-9,11,18,color,4,0);
-      say(name,722,y+1,19,paper,"left");
-      say(r.pick,956,y+1,20);say(r.win,1052,y+1,20);
-      say(r.pick?Math.round(100*r.win/r.pick)+"%":"–",1148,y+1,20,yellow);
-    });
+    // The two ledgers keep every subject above the footer at full row height.
+    const rows=Math.ceil(Roster.length/2), step=290/rows;
+    for(let col=0;col<2;col++){
+      const x=664+281*col;
+      say("과목",x+24,229,17,muted,"left");
+      const cols=[x+140,x+187,x+235];
+      ["선택","승리","승률"].forEach((label,n)=>say(label,cols[n],229,17,muted));
+      for(let j=0;j<rows;j++){
+        const entry=Roster[j+col*rows];
+        if(!entry)break;
+        const y=248+step*(j+.5),r=b.subjects[entry.id];
+        badge(x,y-step/2+1,269,step-2,j%2?"#201a36":"#362c50",8,0);
+        badge(x+9,y-9,9,18,entry.color,3,0);
+        say(entry.name,x+24,y+1,Math.min(17,96/entry.name.length),paper,"left");
+        const values=[r.pick,r.win,r.pick?Math.round(100*r.win/r.pick)+"%":"–"];
+        values.forEach((value,n)=>say(value,cols[n],y+1,Math.min(18,68/String(value).length),n===2?yellow:paper));
+      }
+    }
     badge(698,543,484,37,ink,13,0);
     say("참가자 선택만 집계   ·   연습과 시범 대전 제외",935,562,19,muted);
     const hot=focus===Festival.rows.length||hover===buttons.length;

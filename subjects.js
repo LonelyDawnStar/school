@@ -181,6 +181,7 @@ const NewClass = (() => {
     // Neither the chooser nor the cinema ever renders this ID.
     const {pack,id,base}=Roster[k];
     MotionAssets.get(pack.characters[id].ultimate.file,base);
+    globalThis.ShowtimeAudio?.prepareMove?.(k,"ultimate");
     for (const s of Object.values(pack.fx)) if (s.action==="ultimate" && s.file) MotionAssets.get(s.file,base);
   }
   registerCombat("informatics",{
