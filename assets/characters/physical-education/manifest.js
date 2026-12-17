@@ -2131,14 +2131,14 @@
       "file": "fx/basic.webp",
       "character": "physical-education",
       "action": "normal1",
-      "label": "리시브",
+      "label": "리시브 1타",
       "size": [
-        248,
-        198
+        224,
+        168
       ],
       "pivot": [
-        124,
-        99
+        74,
+        82
       ],
       "cols": 4,
       "count": 12,
@@ -2168,13 +2168,99 @@
       "flip": false,
       "startOn": "firstActiveFrame",
       "layer": "front",
-      "recommendedScale": 0.71,
-      "cue": "두 팔이 닿는 위치에서 위로 튀는 짧은 반원.",
-      "fps": 40,
-      "alsoUsedBy": [
-        "normal2",
-        "normal3"
-      ]
+      "recommendedScale": 0.96,
+      "cue": "리시브 방향의 금빛 손목 궤적 · 1타",
+      "fps": 40
+    },
+    "basic2": {
+      "file": "fx/basic2.webp",
+      "character": "physical-education",
+      "action": "normal2",
+      "label": "리시브 2타",
+      "size": [
+        200,
+        208
+      ],
+      "pivot": [
+        69,
+        118
+      ],
+      "cols": 4,
+      "count": 12,
+      "ms": 300,
+      "edges": [
+        0,
+        25,
+        50,
+        75,
+        100,
+        125,
+        150,
+        175,
+        200,
+        225,
+        250,
+        275,
+        300
+      ],
+      "repeat": "once",
+      "anchor": "point",
+      "offset": [
+        0,
+        0
+      ],
+      "mirror": true,
+      "flip": false,
+      "startOn": "firstActiveFrame",
+      "layer": "front",
+      "recommendedScale": 0.96,
+      "cue": "리시브 방향의 금빛 손목 궤적 · 2타",
+      "fps": 40
+    },
+    "basic3": {
+      "file": "fx/basic3.webp",
+      "character": "physical-education",
+      "action": "normal3",
+      "label": "리시브 3타",
+      "size": [
+        232,
+        192
+      ],
+      "pivot": [
+        70,
+        84
+      ],
+      "cols": 4,
+      "count": 12,
+      "ms": 300,
+      "edges": [
+        0,
+        25,
+        50,
+        75,
+        100,
+        125,
+        150,
+        175,
+        200,
+        225,
+        250,
+        275,
+        300
+      ],
+      "repeat": "once",
+      "anchor": "point",
+      "offset": [
+        0,
+        0
+      ],
+      "mirror": true,
+      "flip": false,
+      "startOn": "firstActiveFrame",
+      "layer": "front",
+      "recommendedScale": 0.96,
+      "cue": "리시브 방향의 금빛 손목 궤적 · 3타",
+      "fps": 40
     },
     "skill1": {
       "file": "fx/skill1.webp",
@@ -2182,12 +2268,12 @@
       "action": "skill1",
       "label": "슬라이딩 토스",
       "size": [
-        280,
-        300
+        256,
+        320
       ],
       "pivot": [
-        140,
-        266
+        176,
+        290
       ],
       "cols": 4,
       "count": 16,
@@ -2221,8 +2307,8 @@
       "flip": false,
       "startOn": "firstActiveFrame",
       "layer": "front",
-      "recommendedScale": 0.86,
-      "cue": "공이 떠오르는 순간 지면에 고정. 공은 별도 ball 키를 사용한다.",
+      "recommendedScale": 1,
+      "cue": "공 출발점 아래에서 위로 뻗는 토스",
       "fps": 38
     },
     "skill2": {
@@ -2231,12 +2317,12 @@
       "action": "skill2",
       "label": "스파이크",
       "size": [
-        304,
-        256
+        232,
+        264
       ],
       "pivot": [
-        221,
-        184
+        180,
+        212
       ],
       "cols": 4,
       "count": 12,
@@ -2266,9 +2352,115 @@
       "flip": false,
       "startOn": "firstActiveFrame",
       "layer": "behind",
-      "recommendedScale": 0.86,
-      "cue": "공이 배구공 스프라이트로 전환된 뒤 중심 좌표에서 대각선 잔상을 공 뒤에 표시한다.",
+      "recommendedScale": 0.92,
+      "cue": "공 뒤를 따르는 잔상",
       "fps": 40
+    },
+    "spike": {
+      "file": "fx/spike.webp",
+      "character": "physical-education",
+      "action": "skill2",
+      "label": "스파이크 착지",
+      "size": [
+        360,
+        200
+      ],
+      "pivot": [
+        180,
+        158
+      ],
+      "cols": 4,
+      "count": 16,
+      "ms": 420,
+      "edges": [
+        0,
+        26,
+        53,
+        79,
+        105,
+        131,
+        158,
+        184,
+        210,
+        236,
+        263,
+        289,
+        315,
+        341,
+        368,
+        394,
+        420
+      ],
+      "repeat": "once",
+      "anchor": "point",
+      "offset": [
+        0,
+        0
+      ],
+      "mirror": true,
+      "flip": false,
+      "startOn": "firstActiveFrame",
+      "layer": "front",
+      "recommendedScale": 0.98,
+      "cue": "착지점으로부터 갈라지는 압력파",
+      "fps": 38
+    },
+    "ultimate": {
+      "file": "fx/ultimate.webp",
+      "character": "physical-education",
+      "action": "ultimate",
+      "label": "매치 포인트",
+      "size": [
+        472,
+        440
+      ],
+      "pivot": [
+        236,
+        379
+      ],
+      "cols": 4,
+      "count": 24,
+      "ms": 750,
+      "edges": [
+        0,
+        31,
+        63,
+        94,
+        125,
+        156,
+        188,
+        219,
+        250,
+        281,
+        313,
+        344,
+        375,
+        406,
+        438,
+        469,
+        500,
+        531,
+        563,
+        594,
+        625,
+        656,
+        688,
+        719,
+        750
+      ],
+      "repeat": "once",
+      "anchor": "point",
+      "offset": [
+        0,
+        0
+      ],
+      "mirror": true,
+      "flip": false,
+      "startOn": "firstActiveFrame",
+      "layer": "front",
+      "recommendedScale": 0.99,
+      "cue": "지면에서 튀어나오는 백호와 발톱 자국",
+      "fps": 32
     },
     "ball": {
       "file": "fx/ball.webp",
@@ -2318,112 +2510,6 @@
         "skill2",
         "ultimate"
       ]
-    },
-    "spike": {
-      "file": "fx/spike.webp",
-      "character": "physical-education",
-      "action": "skill2",
-      "label": "스파이크 착지",
-      "size": [
-        368,
-        218
-      ],
-      "pivot": [
-        184,
-        168
-      ],
-      "cols": 4,
-      "count": 16,
-      "ms": 420,
-      "edges": [
-        0,
-        26,
-        53,
-        79,
-        105,
-        131,
-        158,
-        184,
-        210,
-        236,
-        263,
-        289,
-        315,
-        341,
-        368,
-        394,
-        420
-      ],
-      "repeat": "once",
-      "anchor": "point",
-      "offset": [
-        0,
-        0
-      ],
-      "mirror": true,
-      "flip": false,
-      "startOn": "firstActiveFrame",
-      "layer": "front",
-      "recommendedScale": 0.9,
-      "cue": "공이 바닥에 닿은 순간 발생. 같은 착지에 한 번만 재생한다.",
-      "fps": 38
-    },
-    "ultimate": {
-      "file": "fx/ultimate.webp",
-      "character": "physical-education",
-      "action": "ultimate",
-      "label": "매치 포인트",
-      "size": [
-        416,
-        416
-      ],
-      "pivot": [
-        208,
-        349
-      ],
-      "cols": 4,
-      "count": 24,
-      "ms": 750,
-      "edges": [
-        0,
-        31,
-        63,
-        94,
-        125,
-        156,
-        188,
-        219,
-        250,
-        281,
-        313,
-        344,
-        375,
-        406,
-        438,
-        469,
-        500,
-        531,
-        563,
-        594,
-        625,
-        656,
-        688,
-        719,
-        750
-      ],
-      "repeat": "once",
-      "anchor": "point",
-      "offset": [
-        0,
-        0
-      ],
-      "mirror": true,
-      "flip": false,
-      "startOn": "firstActiveFrame",
-      "layer": "front",
-      "recommendedScale": 1.04,
-      "cue": "공이 꽂힌 지면에서 백호 문양이 올라온다. 프레임 안의 공은 별도 표시하지 않는다.",
-      "fps": 32
     }
   },
   "showtime": {
@@ -2572,5 +2658,6 @@
         "impact": 280
       }
     }
-  }
+  },
+  "fxRevision": "65ce6f52fb8e"
 });

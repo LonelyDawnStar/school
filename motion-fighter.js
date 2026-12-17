@@ -98,7 +98,14 @@ globalThis.MotionFighter = (() => {
       layer("front");
       return true;
     }
+    // Paint/athletics trails pass behind the arm. The string glint belongs
+    // on top of the guitar. Suppress both for afterimages and cut-in stills.
+    const accent=trails && Roster[k].pack.showtime;
+    if(accent && Roster[k].id!=="music")
+      ShowtimeFX.windup(g,Roster[k],id,a,frame,ms,x,y,dir,scale);
     const ok=CCMotion.draw(g, image, a, frame, x, y, dir, scale, view.outline);
+    if(ok && accent && Roster[k].id==="music")
+      ShowtimeFX.windup(g,Roster[k],id,a,frame,ms,x,y,dir,scale);
     if (ok && trails && id==="ultimate" && Roster[k].id==="biology")
       ScienceLife.drawCharge(g,Roster[k],ms,{x,y},dir,scale);
     if (ok && trails && Roster[k].fxRenderer===NewFX) {

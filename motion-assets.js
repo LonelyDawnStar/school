@@ -12,11 +12,15 @@ const MotionAssets = (() => {
     for (const group of groups) {
       for (const [key, action] of Object.entries(group || {})) {
         if (!action.file) continue; // stage cues are metadata, not images
-        const path = base + action.file, url = path + "?v=" + pack.version;
+        // Keep independent effect revisions out of the actor and cut-in cache keys.
+        const independentFX = group===pack.fx && !!pack.fxRevision && key!=="ball";
+        const revision = independentFX ? pack.fxRevision : pack.version;
+        const path = base + action.file, url = path + "?v=" + revision;
         let entry = catalog.get(path);
         if (!entry) {
           const rank = priority.indexOf(key);
           entry = {action, url, cell:pack.cell, rank:rank<0 ? priority.length : rank,
+            keepDecoded:independentFX && key==="ultimate",
             ultimate:key==="ultimate" || action.action==="ultimate" ||
               (pack.id==="physical-education" && key==="ball")};
           catalog.set(path, entry);
@@ -38,6 +42,24 @@ const MotionAssets = (() => {
 
   async function read(entry, attempt) {
     const {action, url, cell} = entry;
+    const [w,h] = action.size || cell;
+    const width = w * action.cols, height = h * Math.ceil(action.count / action.cols);
+    // A cut-in can evict a decoded WebP before impact. Hold one ready bitmap
+    // per large finisher, shared by mirrors and copies. A failed first attempt
+    // goes through the normal image retry below on the next pass.
+    if (entry.keepDecoded && !attempt && typeof createImageBitmap==="function" &&
+        typeof fetch==="function" && typeof globalThis.AbortSignal?.timeout==="function" &&
+        globalThis.location?.protocol!=="file:") {
+      const response = await fetch(url, {signal:AbortSignal.timeout(30000)});
+      if (!response.ok) throw Error("시트 로드 실패");
+      const bitmap = await createImageBitmap(await response.blob());
+      if (bitmap.width !== width || bitmap.height !== height) {
+        bitmap.close();
+        throw Error("시트 크기가 매니페스트와 다릅니다");
+      }
+      entry.image = bitmap;
+      return;
+    }
     const image = new Image();
     image.decoding = "async";
     let timer;
@@ -51,9 +73,7 @@ const MotionAssets = (() => {
         }, 30000);
         image.src = attempt ? url + "&retry=" + attempt : url;
       });
-      const [w,h] = action.size || cell;
-      if (image.naturalWidth !== w * action.cols ||
-          image.naturalHeight !== h * Math.ceil(action.count / action.cols))
+      if (image.naturalWidth !== width || image.naturalHeight !== height)
         throw Error("시트 크기가 매니페스트와 다릅니다");
       await image.decode?.();
       entry.image = image;

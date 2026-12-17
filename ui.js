@@ -402,7 +402,7 @@ function showtimeTrack(track,id) {
   };
   if (id.startsWith("normal")) {
     track.framing=[514,1.05];
-    add("basic",time);
+    add(id==="normal1"?"basic":"basic"+id.at(-1),time);
   } else if (pe) {
     track.framing=first?[428,.97]:[364,.94];
     if (first) {
@@ -442,7 +442,7 @@ function showtimeGallery(track,behind,ms,x,y,origin,floor,dir,zoom) {
   const grip=key=>ShowtimeFX.origin(subject,key,origin,floor,dir,scale);
   const forward=(dx,height=0)=>({x:origin+d*dx,y:floor-zoom*height});
   const ultimate=id==="ultimate", first=id==="skill1";
-  if (id.startsWith("normal")) return at("basic",age,grip(id));
+  if (id.startsWith("normal")) return at(id==="normal1"?"basic":"basic"+id.at(-1),age,grip(id));
   if (subject.id==="art") {
     if (id==="skill2") return age<s.flowerDelay ? at(id,age,forward(280)) : at("bloom",age-s.flowerDelay,forward(280));
     return at(id,age,ultimate?forward(260,130):grip(id));
@@ -461,7 +461,7 @@ function showtimeGallery(track,behind,ms,x,y,origin,floor,dir,zoom) {
     if (age<0 || age>=660) return;
     const release=forward(148);
     const from=ShowtimeFX.world(subject,s.ball.skill1.launch,release.x,floor,dir,scale);
-    at("skill1",age,release);
+    at("skill1",age,{x:from.x,y:floor});
     return at("ball",age,ShowtimeFX.arc(from,forward(148+165,18),age/660,150*zoom));
   }
   const toss=t=>ShowtimeFX.selfToss(subject,id,t,origin,floor,dir,scale);

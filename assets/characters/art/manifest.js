@@ -1994,14 +1994,14 @@
       "file": "fx/basic.webp",
       "character": "art",
       "action": "normal1",
-      "label": "한 획",
+      "label": "한 획 1타",
       "size": [
-        224,
-        176
+        200,
+        192
       ],
       "pivot": [
-        112,
-        88
+        72,
+        90
       ],
       "cols": 4,
       "count": 12,
@@ -2031,13 +2031,99 @@
       "flip": false,
       "startOn": "firstActiveFrame",
       "layer": "front",
-      "recommendedScale": 0.72,
-      "cue": "붓 끝에서 짧게 그을 때 한 번. 평타 1~3 공용.",
-      "fps": 40,
-      "alsoUsedBy": [
-        "normal2",
-        "normal3"
-      ]
+      "recommendedScale": 1,
+      "cue": "붓 끝에서 그리는 세 갈래 물감의 곡선 · 1타",
+      "fps": 40
+    },
+    "basic2": {
+      "file": "fx/basic2.webp",
+      "character": "art",
+      "action": "normal2",
+      "label": "한 획 2타",
+      "size": [
+        208,
+        216
+      ],
+      "pivot": [
+        75,
+        114
+      ],
+      "cols": 4,
+      "count": 12,
+      "ms": 300,
+      "edges": [
+        0,
+        25,
+        50,
+        75,
+        100,
+        125,
+        150,
+        175,
+        200,
+        225,
+        250,
+        275,
+        300
+      ],
+      "repeat": "once",
+      "anchor": "point",
+      "offset": [
+        0,
+        0
+      ],
+      "mirror": true,
+      "flip": false,
+      "startOn": "firstActiveFrame",
+      "layer": "front",
+      "recommendedScale": 1,
+      "cue": "붓 끝에서 그리는 세 갈래 물감의 곡선 · 2타",
+      "fps": 40
+    },
+    "basic3": {
+      "file": "fx/basic3.webp",
+      "character": "art",
+      "action": "normal3",
+      "label": "한 획 3타",
+      "size": [
+        240,
+        264
+      ],
+      "pivot": [
+        81,
+        133
+      ],
+      "cols": 4,
+      "count": 12,
+      "ms": 300,
+      "edges": [
+        0,
+        25,
+        50,
+        75,
+        100,
+        125,
+        150,
+        175,
+        200,
+        225,
+        250,
+        275,
+        300
+      ],
+      "repeat": "once",
+      "anchor": "point",
+      "offset": [
+        0,
+        0
+      ],
+      "mirror": true,
+      "flip": false,
+      "startOn": "firstActiveFrame",
+      "layer": "front",
+      "recommendedScale": 1,
+      "cue": "붓 끝에서 그리는 세 갈래 물감의 곡선 · 3타",
+      "fps": 40
     },
     "skill1": {
       "file": "fx/skill1.webp",
@@ -2045,12 +2131,12 @@
       "action": "skill1",
       "label": "덧칠",
       "size": [
-        360,
-        244
+        392,
+        248
       ],
       "pivot": [
-        180,
-        122
+        144,
+        118
       ],
       "cols": 4,
       "count": 16,
@@ -2084,8 +2170,8 @@
       "flip": false,
       "startOn": "firstActiveFrame",
       "layer": "front",
-      "recommendedScale": 0.85,
-      "cue": "밀어내는 붓의 앞쪽에 한 번. 물감 끝을 타격 지점에 맞춘다.",
+      "recommendedScale": 0.95,
+      "cue": "붓 끝에서 전방으로 밀려 가는 색채 파도",
       "fps": 39
     },
     "skill2": {
@@ -2095,11 +2181,11 @@
       "label": "스텐실 · 개화 대기",
       "size": [
         240,
-        192
+        144
       ],
       "pivot": [
-        120,
-        150
+        117,
+        113
       ],
       "cols": 4,
       "count": 28,
@@ -2145,8 +2231,8 @@
       "flip": false,
       "startOn": "cast",
       "layer": "front",
-      "recommendedScale": 0.82,
-      "cue": "설치 지면에 고정. 900 ms까지 경고만 표시하고 같은 위치에서 bloom으로 전환.",
+      "recommendedScale": 1,
+      "cue": "900ms 동안 눈꽃과 함께 차오르는 바닥 잉크",
       "fps": 31
     },
     "bloom": {
@@ -2155,12 +2241,12 @@
       "action": "skill2",
       "label": "스텐실 · 개화",
       "size": [
-        320,
-        368
+        248,
+        328
       ],
       "pivot": [
-        160,
-        324
+        130,
+        305
       ],
       "cols": 4,
       "count": 16,
@@ -2194,8 +2280,8 @@
       "flip": false,
       "startOn": "firstActiveFrame",
       "layer": "front",
-      "recommendedScale": 0.8,
-      "cue": "설치 뒤 900 ms에 같은 지면 좌표에서 딱 한 번 위로 터진다.",
+      "recommendedScale": 1,
+      "cue": "바닥에서 솟는 물감과 개화",
       "fps": 35
     },
     "ultimate": {
@@ -2204,12 +2290,12 @@
       "action": "ultimate",
       "label": "화룡점정",
       "size": [
-        416,
-        416
+        456,
+        440
       ],
       "pivot": [
-        208,
-        208
+        216,
+        217
       ],
       "cols": 4,
       "count": 24,
@@ -2251,8 +2337,8 @@
       "flip": false,
       "startOn": "firstActiveFrame",
       "layer": "front",
-      "recommendedScale": 0.94,
-      "cue": "궁극기 컷인 뒤 실제 타격 중심에 배치. 눈동자가 열리며 꽃잎이 닫힌다.",
+      "recommendedScale": 0.98,
+      "cue": "적중점에서 열리는 눈과 두 겹 물감 소용돌이",
       "fps": 30
     }
   },
@@ -2316,5 +2402,6 @@
     },
     "flowerDelay": 900,
     "maxFlowers": 1
-  }
+  },
+  "fxRevision": "6352d2ddcd41"
 });

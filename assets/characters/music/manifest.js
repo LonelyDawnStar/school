@@ -1996,14 +1996,14 @@
       "file": "fx/basic.webp",
       "character": "music",
       "action": "normal1",
-      "label": "단음",
+      "label": "단음 1타",
       "size": [
-        224,
+        248,
         176
       ],
       "pivot": [
-        112,
-        88
+        115,
+        98
       ],
       "cols": 4,
       "count": 12,
@@ -2033,13 +2033,99 @@
       "flip": false,
       "startOn": "firstActiveFrame",
       "layer": "front",
-      "recommendedScale": 0.78,
-      "cue": "건반 앞쪽에 짧은 음표 펄스. 평타 1~3 공용.",
-      "fps": 40,
-      "alsoUsedBy": [
-        "normal2",
-        "normal3"
-      ]
+      "recommendedScale": 0.95,
+      "cue": "기타 끝의 음표와 오선 · 1타",
+      "fps": 40
+    },
+    "basic2": {
+      "file": "fx/basic2.webp",
+      "character": "music",
+      "action": "normal2",
+      "label": "단음 2타",
+      "size": [
+        248,
+        176
+      ],
+      "pivot": [
+        104,
+        120
+      ],
+      "cols": 4,
+      "count": 12,
+      "ms": 300,
+      "edges": [
+        0,
+        25,
+        50,
+        75,
+        100,
+        125,
+        150,
+        175,
+        200,
+        225,
+        250,
+        275,
+        300
+      ],
+      "repeat": "once",
+      "anchor": "point",
+      "offset": [
+        0,
+        0
+      ],
+      "mirror": true,
+      "flip": false,
+      "startOn": "firstActiveFrame",
+      "layer": "front",
+      "recommendedScale": 0.95,
+      "cue": "기타 끝의 음표와 오선 · 2타",
+      "fps": 40
+    },
+    "basic3": {
+      "file": "fx/basic3.webp",
+      "character": "music",
+      "action": "normal3",
+      "label": "단음 3타",
+      "size": [
+        312,
+        224
+      ],
+      "pivot": [
+        127,
+        92
+      ],
+      "cols": 4,
+      "count": 12,
+      "ms": 300,
+      "edges": [
+        0,
+        25,
+        50,
+        75,
+        100,
+        125,
+        150,
+        175,
+        200,
+        225,
+        250,
+        275,
+        300
+      ],
+      "repeat": "once",
+      "anchor": "point",
+      "offset": [
+        0,
+        0
+      ],
+      "mirror": true,
+      "flip": false,
+      "startOn": "firstActiveFrame",
+      "layer": "front",
+      "recommendedScale": 0.95,
+      "cue": "기타 끝의 음표와 오선 · 3타",
+      "fps": 40
     },
     "skill1": {
       "file": "fx/skill1.webp",
@@ -2047,12 +2133,12 @@
       "action": "skill1",
       "label": "스타카토",
       "size": [
-        320,
-        208
+        360,
+        216
       ],
       "pivot": [
-        160,
-        104
+        157,
+        112
       ],
       "cols": 4,
       "count": 12,
@@ -2082,8 +2168,8 @@
       "flip": false,
       "startOn": "firstActiveFrame",
       "layer": "front",
-      "recommendedScale": 0.8,
-      "cue": "두 타격에 각각 한 번씩 재생한다. 마지막 타격부터 beat를 함께 표시한다.",
+      "recommendedScale": 0.96,
+      "cue": "두 번 겹쳐 나가는 스타카토 파동",
       "fps": 47
     },
     "skill2": {
@@ -2092,12 +2178,12 @@
       "action": "skill2",
       "label": "글리산도",
       "size": [
-        352,
-        224
+        424,
+        272
       ],
       "pivot": [
-        176,
-        112
+        166,
+        133
       ],
       "cols": 4,
       "count": 16,
@@ -2131,8 +2217,8 @@
       "flip": false,
       "startOn": "firstActiveFrame",
       "layer": "front",
-      "recommendedScale": 0.89,
-      "cue": "후퇴를 시작한 건반 위치에 고정한다. 악보는 뒤로 흐르고 건반은 앞에 잠깐 남는다.",
+      "recommendedScale": 0.96,
+      "cue": "건반을 따라 휘어지는 오선",
       "fps": 40
     },
     "beat": {
@@ -2141,12 +2227,12 @@
       "action": "skill1",
       "label": "화음 입력 표시",
       "size": [
-        160,
-        160
+        136,
+        136
       ],
       "pivot": [
-        80,
-        80
+        67,
+        67
       ],
       "cols": 4,
       "count": 14,
@@ -2178,8 +2264,8 @@
       "flip": false,
       "startOn": "secondHit",
       "layer": "front",
-      "recommendedScale": 0.42,
-      "cue": "둘째 음 직후 350 ms. 플레이어 표식 옆 또는 HUD에 고정하고 입력 성공 시 즉시 닫는다.",
+      "recommendedScale": 0.49,
+      "cue": "화음 입력을 알리는 금색 음표",
       "fps": 40
     },
     "chord": {
@@ -2188,12 +2274,12 @@
       "action": "normal1",
       "label": "강화 화음",
       "size": [
-        288,
-        256
+        360,
+        272
       ],
       "pivot": [
-        144,
-        128
+        157,
+        140
       ],
       "cols": 4,
       "count": 16,
@@ -2227,8 +2313,8 @@
       "flip": false,
       "startOn": "firstActiveFrame",
       "layer": "front",
-      "recommendedScale": 0.76,
-      "cue": "화음 성공 시 basic 대신 사용한다. 근거리 금색 겹음표와 3중 파동.",
+      "recommendedScale": 0.93,
+      "cue": "화음 성공 시 겹음표와 파동",
       "fps": 38
     },
     "ultimate": {
@@ -2238,11 +2324,11 @@
       "label": "그랜드 피날레",
       "size": [
         448,
-        352
+        424
       ],
       "pivot": [
-        224,
-        176
+        218,
+        208
       ],
       "cols": 4,
       "count": 24,
@@ -2284,8 +2370,8 @@
       "flip": false,
       "startOn": "firstActiveFrame",
       "layer": "front",
-      "recommendedScale": 1,
-      "cue": "합주가 끝난 순간 무대 전방에 한 번. 타격 중심에 고정하고 표식은 좌우 반전하지 않는다.",
+      "recommendedScale": 1.01,
+      "cue": "높은음자리표를 감싸는 건반과 공명",
       "fps": 30
     }
   },
@@ -2357,5 +2443,6 @@
     },
     "chordWindow": 350,
     "hitGap": 150
-  }
+  },
+  "fxRevision": "029cb02f299d"
 });

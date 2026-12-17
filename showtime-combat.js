@@ -30,7 +30,7 @@ const ShowtimeCombat = (() => {
   function normalFX(p,n) {
     const beat=beats.get(p.i), chord=beat?.armed && n===1;
     if (beat?.armed) beats.delete(p.i);
-    cue(p,Roster[p.k].id,chord?"chord":"basic",point(p,"normal"+n),chord?"bonus":"basic");
+    cue(p,Roster[p.k].id,chord?"chord":n===1?"basic":"basic"+n,point(p,"normal"+n),chord?"bonus":"basic");
     return chord?24:0; // Add to the ordinary hit, with unchanged stun and hit count.
   }
   function art(p,slot) {

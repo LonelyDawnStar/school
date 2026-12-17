@@ -65,6 +65,7 @@ const SelectionView=(()=>{
         break;
       }
       case "art": fit(.66);break;
+      case "music": fit(.87);break;
       case "physical-education":{
         const release=r.pack.showtime.origins[id].ms;
         fit(1-.39*clamp((u-release)/200));
