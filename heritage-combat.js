@@ -25,7 +25,7 @@ const HeritageCombat = (() => {
       damage:[45,40,60],reach:[242,254,278],push:[14,16,92],tones:[408,820],cd:[5,6],
       shot:relics[0], slam:{range:305,power:95,push:148},
       ult:legacies[0],
-      notes:["3타로 문명 전환","모래 · 방패 · 화포","밀어내고 전환","문명별 궁극기"]
+      notes:["유물봉 3연타","모래 · 방패 · 화포","전환·스킬 1 준비","문명별 궁극기"]
     },
     [geo]:{
       damage:[41,42,57],reach:[252,267,286],push:[13,18,112],tones:[552,1130],cd:[5,6],
@@ -107,7 +107,6 @@ const HeritageCombat = (() => {
   const earn=p=>{p.coins=Math.min(5,p.coins+1)};
   function confirm(p,o,n){
     if(n!==3)return;
-    if(p.era!=null)p.era=(p.era+1)%3;
     if(p.coins!=null)earn(p);
   }
   const later=[],zones=[],shows=[];
@@ -144,7 +143,9 @@ const HeritageCombat = (() => {
     const {s,p,dir,spec,variant}=a;
     if(slot){
       cue(s,p,"skill2",ahead(a,166),ground,dir);
-      p.era=(p.era+1)%3;
+      // Commit at the release marker, even on a whiff. Keep L's own timer.
+      p.era=(p.era+1)%relics.length;
+      p.cd[0]=0;
       if(close(a,o,spec.range,171))hit(p,spec.power,spec.push,{dir});
       return;
     }
@@ -306,11 +307,38 @@ const HeritageCombat = (() => {
     // In practice a second ultimate can start before the first show closes.
     for(const row of shows)if(row.p===p && world-row.show.start<=5+EPS)row.show.damage+=power;
   }
-  function settle(p,show){
-    const o=players[1-p.i], damage=show.damage, bonus=Math.round(damage*.05);
+  // The five-second ledger closes on the simulation tick. A separate,
+  // input-locked presentation clock never advances the match or another show.
+  const encoreMs=2200, strikeMs=950;
+  function closeLedger(p,show){
     if(p.show===show)p.show=null;
-    p.encore={left:1.5,damage,bonus};
-    tone(523,1046,.25,"triangle");
+    const damage=show.damage;
+    p.encore={damage,bonus:Math.round(damage*.05),paid:false};
+  }
+  function advanceEncore(now){
+    if(mode!=="encore")return;
+    const elapsed=now-stamp;
+    if(elapsed<strikeMs)return;
+    let struck=false;
+    for(const p of players){
+      const entry=p.encore;
+      if(!entry || entry.paid)continue;
+      entry.paid=true;
+      settle(p,entry.bonus);
+      struck=true;
+    }
+    if(struck && elapsed<strikeMs+250){
+      tone(392,523,.16,"triangle");
+      tone(784,1046,.23,"triangle");
+    }
+    if(elapsed<encoreMs)return;
+    for(const p of players)p.encore=null;
+    change("fight");
+    // Both ledgers are paid before judging even a simultaneous K.O.
+    finish();
+  }
+  function settle(p,bonus){
+    const o=players[1-p.i];
     if(!bonus || o.hp<=0)return;
     // Commission on confirmed damage is exact even through a guard or wake-up.
     // It cannot interrupt another move, add a third hit or earn another bonus.
@@ -346,7 +374,7 @@ const HeritageCombat = (() => {
     };
     hits.forEach((_,i)=>i?schedule(i*step,()=>strike(i)):strike(i));
   }
-  function finish(s,p){
+  function strikeUltimate(s,p){
     const era=s.id===history && Roster[p.k].id===history ? p.castEra??p.era??0 : 0;
     if(s.id===history)delete p.castEra;
     const spec=s.id===history?legacies[era]:profiles[s.id].ult, o=players[1-p.i], dir=p.dir;
@@ -386,13 +414,18 @@ const HeritageCombat = (() => {
       if(later[i].at>world+EPS)continue;
       later.splice(i,1)[0].run();
     }
-    for(const p of players)if(p.encore&&(p.encore.left-=dt)<=EPS)p.encore=null;
+    let closing=false;
     for(let i=shows.length-1;i>=0;i--){
       const {p,show}=shows[i];
       show.left=5-(world-show.start);
       if(show.left>EPS)continue;
       shows.splice(i,1);
-      settle(p,show);
+      closeLedger(p,show);
+      closing=true;
+    }
+    if(closing){
+      change("encore");
+      tone(262,131,.27,"triangle");
     }
   }
   function incoming(p){
@@ -411,9 +444,9 @@ const HeritageCombat = (() => {
     registerCombat(s.id,{normals,normalFX,confirm,init,skill,groundOnly:[true,true],
       mobility:s.id===pol?["skill2"]:s.id===econ?["skill1"]:[],tones:cfg.tones,
       prepare:s.id===history?p=>{p.castEra=p.era}:undefined,
-      resolve:p=>finish(s,p),
+      resolve:p=>strikeUltimate(s,p),
       // One global scheduler for projectiles, traps and post-cut scenes.
       ...(s.id===history?{tick,reset}:{})});
   }
-  return Object.freeze({preview,previewDuration,descriptions,profiles,incoming,range,ultimateSpec,zones,slide,credit,earn});
+  return Object.freeze({advanceEncore,encoreMs,strikeMs,preview,previewDuration,descriptions,profiles,incoming,range,ultimateSpec,zones,slide,credit,earn});
 })();

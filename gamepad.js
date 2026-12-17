@@ -202,7 +202,7 @@ const Pad = (() => {
     if(Festival.watching)return change("home");
     clearMotion();
     if (active()) {introPaused=mode==="intro";change("pause");}
-    else if (mode === "cut") hardPause = true;
+    else if (mode === "cut" || mode === "encore") hardPause = true;
   }
   function resume() {
     if (!required() || suspended) return;
@@ -222,7 +222,7 @@ const Pad = (() => {
       // A player already leaning on the stick can move on the first playable tick.
       waitForRelease.fill(false);
     }
-    afterCut=m==="cut";
+    afterCut=m==="cut" || m==="encore";
     if (m === "cpu") menuPlayer=0;
     if (m === "help") {
       guideStick = null;
@@ -230,7 +230,7 @@ const Pad = (() => {
     }
     if (m === "select" || m === "home") confirmed.fill(false);
     if (m === "home" || m === "intro") hardPause = false;
-    if (m === "cut" || m === "pause" || m === "home" || m === "intro")
+    if (m === "cut" || m === "encore" || m === "pause" || m === "home" || m === "intro")
       clearMotion();
   }
   function canContinue() {
@@ -305,7 +305,7 @@ const Pad = (() => {
       // Latch held controls even on the final cinematic frame. A stalled
       // display can skip the whole window. Track raw Up independently of
       // horizontal dominance so a diagonal cannot re-trigger a jump.
-      const restricted = mode === "cut" || mode === "intro" || mode === "fight" && MotionAssets.waiting;
+      const restricted = mode === "cut" || mode === "encore" || mode === "intro" || mode === "fight" && MotionAssets.waiting;
       releaseGuard[i] = state.guard && (restricted || releaseGuard[i]);
       releaseUp[i] = state.stick && (restricted || releaseUp[i]) &&
         direction(-state.axes[1], releaseUp[i]);
@@ -340,7 +340,7 @@ const Pad = (() => {
           heldAt[i].set(n, now + (code === "LT" || code === "RT" ? 72 : 155));
         }
       }
-      if (actions[i].size && mode !== "fight" && mode !== "cut") menuPlayer = i;
+      if (actions[i].size && mode !== "fight" && mode !== "cut" && mode !== "encore") menuPlayer = i;
     }
     // A blurred window can keep receiving animation frames on a second display.
     if (activity || (suspended && mode === "home")) Festival.touch(now);
@@ -353,7 +353,7 @@ const Pad = (() => {
       suspended ||
       document.hidden ||
       mode === "loading" ||
-      mode === "cut" ||
+      mode === "cut" || mode === "encore" ||
       mode === "end"
     ) {
       clearMotion();

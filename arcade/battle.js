@@ -49,7 +49,7 @@ const Battle = (() => {
       intro=0;
       introOffset=0;
     }
-    if(m==="cut" || m==="pause"){
+    if(m==="cut" || m==="encore" || m==="pause"){
       for(const p of players){
         // Pad filters buttons held across the transition. Forget the sampled
         // edge so a release during the lock can be followed by a fresh press.

@@ -171,48 +171,38 @@ const Feedback=(()=>{
   // Each simultaneous performance has its own total. The lower middle is
   // reserved for the 500 ms lock and demo controls while those are visible.
   function playbill(locked){
-    const acts=players.filter(p=>p.show?.left>0||p.encore?.left>0);
+    const acts=players.filter(p=>p.show?.left>0);
     const narrow=compactBill(locked);
     for(const [i,p] of acts.entries()){
-      const end=p.encore?.left>0, state=end?p.encore:p.show;
+      const state=p.show;
       const c=colors[p.i], gold="#ffdf79", timer=(Math.ceil(10*state.left)/10).toFixed(1);
-      const damage=Math.round(state.damage),bonus=state.bonus;
+      const damage=Math.round(state.damage);
       g.save();
       if(narrow){
         g.translate(p.i?W-443:443,100);
         badge(-128,-14,256,28,ink,7,2);
-        say(end?"커튼콜":"무대 "+timer+"초",-114,1,16,gold,"left");
-        say(end?damage+" 피해  +"+bonus:"누적 "+damage,111,1,17,paper,"right");
+        say("무대 "+timer+"초",-114,1,16,gold,"left");
+        say("누적 "+damage,111,1,17,paper,"right");
       }else{
         const y=(Festival.watching?624:644)+(acts.length>1?(i-.5)*60:0);
         g.translate(W/2,y);
-        if(!still() && end){
-          const pop=1+.035*Math.sin(Math.PI*clamp((1.5-state.left)/.26));g.scale(pop,pop);
-        }
         badge(-211,-25,422,52,ink,13,3,ink);
-        badge(-208,-25,416,49,end?"#65122e":"#261531",12,2,gold);
+        badge(-208,-25,416,49,"#261531",12,2,gold);
         badge(-207,-22,64,43,c,11,2);
         say(ArcadeAI.tag(p.i),-175,1,23,ink);
-        if(end){
-          say("커튼콜",-102,2,24,gold);
-          say("누적 "+damage,-44,2,21,paper,"left");
-          badge(59,-18,137,36,yellow,10,2);
-          say("추가 +"+bonus,128,2,23,ink);
-        }else{
-          say("대단원",-100,-1,23,gold);
-          say(timer+"초",-15,-1,24,state.left<1?yellow:paper);
-          say("누적 피해",77,-1,19,"#fff1d2");
-          say(damage,178,-1,26,yellow,"right");
-          badge(-143,14,327,6,"#65506e",2,0);
-          const w=327*clamp(state.left/5);
-          if(w>2)badge(-143,14,w,6,c,2,0);
-        }
+        say("대단원",-100,-1,23,gold);
+        say(timer+"초",-15,-1,24,state.left<1?yellow:paper);
+        say("누적 피해",77,-1,19,"#fff1d2");
+        say(damage,178,-1,26,yellow,"right");
+        badge(-143,14,327,6,"#65506e",2,0);
+        const w=327*clamp(state.left/5);
+        if(w>2)badge(-143,14,w,6,c,2,0);
       }
       g.restore();
     }
   }
   function compactBill(locked){
-    return locked || mode==="demo" || (Festival.watching && players.every(p=>p.show || p.encore));
+    return locked || mode==="demo" || (Festival.watching && players.every(p=>p.show));
   }
 
   function status(p){
@@ -228,7 +218,7 @@ const Feedback=(()=>{
   }
   function meter(p,item=status(p)){
     if(!item||item.plate==="reagent"||mode==="end")return;
-    if(compactBill(mode==="fight"&&Combat12.skillsLocked) && (p.show||p.encore))return;
+    if(compactBill(mode==="fight"&&Combat12.skillsLocked) && p.show)return;
     if(["era","coins","traps"].includes(item.plate))return inventory(p,item);
     const t=clamp(item.value/item.max), x=p.i?W-501:501;
     const y=99;

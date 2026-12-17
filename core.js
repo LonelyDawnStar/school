@@ -709,5 +709,5 @@ function fightTick(dt) {
   for (const profile of Combat) profile.tick?.(dt);
   for (const p of players) HitFeel.refresh(p,dt);
   taps.clear();
-  finish();
+  if(mode!=="encore")finish();
 }

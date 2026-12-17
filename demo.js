@@ -28,8 +28,8 @@ const SHOWCASE = [
   {id:"art",rival:"music",x:[490,660],title:"스텐실 · 덧칠",keys:[7,6],cues:[.35,1]},
   {id:"music",rival:"physical-education",x:[490,670],title:"스타카토 · 화음",keys:[6,5],cues:[.35,.88]},
   {id:"physical-education",rival:"art",x:[404,739],title:"슬라이딩 토스 · 스파이크",keys:[6,7],cues:[.35,.68]},
-  // Stance swap follows the Egyptian pull; the investment spends the coin just earned.
-  {id:"world-history",rival:"geography",x:[450,803],title:"문명의 유산 · 시대 전환",keys:[6,7],cues:[.35,1.18]},
+  // The Egyptian pull spends slot 1. Changing eras readies Rome's shield rush.
+  {id:"world-history",rival:"geography",x:[450,803],title:"이집트 · 시대 전환 · 로마",keys:[6,7,6],cues:[.35,1.18,1.95],duration:3.2},
   {id:"geography",rival:"politics",x:[465,815],title:"한랭전선 · 열대저기압",keys:[6,7],cues:[.35,1.05]},
   {id:"politics",rival:"economics",x:[555,725],title:"거부권 · 불신임",keys:[6,7],cues:[.37,1.16],rivalHitAt:.41},
   {id:"economics",rival:"theater",x:[476,804],title:"수익 창출 · 대규모 투자",keys:[6,7],cues:[.35,1.18]},

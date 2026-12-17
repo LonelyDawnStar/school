@@ -909,6 +909,12 @@ function draw(now) {
     return;
   }
   if (mode==="result") return Visual07.overlay(elapsed);
+  if(mode==="encore"){
+    // The curtain is screen-space foreground, above both players and HUD.
+    if(!CurtainCall.covered(elapsed))arena(elapsed);
+    CurtainCall.draw(elapsed);
+    return;
+  }
   arena(elapsed);
   if (mode!=="fight" && mode!=="demo") Visual07.overlay(elapsed-Battle.intro);
   if(mode==="end")Presentation.finisher(elapsed);

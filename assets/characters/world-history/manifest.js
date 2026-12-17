@@ -3,7 +3,7 @@
   "style": "heritage",
   "version": "0.22.0",
   "color": "#ffbf29",
-  "tip": "평타 끝에 시대를 바꿔 유물 사용",
+  "tip": "시대 전환 시 스킬 1 쿨타임 초기화",
   "placement": [
     0.76,
     0.3425,
