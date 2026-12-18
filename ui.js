@@ -255,11 +255,7 @@ function arena(elapsed=0) {
       circle(p.x, y - 127, 132, col + "26", 4, col);
       g.restore();
     }
-    // The live chord prompt sits 308 px above the ground. Reserve its
-    // space before checking against combo labels and the upper HUD.
-    const beat=Roster[p.k].id==="music" &&
-      effects.some(e=>e.kind==="showtime" && e.id==="beat" && e.owner===p.i);
-    const ty=y-(beat?374:act===32 && p.chain>1?356:323)+3*Math.sin(world*5);
+    const ty=y-(act===32 && p.chain>1?356:323)+3*Math.sin(world*5);
     if (mode!=="end" && mode!=="intro" && ground+(ty-ground)*zoom>141 && !underBadge(p.x,ty,30,25))
       tags.push({i:p.i,x:p.x,y:ty});
   }
@@ -418,7 +414,7 @@ function flipGallery() {
 // simulated attacks are started and no battle state is advanced here.
 const galleryTracks = new WeakMap();
 const galleryContacts = {dashForward:"skid", dashBack:"skid", jump:"land", hurt:"hit2"};
-// A gallery seek is read-only. Reconstruct detached flower, notes and ball
+// A gallery seek is read-only. Reconstruct detached ink, notes and ball
 // positions at the requested time without invoking any battle callbacks.
 function showtimeTrack(track,id) {
   const {subject}=track, {fx,showtime:s}=subject.pack, mark=s.origins[id];
@@ -431,7 +427,20 @@ function showtimeTrack(track,id) {
     MotionAssets.get(fx[key].file,subject.base);
     track.duration=Math.max(track.duration,start+life);
   };
-  if (id.startsWith("normal")) {
+  if(music && id!=="skill2"){
+    const normal=id.startsWith("normal"), ends=ultimate?"encore":"beat";
+    track.framing=ultimate?[307,.58]:first?[316,.74]:[344,.91];
+    const {speed,range}=ShowtimeCombat.sound[normal?"basic":id];
+    const path=(key,move,lane)=>{
+      const {x,y,ms}=ShowtimeFX.origin(subject,move,0,0);
+      const start=ultimate?96:x, travel=(range-start)*1000/speed;
+      add(key,ms,travel);
+      add(ends,ms+travel);
+      return {key,ms,start,height:ultimate?128:-y,lane,travel,range,ends};
+    };
+    track.notes=first?[path(id,id,183),path("chord","skill1Second",76)]:
+      [path(normal?(id==="normal1"?"basic":"basic"+id.at(-1)):id,id)];
+  } else if (id.startsWith("normal")) {
     track.framing=[514,1.05];
     add(id==="normal1"?"basic":"basic"+id.at(-1),time);
   } else if (pe) {
@@ -448,11 +457,7 @@ function showtimeTrack(track,id) {
   } else {
     track.framing=ultimate?[424,.94]:music&&!first?[572,1.08]:[437,1.04];
     add(id,time);
-    if (music && first) {
-      add(id,s.origins.skill1Second.ms);
-      add("beat",s.origins.skill1Second.ms,s.chordWindow);
-    }
-    if (subject.id==="art" && id==="skill2") add("bloom",time+s.flowerDelay);
+    if (subject.id==="art" && id==="skill2") add("bloom",time+ShowtimeCombat.sealDelay*1000);
   }
   MotionAssets.get(subject.pack.characters[subject.id].idle.file,subject.base);
 }
@@ -463,30 +468,34 @@ function showtimeOffset(track,ms) {
   if (subject.id==="music" && id==="skill2") return -130*push((ms-start)/(subject.pack.characters.music.skill2.ms-start));
   return 0;
 }
-function showtimeGallery(track,behind,ms,x,y,origin,floor,dir,zoom) {
+function showtimeGallery(track,behind,ms,x,y,origin,floor,dir,zoom,compact) {
   const {subject,showtime:id}=track, {showtime:s,fx}=subject.pack;
   const scale=zoom*SCALE, d=zoom*dir, time=s.origins[id].ms, age=ms-time;
   const at=(key,t,pt)=>{
-    if ((fx[key].layer==="behind")===behind && t>=0 && (key==="ball" || t<fx[key].ms))
+    if ((fx[key].layer==="behind")===behind && t>=0 && (key==="ball" || t+1e-8<fx[key].ms))
       ShowtimeFX.draw(g,subject,key,t,pt.x,pt.y,dir,scale);
   };
   const grip=key=>ShowtimeFX.origin(subject,key,origin,floor,dir,scale);
   const forward=(dx,height=0)=>({x:origin+d*dx,y:floor-zoom*height});
   const ultimate=id==="ultimate", first=id==="skill1";
-  if (id.startsWith("normal")) return at(id==="normal1"?"basic":"basic"+id.at(-1),age,grip(id));
-  if (subject.id==="art") {
-    if (id==="skill2") return age<s.flowerDelay ? at(id,age,forward(280)) : at("bloom",age-s.flowerDelay,forward(280));
-    return at(id,age,ultimate?forward(260,130):grip(id));
-  }
-  if (subject.id==="music") {
-    at(id,age,ultimate?forward(260,128):grip(id));
-    if (first) {
-      const second=ms-s.origins.skill1Second.ms;
-      at(id,second,grip("skill1Second"));
-      if (second<s.chordWindow) at("beat",second,{x,y:y-308*zoom});
+  if(track.notes){
+    for(const n of track.notes){
+      const t=ms-n.ms;
+      if(t<0)continue;
+      const dx=n.start+(n.range-n.start)*clamp(t/n.travel)*(compact?.17:1);
+      const h=n.height+((n.lane??n.height)-n.height)*clamp(t/100);
+      if(t<n.travel)at(n.key,t,forward(dx,h));
+      else at(n.ends,t-n.travel,forward(dx,h));
     }
     return;
   }
+  if (id.startsWith("normal")) return at(id==="normal1"?"basic":"basic"+id.at(-1),age,grip(id));
+  if (subject.id==="art") {
+    const delay=ShowtimeCombat.sealDelay*1000;
+    if (id==="skill2") return age<delay ? at(id,age,forward(280)) : at("bloom",age-delay,forward(280));
+    return at(id,age,ultimate?forward(260,130):grip(id));
+  }
+  if (subject.id==="music") return at(id,age,grip(id));
   if (first) {
     // The first three frames have a baked-in ball. Do not overlay a second one.
     if (age<0 || age>=660) return;
@@ -566,6 +575,11 @@ function galleryTrack(k,id,action,reaction) {
   }
   if (subject.flow && id==="ultimate")
     track.duration = subject.id==="statistics" ? (BINOMIAL.delay+.48)*1000 : 680;
+  if (subject.id==="statistics" && id==="skill1") {
+    const flights=SCATTER.times.map((start,n)=>1000*(start+pointLifetime(n)));
+    track.duration=Math.max(track.duration,...flights);
+    MotionAssets.get(subject.pack.characters.statistics.idle.file,subject.base);
+  }
   for (const sheet of Object.values(subject.pack.fx || {})) {
     if (sheet.character!==subject.id || sheet.action!==id) continue;
     let start = 0;
@@ -585,9 +599,9 @@ function galleryTrack(k,id,action,reaction) {
   galleryTracks.set(action,track);
   return track;
 }
-function galleryEffects(track, behind, ms, x, y, origin, floor, dir, scale) {
+function galleryEffects(track, behind, ms, x, y, origin, floor, dir, scale, compact=false) {
   if (track.heritage) return heritageGallery(track,behind,ms,x,y,dir,scale);
-  if (track.showtime) return showtimeGallery(track,behind,ms,x,y,origin,floor,dir,scale);
+  if (track.showtime) return showtimeGallery(track,behind,ms,x,y,origin,floor,dir,scale,compact);
   if (track.move) return ScienceView.gallery(track,behind,ms,origin,floor,dir,scale);
   if (track.subject.fxRenderer===NewFX) NewFX.gallery(galleryK,sequences[galleryAction],ms,x,y,dir,scale*SCALE,behind);
   for (const {sheet,start} of track.cues) {
@@ -732,16 +746,16 @@ function gallery() {
       isUlt || (stat && skill2) || (track.cues.length && normal) ? 1.10 :
       (skill1 || skill2 || id==="victory") ? 1.16 : 1.33);
     const cx = framing?.[0] ?? (step ? (back ? 730-stepOffset(phase) : 550+stepOffset(phase)) :
-      isUlt ? (stat?360:385) : isArc ? 370+phase*660*.78*sc/SCALE :
+      isUlt ? (stat?360:385) : isArc ? 370+phase*CALCULUS.arcDistance*sc/SCALE :
       stat && skill1 ? 401 : normal || skill1 || skill2 || id==="hurt" || id==="down" ? 540 : 640);
     const origin = dir===1 ? cx : W-cx;
     const landing = id==="jump" ? action.edges[action.landingIndex] : 0;
     const jump = landing ? Math.min(ms/landing,1) : 0;
     const floor = track.move || track.showtime || (track.heritage && !normal) ? 550 : 573;
-    let x = origin, y=floor-(isArc ? 4*phase*(1-phase)*228*sc/SCALE : 4*jump*(1-jump)*65);
+    let x = origin, y=floor-(isArc ? 4*phase*(1-phase)*CALCULUS.arcHeight*sc/SCALE : 4*jump*(1-jump)*65);
     if (track.showtime) x += dir*showtimeOffset(track,ms)*sc/SCALE;
     if (track.move) x += dir*ScienceView.displacement(track,ms)*sc/SCALE;
-    if (calc && skill2) x += dir*1470*Math.min(.22,ms/1000)*sc/SCALE;
+    if (calc && skill2) x += dir*CALCULUS.dashDistance*clamp(ms/(1000*CALCULUS.dashSeconds))*sc/SCALE;
     if (subject.id==="literature" && id==="skill2") {
       const offset = linebreakPose(clamp((ms/1000-LINEBREAK.active)/LINEBREAK.retreat));
       x += dir*offset.dx*sc/SCALE;
@@ -775,7 +789,7 @@ function gallery() {
       g.restore();
     }
     // On return the graph can outlive the fighter's 550 ms action.
-    const rest = ((calc || stat) && isUlt || subject.fxRenderer===NewFX || track.move || track.showtime || track.heritage) &&
+    const rest = ((calc || stat) && isUlt || stat && skill1 || subject.fxRenderer===NewFX || track.move || track.showtime || track.heritage) &&
       ms>=Math.max(action.ms,track.ballEnd ?? 0);
     if (!MotionFighter.draw(k,rest?"idle":id,rest?ms-action.ms:ms,x,y,dir,sc))
       waitingFighter(k,x,y,dir,sc);
@@ -783,8 +797,8 @@ function gallery() {
     if(stat && skill1) {
       g.save();g.translate(x,y);g.scale(sc/SCALE,sc/SCALE);
       SCATTER.times.forEach((start,n)=>{
-        const age=phase*SCATTER.duration-start;
-        if(age>=0) drawFX(g,{kind:"point",x:0,y:0,dir,age,n,k},0);
+        const age=ms/1000-start;
+        if(age>=0 && age<pointLifetime(n)) drawFX(g,{kind:"point",x:0,y:0,dir,age,n,k},0);
       });
       g.restore();
     }

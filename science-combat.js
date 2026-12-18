@@ -12,7 +12,8 @@ const ScienceCombat = (() => {
     radius:158, bigRadius:224, shieldTime:2, shield:80, strongShield:150,
     slowTime:.8, slow:.75, strongRoot:1.5, badgeTime:.86, chainRange:720, chain:250,
     arrow:1550, arrowRange:790, splitTime:.175, splitSpeed:1200, slope:.17,
-    splitRange:850, splitDamage:120, seedTime:.42, seedRange:690, seedDamage:75, seedCooldown:7,
+    splitRange:850, splitDamage:120, seedTime:.42, seedTrack:.27,
+    seedRange:781, seedRadius:91, seedDamage:75, seedCooldown:7,
     dna:1450, dnaRange:990, dnaDamage:240, root:1,
   });
   const hazards=[], scheduled=[];
@@ -136,6 +137,11 @@ const ScienceCombat = (() => {
     return true;
   }
 
+  // The cast owns immunity, so a cut-in, KO or expiry cannot leave a timer
+  // on the fighter. Already rooted fighters cannot start a movement skill.
+  function armored(p) {
+    return p.cast?.kind==="physics1" && p.remain>eps;
+  }
   function accelerate(a,p) {
     const trail=add("phy-boost",p,p.k,p.x,ground-p.y,a.dir);
     let distance=0;
@@ -225,6 +231,7 @@ const ScienceCombat = (() => {
       advance(h){h.x=target.x; h.y=ground-target.y-offset;}});
   }
   function bind(p,k,o,id) {
+    if (armored(o)) return;
     o.root=rules.root;
     o.stepTime=o.stepBuffered=o.jumpBuffer=0;
     if (id==="bio-bind") {
@@ -278,7 +285,7 @@ const ScienceCombat = (() => {
     const far=!strong && Math.abs(o.x-h.from)>=neutral.threshold;
     const push=blast?76:id==="ab"?(far?neutral.far:neutral.near):0;
     const landed=hit(p,base+bonus,push,{dir,contactY:y,scienceSource:"chemistry"});
-    if (!landed) return;
+    if (!landed || armored(o)) return;
     if (direct && reagent===7) o.slow=Math.max(o.slow,rules.slowTime);
     if (id==="bb") {
       const duration=strong?rules.strongRoot:rules.root;
@@ -371,18 +378,37 @@ const ScienceCombat = (() => {
     fly(point.x,point.y,0,false);
   }
   function seed(a,p,o,point) {
-    const target=a.x+a.dir*clamp((o.x-a.x)*a.dir,0,rules.seedRange);
+    // The bow can turn until release. Range stays anchored to that position.
+    const dx=o.x-p.x, dir=Math.sign(dx)||a.dir;
+    if (dir!==a.dir) {
+      p.dir=a.dir=dir;
+      point=ScienceArt.origin(Roster[p.k],"skill2",p.x,ground-p.y,dir,SCALE);
+    }
+    const from=p.x, born=world, dy=ground-point.y;
+    const aim=x=>clamp(x,from-rules.seedRange,from+rules.seedRange);
+    let previous=0, feet=o.x;
     add("bio-seed",p,p.k,point.x,point.y,a.dir,{
-      life:rules.seedTime,repeat:true,
+      life:rules.seedTime,repeat:true,from,target:aim(feet),locked:false,
       advance(h,p,o) {
-        const u=clamp(h.age/rules.seedTime), dy=ground-point.y;
-        h.x=point.x+(target-point.x)*u;
+        // The projectile is born during this tick. Count only subsequent
+        // simulation time and interpolate the foot position at 270 ms.
+        h.age=world-born;
+        if (!h.locked && h.age>previous) {
+          const fraction=clamp((rules.seedTrack-previous)/(h.age-previous));
+          h.target=aim(feet+(o.x-feet)*fraction);
+          h.locked=h.age+eps>=rules.seedTrack;
+          feet=o.x;
+        }
+        const u=clamp(h.age/h.life), last=previous/h.life;
+        const vx=(h.target-h.x)/(1-last);
+        h.x+=vx*(u-last);
         h.y=point.y+dy*u-108*4*u*(1-u);
-        h.angle=a.dir*Math.atan2(dy-432*(1-2*u),Math.abs(target-point.x));
+        h.angle=dir*Math.atan2(dy-432*(1-2*u),dir*vx);
+        previous=h.age;
         if (u+eps<1) return;
-        add("bio-root",p,p.k,target,ground,a.dir);
-        if (Math.abs(o.x-target)<=91 && o.y<=62 &&
-            hit(p,rules.seedDamage,0,{dir:a.dir,contactY:ground-41})) bind(p,p.k,o,"bio-bind");
+        add("bio-root",p,p.k,h.target,ground,dir);
+        if (Math.abs(o.x-from)<=rules.seedRange && Math.abs(o.x-h.target)<=rules.seedRadius && o.y<=62 &&
+            hit(p,rules.seedDamage,0,{dir,contactY:ground-41})) bind(p,p.k,o,"bio-bind");
       },
     });
   }
@@ -445,6 +471,7 @@ const ScienceCombat = (() => {
     tones:[187,795],groundOnly:[true,true],tick,reset,
     skill(p,slot) {
       p.cd[slot]=5+slot;
+      if (!slot) p.recoil=p.force=0;
       cast(p,slot,"physics"+(slot+1),slot?detach:accelerate);
     },
     resolve:ultimate("physics",oscillation),
@@ -465,6 +492,6 @@ const ScienceCombat = (() => {
     },
     resolve:ultimate("biology",dna),
   });
-  return Object.freeze({rules,hazards,init,age,normal,power,fade,orbit,petPose,
+  return Object.freeze({rules,hazards,init,age,normal,power,fade,orbit,petPose,armored,
     speed:p=>p.slow>eps?rules.slow:1, rooted:p=>p.root>eps});
 })();

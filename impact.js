@@ -139,7 +139,7 @@ function resolveNormals() {
     p.activeAt=world;
     const normalBonus = Combat[p.k].normalFX?.(p,p.chain);
     const o=players[1-p.i], d=(o.x-p.x)*p.dir;
-    if (ScienceCombat.normal(p,o,p.chain)) continue;
+    if (Combat[p.k].projectile?.(p,o,p.chain) || ScienceCombat.normal(p,o,p.chain)) continue;
     if (d>=0 && d<a.range && Math.abs(o.y-p.y)<146)
       contacts.push({p,a:Number.isFinite(normalBonus) ? {...a,damage:a.damage+normalBonus} : a,n:p.chain});
   }

@@ -3,7 +3,7 @@
   "style": "showtime",
   "version": "0.19.2",
   "color": "#ad70ff",
-  "tip": "7로 꽃을 찍고 6으로 밀어 넣기",
+  "tip": "4초 안에 다른 색을 맞혀 혼색 발동",
   "placement": [
     0.711,
     0.459,
@@ -23,12 +23,12 @@
   "menu": {
     "art": {
       "name": "미술",
-      "role": "설치형",
+      "role": "혼색형",
       "labels": [
-        "한 획",
-        "덧칠",
-        "스텐실",
-        "화룡점정"
+        "붓놀림",
+        "청색 파도",
+        "홍색 낙인",
+        "살아난 화폭"
       ],
       "model": "menu/model.webp",
       "splash": "menu/splash.webp",
@@ -47,8 +47,8 @@
     "count": 192,
     "subjects": {
       "art": {
-        "name": "화룡점정",
-        "video": "cut/ultimate-hd.mp4",
+        "name": "살아난 화폭",
+        "video": "cut/ultimate-remix.mp4",
         "fallbackSound": "cut/score.mp3",
         "layers": [
           "cut/stage.webp",
@@ -1030,7 +1030,7 @@
         ]
       },
       "normal1": {
-        "label": "한 획 · 1",
+        "label": "붓놀림 · 1",
         "ms": 360,
         "repeat": "once",
         "file": "motion/normal1.webp",
@@ -1133,7 +1133,7 @@
         ]
       },
       "normal2": {
-        "label": "한 획 · 2",
+        "label": "붓놀림 · 2",
         "ms": 330,
         "repeat": "once",
         "file": "motion/normal2.webp",
@@ -1236,7 +1236,7 @@
         ]
       },
       "normal3": {
-        "label": "한 획 · 3",
+        "label": "붓놀림 · 3",
         "ms": 460,
         "repeat": "once",
         "file": "motion/normal3.webp",
@@ -1433,7 +1433,7 @@
         ]
       },
       "skill1": {
-        "label": "덧칠",
+        "label": "청색 파도",
         "ms": 480,
         "repeat": "once",
         "file": "motion/skill1.webp",
@@ -1536,7 +1536,7 @@
         ]
       },
       "skill2": {
-        "label": "스텐실",
+        "label": "홍색 낙인",
         "ms": 560,
         "repeat": "once",
         "file": "motion/skill2.webp",
@@ -1639,7 +1639,7 @@
         ]
       },
       "ultimate": {
-        "label": "화룡점정",
+        "label": "살아난 화폭",
         "ms": 550,
         "repeat": "once",
         "file": "motion/ultimate.webp",
@@ -1994,13 +1994,58 @@
       "file": "fx/basic.webp",
       "character": "art",
       "action": "normal1",
-      "label": "한 획 1타",
+      "label": "붓놀림 1타",
       "size": [
         200,
-        192
+        168
       ],
       "pivot": [
-        72,
+        75,
+        100
+      ],
+      "cols": 4,
+      "count": 12,
+      "ms": 300,
+      "edges": [
+        0,
+        25,
+        50,
+        75,
+        100,
+        125,
+        150,
+        175,
+        200,
+        225,
+        250,
+        275,
+        300
+      ],
+      "repeat": "once",
+      "anchor": "point",
+      "offset": [
+        0,
+        0
+      ],
+      "mirror": true,
+      "flip": false,
+      "startOn": "firstActiveFrame",
+      "layer": "front",
+      "recommendedScale": 1,
+      "cue": "붓끝에서 휘어지는 삼원색 궤적 · 1타",
+      "fps": 40
+    },
+    "basic2": {
+      "file": "fx/basic2.webp",
+      "character": "art",
+      "action": "normal2",
+      "label": "붓놀림 2타",
+      "size": [
+        232,
+        168
+      ],
+      "pivot": [
+        75,
         90
       ],
       "cols": 4,
@@ -2032,66 +2077,21 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "붓 끝에서 그리는 세 갈래 물감의 곡선 · 1타",
-      "fps": 40
-    },
-    "basic2": {
-      "file": "fx/basic2.webp",
-      "character": "art",
-      "action": "normal2",
-      "label": "한 획 2타",
-      "size": [
-        208,
-        216
-      ],
-      "pivot": [
-        75,
-        114
-      ],
-      "cols": 4,
-      "count": 12,
-      "ms": 300,
-      "edges": [
-        0,
-        25,
-        50,
-        75,
-        100,
-        125,
-        150,
-        175,
-        200,
-        225,
-        250,
-        275,
-        300
-      ],
-      "repeat": "once",
-      "anchor": "point",
-      "offset": [
-        0,
-        0
-      ],
-      "mirror": true,
-      "flip": false,
-      "startOn": "firstActiveFrame",
-      "layer": "front",
-      "recommendedScale": 1,
-      "cue": "붓 끝에서 그리는 세 갈래 물감의 곡선 · 2타",
+      "cue": "붓끝에서 휘어지는 삼원색 궤적 · 2타",
       "fps": 40
     },
     "basic3": {
       "file": "fx/basic3.webp",
       "character": "art",
       "action": "normal3",
-      "label": "한 획 3타",
+      "label": "붓놀림 3타",
       "size": [
-        240,
-        264
+        256,
+        176
       ],
       "pivot": [
-        81,
-        133
+        87,
+        30
       ],
       "cols": 4,
       "count": 12,
@@ -2122,21 +2122,21 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "붓 끝에서 그리는 세 갈래 물감의 곡선 · 3타",
+      "cue": "붓끝에서 휘어지는 삼원색 궤적 · 3타",
       "fps": 40
     },
     "skill1": {
       "file": "fx/skill1.webp",
       "character": "art",
       "action": "skill1",
-      "label": "덧칠",
+      "label": "청색 파도",
       "size": [
-        392,
-        248
+        464,
+        256
       ],
       "pivot": [
-        144,
-        118
+        68,
+        123
       ],
       "cols": 4,
       "count": 16,
@@ -2170,56 +2170,40 @@
       "flip": false,
       "startOn": "firstActiveFrame",
       "layer": "front",
-      "recommendedScale": 0.95,
-      "cue": "붓 끝에서 전방으로 밀려 가는 색채 파도",
+      "recommendedScale": 1,
+      "cue": "전방으로 퍼지는 청색 물감 파도",
       "fps": 39
     },
     "skill2": {
       "file": "fx/skill2.webp",
       "character": "art",
       "action": "skill2",
-      "label": "스텐실 · 개화 대기",
+      "label": "홍색 낙인 · 예고",
       "size": [
-        240,
-        144
+        256,
+        128
       ],
       "pivot": [
-        117,
-        113
+        125,
+        94
       ],
       "cols": 4,
-      "count": 28,
-      "ms": 900,
+      "count": 12,
+      "ms": 300,
       "edges": [
         0,
-        32,
-        64,
-        96,
-        129,
-        161,
-        193,
+        25,
+        50,
+        75,
+        100,
+        125,
+        150,
+        175,
+        200,
         225,
-        257,
-        289,
-        321,
-        354,
-        386,
-        418,
-        450,
-        482,
-        514,
-        546,
-        579,
-        611,
-        643,
-        675,
-        707,
-        739,
-        771,
-        804,
-        836,
-        868,
-        900
+        250,
+        275,
+        300
       ],
       "repeat": "once",
       "anchor": "point",
@@ -2232,21 +2216,21 @@
       "startOn": "cast",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "900ms 동안 눈꽃과 함께 차오르는 바닥 잉크",
-      "fps": 31
+      "cue": "300ms 동안 열리는 홍색 눈",
+      "fps": 40
     },
     "bloom": {
       "file": "fx/bloom.webp",
       "character": "art",
       "action": "skill2",
-      "label": "스텐실 · 개화",
+      "label": "홍색 낙인 · 폭발",
       "size": [
         248,
-        328
+        296
       ],
       "pivot": [
-        130,
-        305
+        123,
+        270
       ],
       "cols": 4,
       "count": 16,
@@ -2281,50 +2265,99 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "바닥에서 솟는 물감과 개화",
+      "cue": "지면에서 솟는 홍색 물감",
       "fps": 35
+    },
+    "mix": {
+      "file": "fx/mix.webp",
+      "character": "art",
+      "action": "mix",
+      "label": "혼색",
+      "size": [
+        272,
+        248
+      ],
+      "pivot": [
+        129,
+        122
+      ],
+      "cols": 4,
+      "count": 16,
+      "ms": 400,
+      "edges": [
+        0,
+        25,
+        50,
+        75,
+        100,
+        125,
+        150,
+        175,
+        200,
+        225,
+        250,
+        275,
+        300,
+        325,
+        350,
+        375,
+        400
+      ],
+      "repeat": "once",
+      "anchor": "point",
+      "offset": [
+        0,
+        0
+      ],
+      "mirror": true,
+      "flip": false,
+      "startOn": "firstActiveFrame",
+      "layer": "front",
+      "recommendedScale": 1,
+      "cue": "두 색이 섞여 터지는 보라색 눈꽃",
+      "fps": 40
     },
     "ultimate": {
       "file": "fx/ultimate.webp",
       "character": "art",
       "action": "ultimate",
-      "label": "화룡점정",
+      "label": "살아난 화폭",
       "size": [
-        456,
-        440
+        424,
+        456
       ],
       "pivot": [
-        216,
-        217
+        213,
+        205
       ],
       "cols": 4,
       "count": 24,
       "ms": 800,
       "edges": [
         0,
-        33,
-        67,
-        100,
-        133,
-        167,
-        200,
-        233,
-        267,
+        30,
+        60,
+        90,
+        120,
+        150,
+        180,
+        210,
+        240,
+        270,
         300,
-        333,
-        367,
-        400,
-        433,
-        467,
-        500,
-        533,
-        567,
-        600,
-        633,
-        667,
-        700,
-        733,
-        767,
+        336,
+        371,
+        407,
+        443,
+        479,
+        514,
+        550,
+        586,
+        621,
+        657,
+        693,
+        729,
+        764,
         800
       ],
       "repeat": "once",
@@ -2338,7 +2371,7 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 0.98,
-      "cue": "적중점에서 열리는 눈과 두 겹 물감 소용돌이",
+      "cue": "청색과 홍색을 겹쳐 완성하는 보라색 화폭",
       "fps": 30
     }
   },
@@ -2399,9 +2432,7 @@
       "skill2": "audio/skill2.ogg",
       "ultimate": "audio/ultimate.ogg",
       "bonus": "audio/bonus.ogg"
-    },
-    "flowerDelay": 900,
-    "maxFlowers": 1
+    }
   },
-  "fxRevision": "6352d2ddcd41"
+  "fxRevision": "28656f6671a0"
 });

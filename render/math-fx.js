@@ -109,7 +109,7 @@ function drawRuler(g,x,y,dir,angle,L,triangle=false,phase=0){
 }
 function measure(g,m,entry,ms,chain,duration,o){
   const active=o.active??entry.events?.find(e=>e.tag==='active')?.ms??[0,100,128,180][chain],appear=ease(0,active*.84,ms),recoil=ease(active+46,duration,ms)
-  const longitudinal=(o.reach??[0,285,299,325][chain])-m.x
+  const longitudinal=(o.reach??[0,265,279,305][chain])-m.x
   const L=max(17,min(o.maxLength??270,longitudinal/max(.78,cos(m.angle))))*(.36+.64*appear-.64*recoil)
   const t=(ms-active+27)/185
   scope(g,m.x,m.y,1,fade(ms,-1,47,[duration-73,duration]),()=>{
@@ -165,7 +165,7 @@ function nib(g,chain,age,tip){
   splinters(g,x,y,u,60,11,ice,22,b+1.3,3.1)
 }
 function arcTrail(g,ms,m,o){
-  const t=ms/(o.duration??780),X=o.distance??514.8,Y=o.height??228,head=ease(.01,.26,t),dist=min(t,.56)
+  const t=ms/(o.duration??780),X=o.distance??420,Y=o.height??228,head=ease(.01,.26,t),dist=min(t,.56)
   const curve=[],underside=[],goldEdge=[]
   for(let j=0;j<=32;j++){
     const u=j/32,s=t-u*dist,x=-X*u*dist,y=-116+4*Y*(t*(1-t)-s*(1-s)),
@@ -174,27 +174,30 @@ function arcTrail(g,ms,m,o){
     if(j%4===2)star(g,x,y-1,6*(1-u),paper,t)
   }
   if(head>0){
-    poly(g,curve.concat(underside),grad(g,0,0,-280,0,ice,'#46edffef','#027cd1a0','#1144e500'),navy,1.4)
+    poly(g,curve.concat(underside),grad(g,0,0,-X*.56,0,ice,'#46edffef','#027cd1a0','#1144e500'),navy,1.4)
     line(g,curve,paper,3);line(g,goldEdge,gold,1)
   }
   if(m){halo(g,m.x,m.y,44,ice);star(g,m.x,m.y,21+sin(t*TAU)*6,paper,.42)}
   if(t>.16&&t<.95)scope(g,0,0,1,fade(t,.16,.24,[.84,.95]),()=>{
-    // Scale only the free slash in the selection panel, not the pen's glow.
-    if(o.slashScale){g.translate(0,-159*(1-o.slashScale));g.scale(o.slashScale,o.slashScale)}
+    // Scale the free slash to the contact boundary. The glow stays on the pen.
+    const sx=o.slashScale??(o.reach??155)/246,sy=o.slashScale??1
+    g.translate(0,-159*(1-sy));g.scale(sx,sy)
     nib(g,2,(t-.16)/.79)
   })
 }
 function tangency(g,ms,m,o){
-  const t=ms/(o.dashMs??220),angle=Math.atan2(o.vy??0,o.speed??1470),u=ms/430
+  const t=ms/(o.dashMs??220),angle=Math.atan2(o.vy??0,o.speed??1200),u=ms/430
   scope(g,m?.x??69,m?.y??-133,1,1-ease(223,379,ms),()=>{
     g.rotate(angle)
-    const L=(o.length??413)*(.27+.73*ease(0,.8,t))
+    const tip=m?.x??69,end=max(0,(o.reach??155)-tip)
+    const L=tip+(o.distance??264)*sat(t)
     for(let i=0;i<12;i++){
-      let x=frac(rand(i)+u*2)*L,y=(rand(i+71)-.5)*171,z=rand(i+64)*L*.58
+      let x=frac(rand(i)+u*2)*L,y=(rand(i+71)-.5)*171,z=min(L-x,rand(i+64)*L*.58)
       poly(g,[-x,y,-x-z,y+2,-x-.12*z,y+3+i%4],i%3===0?navy:i%3===1?ice:paper)
     }
-    poly(g,[-L,0,-29,-9,76,0,-44,10],ice,navy,2)
-    poly(g,[-L,0,-6,-4,76,0,-14,3],paper)
+    poly(g,[-L,0,-29,-9,end,0,-44,10],ice,navy,2)
+    poly(g,[-L,0,-6,-4,end,0,-14,3],paper)
+    g.translate(end-76,0)
     for(let j=0;j<3;j++){
       const a=-.3+.2*j,dx=42-j*25
       oval(g,dx,0,10+6*j,57+j*15,a,j===1?ice:paper,4-j,-1.88,1.84)
@@ -207,8 +210,13 @@ function point(g,x,y,dir,age,n=0,opts={}){
   if(age<0)return
   const release=1-ease(0,opts.alignMs??90,age)
   scope(g,x+release*(opts.offsetX??0),y+release*(opts.offsetY??0),dir,1,()=>{
-    const r=opts.radius??15,phase=age*.01+n*.8,l=12+86*ease(0,90,age)
+    const expire=opts.expire??0,phase=age*.01+n*.8
+    const r=(opts.radius??15)*(1-.65*expire),l=12+86*ease(0,90,age)*(1-expire)
     g.rotate(opts.angle||0)
+    if(expire>0){
+      oval(g,0,0,8+17*expire,11+23*expire,-.35,gold,3*(1-expire))
+      splinters(g,0,0,expire,38,9,pink,581+n)
+    }
     const body=grad(g,-l,0,0,0,'#a400ff00','#862be8d9',pink,paper)
     poly(g,[-l,0,-6,-11,7,0,-5,11],body)
     line(g,[-.69*l,-9,-.06*l,-14],gold,2.3)
@@ -348,7 +356,7 @@ function distribution(g,x,y,ms,o={}){
 }
 // Definite integral. Fill, ticks, tangent and midpoint rectangles share the exact same parabola.
 function integral(g,x,y,dir,ms,o={}){
-  const W=o.width??820,H=o.height??420,dur=o.duration??680,
+  const W=o.width??680,H=o.height??420,dur=o.duration??680,
     u=ms/dur,p=ease(0,.32,u),Y=t=>-4*H*t*(1-t)*p,
     graph=[],ribbon=[],stripe=[],n=26
   scope(g,x,y,dir,fade(u,-.02,.08,[.68,1]),()=>{

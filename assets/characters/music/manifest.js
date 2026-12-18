@@ -3,7 +3,7 @@
   "style": "showtime",
   "version": "0.19.2",
   "color": "#14da94",
-  "tip": "6의 두 번째 음 뒤 금빛 음표가 뜨면 5로 화음 연주",
+  "tip": "5와 6으로 견제하고 가까워지면 7로 후퇴",
   "placement": [
     0.813,
     0.404,
@@ -23,12 +23,12 @@
   "menu": {
     "music": {
       "name": "음악",
-      "role": "리듬 연타형",
+      "role": "원거리 견제형",
       "labels": [
-        "단음",
-        "스타카토",
+        "파동음",
+        "교차 선율",
         "글리산도",
-        "그랜드 피날레"
+        "앙코르 웨이브"
       ],
       "model": "menu/model.webp",
       "splash": "menu/splash.webp",
@@ -47,8 +47,8 @@
     "count": 192,
     "subjects": {
       "music": {
-        "name": "그랜드 피날레",
-        "video": "cut/ultimate-hd.mp4",
+        "name": "앙코르 웨이브",
+        "video": "cut/ultimate-remix.mp4",
         "fallbackSound": "cut/score.mp3",
         "layers": [
           "cut/stage.webp",
@@ -1024,7 +1024,7 @@
         ]
       },
       "normal1": {
-        "label": "단음 · 1",
+        "label": "파동음 · 1",
         "ms": 360,
         "repeat": "once",
         "file": "motion/normal1.webp",
@@ -1127,7 +1127,7 @@
         ]
       },
       "normal2": {
-        "label": "단음 · 2",
+        "label": "파동음 · 2",
         "ms": 330,
         "repeat": "once",
         "file": "motion/normal2.webp",
@@ -1230,7 +1230,7 @@
         ]
       },
       "normal3": {
-        "label": "단음 · 3",
+        "label": "파동음 · 3",
         "ms": 460,
         "repeat": "once",
         "file": "motion/normal3.webp",
@@ -1427,7 +1427,7 @@
         ]
       },
       "skill1": {
-        "label": "스타카토",
+        "label": "교차 선율",
         "ms": 480,
         "repeat": "once",
         "file": "motion/skill1.webp",
@@ -1641,7 +1641,7 @@
         ]
       },
       "ultimate": {
-        "label": "그랜드 피날레",
+        "label": "앙코르 웨이브",
         "ms": 550,
         "repeat": "once",
         "file": "motion/ultimate.webp",
@@ -1996,35 +1996,39 @@
       "file": "fx/basic.webp",
       "character": "music",
       "action": "normal1",
-      "label": "단음 1타",
+      "label": "파동음 1타",
       "size": [
-        248,
-        176
+        184,
+        128
       ],
       "pivot": [
-        115,
-        98
+        148,
+        62
       ],
       "cols": 4,
-      "count": 12,
-      "ms": 300,
+      "count": 16,
+      "ms": 470,
       "edges": [
         0,
-        25,
-        50,
-        75,
-        100,
-        125,
-        150,
-        175,
-        200,
-        225,
-        250,
-        275,
-        300
+        29,
+        59,
+        88,
+        118,
+        147,
+        176,
+        206,
+        235,
+        264,
+        294,
+        323,
+        353,
+        382,
+        411,
+        441,
+        470
       ],
       "repeat": "once",
-      "anchor": "point",
+      "anchor": "projectile",
       "offset": [
         0,
         0
@@ -2033,43 +2037,47 @@
       "flip": false,
       "startOn": "firstActiveFrame",
       "layer": "front",
-      "recommendedScale": 0.95,
-      "cue": "기타 끝의 음표와 오선 · 1타",
-      "fps": 40
+      "recommendedScale": 1,
+      "cue": "음표마다 다른 색으로 뻗는 파동과 오선 · 1타",
+      "fps": 34
     },
     "basic2": {
       "file": "fx/basic2.webp",
       "character": "music",
       "action": "normal2",
-      "label": "단음 2타",
+      "label": "파동음 2타",
       "size": [
-        248,
-        176
+        184,
+        128
       ],
       "pivot": [
-        104,
-        120
+        147,
+        62
       ],
       "cols": 4,
-      "count": 12,
-      "ms": 300,
+      "count": 16,
+      "ms": 470,
       "edges": [
         0,
-        25,
-        50,
-        75,
-        100,
-        125,
-        150,
-        175,
-        200,
-        225,
-        250,
-        275,
-        300
+        29,
+        59,
+        88,
+        118,
+        147,
+        176,
+        206,
+        235,
+        264,
+        294,
+        323,
+        353,
+        382,
+        411,
+        441,
+        470
       ],
       "repeat": "once",
-      "anchor": "point",
+      "anchor": "projectile",
       "offset": [
         0,
         0
@@ -2078,43 +2086,47 @@
       "flip": false,
       "startOn": "firstActiveFrame",
       "layer": "front",
-      "recommendedScale": 0.95,
-      "cue": "기타 끝의 음표와 오선 · 2타",
-      "fps": 40
+      "recommendedScale": 1,
+      "cue": "음표마다 다른 색으로 뻗는 파동과 오선 · 2타",
+      "fps": 34
     },
     "basic3": {
       "file": "fx/basic3.webp",
       "character": "music",
       "action": "normal3",
-      "label": "단음 3타",
+      "label": "파동음 3타",
       "size": [
-        312,
-        224
+        232,
+        152
       ],
       "pivot": [
-        127,
-        92
+        187,
+        76
       ],
       "cols": 4,
-      "count": 12,
-      "ms": 300,
+      "count": 16,
+      "ms": 470,
       "edges": [
         0,
-        25,
-        50,
-        75,
-        100,
-        125,
-        150,
-        175,
-        200,
-        225,
-        250,
-        275,
-        300
+        29,
+        59,
+        88,
+        118,
+        147,
+        176,
+        206,
+        235,
+        264,
+        294,
+        323,
+        353,
+        382,
+        411,
+        441,
+        470
       ],
       "repeat": "once",
-      "anchor": "point",
+      "anchor": "projectile",
       "offset": [
         0,
         0
@@ -2123,43 +2135,51 @@
       "flip": false,
       "startOn": "firstActiveFrame",
       "layer": "front",
-      "recommendedScale": 0.95,
-      "cue": "기타 끝의 음표와 오선 · 3타",
-      "fps": 40
+      "recommendedScale": 1,
+      "cue": "음표마다 다른 색으로 뻗는 파동과 오선 · 3타",
+      "fps": 34
     },
     "skill1": {
       "file": "fx/skill1.webp",
       "character": "music",
       "action": "skill1",
-      "label": "스타카토",
+      "label": "교차 선율 · 고음",
       "size": [
-        360,
-        216
+        296,
+        208
       ],
       "pivot": [
-        157,
-        112
+        243,
+        95
       ],
       "cols": 4,
-      "count": 12,
-      "ms": 255,
+      "count": 20,
+      "ms": 600,
       "edges": [
         0,
-        21,
-        43,
-        64,
-        85,
-        106,
-        128,
-        149,
-        170,
-        191,
-        213,
-        234,
-        255
+        30,
+        60,
+        90,
+        120,
+        150,
+        180,
+        210,
+        240,
+        270,
+        300,
+        330,
+        360,
+        390,
+        420,
+        450,
+        480,
+        510,
+        540,
+        570,
+        600
       ],
       "repeat": "once",
-      "anchor": "point",
+      "anchor": "projectile",
       "offset": [
         0,
         0
@@ -2168,9 +2188,9 @@
       "flip": false,
       "startOn": "firstActiveFrame",
       "layer": "front",
-      "recommendedScale": 0.96,
-      "cue": "두 번 겹쳐 나가는 스타카토 파동",
-      "fps": 47
+      "recommendedScale": 1,
+      "cue": "위쪽에서 출발하는 청록빛 고음",
+      "fps": 33
     },
     "skill2": {
       "file": "fx/skill2.webp",
@@ -2224,87 +2244,146 @@
     "beat": {
       "file": "fx/beat.webp",
       "character": "music",
-      "action": "skill1",
-      "label": "화음 입력 표시",
+      "action": "impact",
+      "label": "음파 적중",
       "size": [
-        136,
-        136
+        192,
+        184
       ],
       "pivot": [
-        67,
-        67
+        102,
+        86
       ],
       "cols": 4,
-      "count": 14,
-      "ms": 350,
+      "count": 12,
+      "ms": 330,
       "edges": [
         0,
-        25,
-        50,
-        75,
-        100,
-        125,
-        150,
-        175,
-        200,
-        225,
-        250,
+        28,
+        55,
+        83,
+        110,
+        138,
+        165,
+        193,
+        220,
+        248,
         275,
-        300,
-        325,
-        350
+        303,
+        330
       ],
       "repeat": "once",
-      "anchor": "actor",
+      "anchor": "point",
       "offset": [
         0,
         0
       ],
       "mirror": false,
       "flip": false,
-      "startOn": "secondHit",
+      "startOn": "contact",
       "layer": "front",
-      "recommendedScale": 0.49,
-      "cue": "화음 입력을 알리는 금색 음표",
-      "fps": 40
+      "recommendedScale": 1,
+      "cue": "적중 시 부서지는 음표와 섬광",
+      "fps": 36
     },
     "chord": {
       "file": "fx/chord.webp",
       "character": "music",
-      "action": "normal1",
-      "label": "강화 화음",
+      "action": "skill1",
+      "label": "교차 선율 · 저음",
       "size": [
-        360,
-        272
+        296,
+        208
       ],
       "pivot": [
-        157,
-        140
+        243,
+        107
       ],
       "cols": 4,
-      "count": 16,
-      "ms": 425,
+      "count": 20,
+      "ms": 600,
       "edges": [
         0,
-        27,
-        53,
-        80,
-        106,
-        133,
-        159,
-        186,
-        213,
-        239,
-        266,
-        292,
-        319,
-        345,
-        372,
-        398,
-        425
+        30,
+        60,
+        90,
+        120,
+        150,
+        180,
+        210,
+        240,
+        270,
+        300,
+        330,
+        360,
+        390,
+        420,
+        450,
+        480,
+        510,
+        540,
+        570,
+        600
       ],
       "repeat": "once",
-      "anchor": "point",
+      "anchor": "projectile",
+      "offset": [
+        0,
+        0
+      ],
+      "mirror": true,
+      "flip": false,
+      "startOn": "secondHit",
+      "layer": "front",
+      "recommendedScale": 1,
+      "cue": "아래쪽에서 출발하는 분홍빛 저음",
+      "fps": 33
+    },
+    "ultimate": {
+      "file": "fx/ultimate.webp",
+      "character": "music",
+      "action": "ultimate",
+      "label": "앙코르 웨이브",
+      "size": [
+        400,
+        304
+      ],
+      "pivot": [
+        321,
+        157
+      ],
+      "cols": 4,
+      "count": 24,
+      "ms": 760,
+      "edges": [
+        0,
+        32,
+        63,
+        95,
+        127,
+        158,
+        190,
+        222,
+        253,
+        285,
+        317,
+        348,
+        380,
+        412,
+        443,
+        475,
+        507,
+        538,
+        570,
+        602,
+        633,
+        665,
+        697,
+        728,
+        760
+      ],
+      "repeat": "once",
+      "anchor": "projectile",
       "offset": [
         0,
         0
@@ -2313,52 +2392,44 @@
       "flip": false,
       "startOn": "firstActiveFrame",
       "layer": "front",
-      "recommendedScale": 0.93,
-      "cue": "화음 성공 시 겹음표와 파동",
-      "fps": 38
+      "recommendedScale": 1,
+      "cue": "높은음자리표를 감싼 대형 음파와 이퀄라이저",
+      "fps": 32
     },
-    "ultimate": {
-      "file": "fx/ultimate.webp",
+    "encore": {
+      "file": "fx/encore.webp",
       "character": "music",
       "action": "ultimate",
-      "label": "그랜드 피날레",
+      "label": "앙코르 웨이브 · 피날레",
       "size": [
-        448,
-        424
+        408,
+        360
       ],
       "pivot": [
-        218,
-        208
+        203,
+        183
       ],
       "cols": 4,
-      "count": 24,
-      "ms": 800,
+      "count": 16,
+      "ms": 460,
       "edges": [
         0,
-        33,
-        67,
-        100,
-        133,
-        167,
-        200,
-        233,
-        267,
-        300,
-        333,
-        367,
-        400,
-        433,
-        467,
-        500,
-        533,
-        567,
-        600,
-        633,
-        667,
-        700,
-        733,
-        767,
-        800
+        29,
+        58,
+        86,
+        115,
+        144,
+        173,
+        201,
+        230,
+        259,
+        288,
+        316,
+        345,
+        374,
+        403,
+        431,
+        460
       ],
       "repeat": "once",
       "anchor": "point",
@@ -2368,11 +2439,11 @@
       ],
       "mirror": false,
       "flip": false,
-      "startOn": "firstActiveFrame",
+      "startOn": "contact",
       "layer": "front",
-      "recommendedScale": 1.01,
-      "cue": "높은음자리표를 감싸는 건반과 공명",
-      "fps": 30
+      "recommendedScale": 1,
+      "cue": "적중점에서 건반과 음표가 갈라지는 피날레",
+      "fps": 35
     }
   },
   "showtime": {
@@ -2441,8 +2512,7 @@
       "ultimate": "audio/ultimate.ogg",
       "bonus": "audio/bonus.ogg"
     },
-    "chordWindow": 350,
     "hitGap": 150
   },
-  "fxRevision": "029cb02f299d"
+  "fxRevision": "2564be37a4d8"
 });

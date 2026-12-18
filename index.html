@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>교과대전 v0.23.0 SPOTLIGHT</title>
+<title>교과대전 v0.24.0 REMIX</title>
 <style>
 @font-face {font-family:Pop;src:url("assets/font/BlackHan.woff2") format("woff2")}
 @font-face {font-family:ImpactCC;src:url("assets/font/Barlow.woff2") format("woff2")}
@@ -19,14 +19,14 @@ canvas{width:min(100vw,177.77778vh);width:min(100vw,177.77778dvh);aspect-ratio:1
 <script src="render/motion.js?v=0.20.0"></script>
 <script src="render/cut-director.js?v=4481e7f367c8"></script>
 <script src="render/math-cut.js?v=0.13.1"></script>
-<script src="render/math-fx.js?v=0.20.0"></script>
+<script src="render/math-fx.js?v=3bd0728ff546"></script>
 <script src="render/language-cut.js?v=0.13.1"></script>
 <script src="render/language-fx.js?v=eb745cabea51"></script>
 <script src="render/language-icons.js?v=0.13.1"></script>
-<script src="assets/characters/calculus/manifest.js?v=0.13.1"></script>
-<script src="assets/characters/statistics/manifest.js?v=0.13.1"></script>
+<script src="assets/characters/calculus/manifest.js?v=6d8800208b95"></script>
+<script src="assets/characters/statistics/manifest.js?v=196b0a4da9c1"></script>
 <script src="assets/characters/literature/manifest.js?v=0.13.1"></script>
-<script src="assets/characters/speech-language/manifest.js?v=0.13.1"></script>
+<script src="assets/characters/speech-language/manifest.js?v=d75bde217e1a"></script>
 <script src="render/new-icons.js?v=0.15.0"></script>
 <script src="render/new-fx.js?v=0.17.3"></script>
 <script src="render/new-cut.js?v=0.15.0"></script>
@@ -39,10 +39,10 @@ canvas{width:min(100vw,177.77778vh);width:min(100vw,177.77778dvh);aspect-ratio:1
 <script src="assets/characters/physics/manifest.js?v=0.17.3"></script>
 <script src="assets/characters/chemistry/manifest.js?v=0.18.0"></script>
 <script src="assets/characters/biology/manifest.js?v=0.17.3"></script>
-<script src="render/showtime-cut.js?v=224c7bb80356"></script>
+<script src="render/showtime-cut.js?v=2330f80ebc67"></script>
 <script src="render/showtime-fx.js?v=77f17d35e4d6"></script>
-<script src="assets/characters/art/manifest.js?v=a5f5fa8d9196"></script>
-<script src="assets/characters/music/manifest.js?v=1f6b6f5fdbeb"></script>
+<script src="assets/characters/art/manifest.js?v=568b53fd57e7"></script>
+<script src="assets/characters/music/manifest.js?v=dd5401b7709c"></script>
 <script src="assets/characters/physical-education/manifest.js?v=0c86df5989ea"></script>
 <script src="render/heritage-cut.js?v=9dcf69f98a61"></script>
 <script src="assets/characters/world-history/manifest.js?v=db0a8a19ebbe"></script>
@@ -54,36 +54,36 @@ canvas{width:min(100vw,177.77778vh);width:min(100vw,177.77778dvh);aspect-ratio:1
 <script src="motion-assets.js?v=3f7c984bba45"></script>
 <script src="stage.js?v=6b9532520322"></script>
 <script src="combat12.js?v=a14f10825088"></script>
-<script src="core.js?v=00d20ed01af5"></script>
-<script src="korean-combat.js?v=0.20.0"></script>
-<script src="subjects.js?v=9fd8eb7afe6e"></script>
-<script src="science-combat.js?v=0.18.1"></script>
-<script src="showtime-audio.js?v=7d2f2fe27a6e"></script>
-<script src="showtime-combat.js?v=fa94519e2a71"></script>
-<script src="heritage-combat.js?v=0f65d73bda2d"></script>
-<script src="impact.js?v=d288acaf0a3d"></script>
-<script src="arcade/book.js?v=6386319e542a"></script>
-<script src="arcade/links.js?v=3135d1fac7a6"></script>
-<script src="arcade/opponent.js?v=97d2b3d06413"></script>
-<script src="motion-fighter.js?v=5290a269dac6"></script>
+<script src="core.js?v=584aa227cf83"></script>
+<script src="korean-combat.js?v=5174d393e273"></script>
+<script src="subjects.js?v=e0ece4c86ced"></script>
+<script src="science-combat.js?v=fb494e705c4e"></script>
+<script src="showtime-audio.js?v=3cf5a70f911f"></script>
+<script src="showtime-combat.js?v=27ccc3bff765"></script>
+<script src="heritage-combat.js?v=1cc5a30561b6"></script>
+<script src="impact.js?v=d1ac81596bb2"></script>
+<script src="arcade/book.js?v=1d7f13c59f23"></script>
+<script src="arcade/links.js?v=b62c12523caf"></script>
+<script src="arcade/opponent.js?v=226b16fb1979"></script>
+<script src="motion-fighter.js?v=cd44c587d019"></script>
 <script src="render/science-contact.js?v=0.17.3"></script>
-<script src="motion-fx.js?v=680addd5174b"></script>
+<script src="motion-fx.js?v=d751d5592d3e"></script>
 <script src="cine-player.js?v=b1a456c36672"></script>
 <script src="arcade/knockout.js?v=0.14.1"></script>
 <script src="arcade/type.js?v=0.17.3"></script>
 <script src="render/framing.js?v=a86091dba346"></script>
 <script src="render/curtain-call.js?v=87856af6a856"></script>
-<script src="render/feedback.js?v=19083972d3e2"></script>
-<script src="arcade/selection-view.js?v=510a71621105"></script>
+<script src="render/feedback.js?v=e29c8c3429a6"></script>
+<script src="arcade/selection-view.js?v=9aebc2f8f8d7"></script>
 <script src="render/visual.js?v=acd457d4ef42"></script>
-<script src="render/science-view.js?v=0.18.0"></script>
-<script src="ui.js?v=6051db1ed395"></script>
+<script src="render/science-view.js?v=a96822637a05"></script>
+<script src="ui.js?v=8d810c372aac"></script>
 <script src="gamepad.js?v=fac392df9c24"></script>
-<script src="guide.js?v=249560878f7a"></script>
-<script src="demo.js?v=88c88d76abfe"></script>
+<script src="guide.js?v=0b397f8febcc"></script>
+<script src="demo.js?v=ef6c01a06562"></script>
 <script src="arcade/festival.js?v=0.16.0"></script>
-<script src="arcade/battle.js?v=7fd4998d425d"></script>
+<script src="arcade/battle.js?v=c7debeb5b264"></script>
 <script src="arcade/pick.js?v=d1597e02b69a"></script>
 <script src="arcade/presentation.js?v=e46e12f5ca76"></script>
-<script src="main.js?v=d6f8ddbbc42a"></script>
+<script src="main.js?v=a48a146934f5"></script>
 </body></html>

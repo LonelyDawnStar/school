@@ -75,8 +75,16 @@ globalThis.MotionFighter = (() => {
       // calculus pen is already part of the sprite. Never draw a second prop.
       const subject = Roster[k];
       const options = {world:false, dust:false, scale, vy:-(view.vy ?? 0)};
-      if (view.arc && id==="skill1" && subject.id==="calculus")
-        Object.assign(options,view.arc);
+      if (subject.id==="calculus") {
+        if (id==="skill1") Object.assign(options,{
+          distance:CALCULUS.arcDistance, height:CALCULUS.arcHeight,
+          duration:CALCULUS.arcSeconds*1000, reach:CALCULUS.contact,
+        },view.arc);
+        if (id==="skill2") Object.assign(options,{
+          speed:CALCULUS.dashDistance/CALCULUS.dashSeconds, dashMs:CALCULUS.dashSeconds*1000,
+          distance:CALCULUS.dashDistance, reach:CALCULUS.contact,
+        });
+      }
       if (id.startsWith("normal")) {
         const attack = STRINGS[k][Number(id.at(-1)) - 1];
         options.reach = attack.range;

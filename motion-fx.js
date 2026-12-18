@@ -56,6 +56,9 @@
       const start = pointAt(n, 0);
       const palm = subject.fxRenderer.hand(a, SCATTER.times[n] * 1000, SCALE);
       if (palm) offset = {offsetX:dir * (palm.x - start.x), offsetY:palm.y - start.y, alignMs:90};
+    } else {
+      const left=SCATTER.reach[n]-SCATTER.halfWidth-position.x;
+      if (left<65) offset={expire:1-left/65};
     }
     subject.fxRenderer.point(g, x + dir * position.x, y + position.y, dir, age * 1000, n, offset);
     return true;
@@ -84,7 +87,7 @@
         return true;
       case "integral":
         renderer.integral(g, e.x, e.y, e.dir, (e.dur - e.ttl) * 1000,
-          {width:820, height:420, duration:e.dur * 1000});
+          {width:CALCULUS.width, height:CALCULUS.height, duration:e.dur * 1000});
         return true;
     }
     return false;
@@ -118,6 +121,14 @@
       if (e.id==="ball" && players[e.owner]?.k===e.k) {
         const pose=MotionFighter.pose(players[e.owner]).id;
         if (["run","jump","dashBack","dashForward","victory"].includes(pose)) return;
+      }
+      if(e.fade){
+        g.save();
+        g.globalAlpha*=clamp(e.ttl/e.fade);
+        const ms=1000*(e.frame+e.fade-e.ttl);
+        const painted=ShowtimeFX.draw(g,subject,e.id,ms,e.x,e.y,e.dir,subject.pack.scale);
+        g.restore();
+        return painted;
       }
       const ms = e.id==="ball" ? (e.dur-e.ttl)*1000 : phase*sheet.ms;
       return ShowtimeFX.draw(g,subject,e.id,ms,e.x,e.y,e.dir,subject.pack.scale,undefined,e.variant);

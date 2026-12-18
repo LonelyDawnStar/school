@@ -129,7 +129,17 @@ let waves = [];
   function counter(p,o,elapsed) {
     if (this.fired || elapsed+EPS<.542) return;
     this.fired=true;
-    if (inFront(p,o,310,220)) hit(p,145,110,{counter:true});
+    if (!inFront(p,o,310,220)) return;
+    // Only an unguarded response brings the target into jab range. Keep
+    // the old chip and push on block, and let hit() handle armor and wake.
+    const pull=Math.max(0,(o.x-p.x)*p.dir-180);
+    const landed=hit(p,o.guard?145:165,o.guard?110:-pull,{counter:true,counterLabel:"반론 성공!"});
+    if (!landed || !o.stun || o.recover) return;
+    o.stun=o.stunSpan=.40;
+    // Keep the contact cel in place, trimming only the recovery so a jab
+    // tapped during the seven-frame hit stop survives the input buffer.
+    p.remain=p.lock=.10;
+    p.duration=elapsed+p.remain;
   }
   function intercept(p,attacker,options) {
     if (p.remain<=EPS || options.ultimate || options.counter) return false;

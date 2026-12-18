@@ -275,7 +275,7 @@ function loop(now) {
 const artRequests = new Map();
 function loadArtwork(name) {
   const file = sources[name];
-  const glyph = file?.includes('/hud/glyph/') && Roster.find(s=>s.pack.heritage && file.startsWith(s.base));
+  const glyph = file?.includes('/hud/glyph/') && Roster.find(s=>(s.pack.heritage || s.pack.showtime) && file.startsWith(s.base));
   const url = glyph ? file+'?v='+(glyph.pack.fxRevision || glyph.pack.version) : file;
   // HUD, guide and gallery can share one PNG under different display keys.
   if (artRequests.has(url)) return artRequests.get(url).then(image => {

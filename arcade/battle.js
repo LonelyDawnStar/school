@@ -12,7 +12,7 @@ const Battle = (() => {
   let intro=0, introOffset=0, hitSound=false;
   const profiles={
     calculus:["돌진 · 공중 연계",3,747,345,"sawtooth"],
-    statistics:["원거리 견제",2,1220,850,"square"],
+    statistics:["긴 근접 · 중거리 견제",2,1220,850,"square"],
     literature:["중거리 운영",3,590,945,"sine"],
     "speech-language":["근접 반격",4,241,72,"square"],
     english:["위치 역전",4,383,828,"triangle"],
@@ -21,8 +21,8 @@ const Battle = (() => {
     physics:["근접 돌진형",2,191,514,"sawtooth"],
     chemistry:["중거리 폭발형",3,640,1210,"sine"],
     biology:["원거리 궁수",3,1110,611,"triangle"],
-    art:["설치 · 밀어내기",3,452,730,"sine"],
-    music:["박자 연계",3,523,784,"triangle"],
+    art:["두 색 혼합",3,452,730,"sine"],
+    music:["원거리 견제",3,523,784,"triangle"],
     "physical-education":["토스 · 스파이크",2,211,570,"square"],
     "world-history":["문명 교체 · 변칙",4,391,784,"triangle"],
     geography:["빙판 · 태풍 제어",3,783,1175,"sine"],
@@ -132,8 +132,10 @@ const Battle = (() => {
       tone(930,1840,.18,"sine");tone(577,1190,.28,"triangle");
     }else if(!o.guard){
       chime(p.k);
-      if(opt.counter || opt.startupCounter)signal(p,"COUNTER!",3);
-      else if(punish(o))signal(p,"PUNISH!",3);
+      if(opt.armored)signal(o,"방해 면역",3,colors[o.i]);
+      if(opt.counter || opt.startupCounter)signal(p,opt.counterLabel || "COUNTER!",3);
+      else if(opt.mixed)signal(p,"혼색 +45",3);
+      else if(!opt.armored && punish(o))signal(p,"PUNISH!",3);
       else if(first)signal(p,"FIRST HIT!",1);
       first=false;
       if(p.combo.hits===5)signal(p,"GREAT!",4);

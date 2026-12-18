@@ -27,7 +27,9 @@ const NewClass = (() => {
     return a;
   }
   function hold(o,t) {
+    if (ScienceCombat.armored(o)) return false;
     o.stunSpan=o.stun=Math.max(o.stun,t);
+    return true;
   }
   const cue=(p,fx,dur,props={})=>effect("class",p,dur,{fx,...props});
   function confirm(p,o,n) {
@@ -61,14 +63,13 @@ const NewClass = (() => {
   }
   function invert(a,p,o) {
     cue(p,"flip",.36,{dir:a.dir});
-    if (!front(a,o,320,235) || !hit(p,105,0,{dir:a.dir})) return;
+    if (!front(a,o,320,235) || !hit(p,105,0,{dir:a.dir}) || !hold(o,.42)) return;
     a.airborne=a.crossing=true;
     a.from=o.x;
     // At the wall make room during the arc, rather than stacking both
     // characters on the boundary. The defender never changes sides on guard.
     a.end=clamp(o.x+a.dir*135,100,W-100);
     a.other=a.dir>0?Math.min(o.x,a.end-118):Math.max(o.x,a.end+118);
-    hold(o,.42);
     tone(235,970,.21);
   }
   function cross(a,p,o,t) {
@@ -86,8 +87,7 @@ const NewClass = (() => {
   }
   function shortStop(a,p,o) {
     cue(p,"stop",.31);
-    if (front(a,o,235,218) && hit(p,73,0,{dir:a.dir})) {
-      hold(o,.56);
+    if (front(a,o,235,218) && hit(p,73,0,{dir:a.dir}) && hold(o,.56)) {
       cue(p,"stopMark",.53,{x:o.x,y:ground-o.y});
     }
     tone(382,104,.07,"square");

@@ -10,7 +10,13 @@ const ShowtimeCombat = (() => {
   const front=(p,o,r,h=180)=>(o.x-p.x)*p.dir>=0 && (o.x-p.x)*p.dir<=r && o.y<=h;
   const point=(p,key)=>ShowtimeFX.origin(Roster[p.k],key,p.x,ground-p.y,p.dir);
   const timeOf=(id,key)=>subject(id).pack.showtime.origins[key].ms/1000;
-  const flowers=new Map(), beats=new Map(), balls=new Map(), finishers=[];
+  const paint=new Map(), seals=new Map(), balls=new Map(), finishers=[], notes=[];
+  const colorLife=4, sealDelay=.30, blueReach=490, sealReach=460, radius=104;
+  // Source-relative limits include the guitar neck. Travel begins at the grip.
+  const sound=Object.freeze({
+    basic:{range:615,speed:1450}, skill1:{range:805,speed:1430},
+    ultimate:{range:990,speed:1480}
+  });
   function cue(p,id,key,pos,audio,dir=p.dir,duration=subject(id).pack.fx[key].ms/1000) {
     return effect("showtime",p,duration,{k:subjectIndex(id),id:key,x:pos.x,y:pos.y,owner:p.i,dir,audio});
   }
@@ -30,49 +36,83 @@ const ShowtimeCombat = (() => {
       }};
   }
   function normalFX(p,n) {
-    const beat=beats.get(p.i), chord=beat?.armed && n===1;
-    if (beat?.armed) beats.delete(p.i);
-    cue(p,Roster[p.k].id,chord?"chord":n===1?"basic":"basic"+n,point(p,"normal"+n),chord?"bonus":"basic");
-    return chord?24:0; // Add to the ordinary hit, with unchanged stun and hit count.
+    cue(p,Roster[p.k].id,n===1?"basic":"basic"+n,point(p,"normal"+n),"basic");
+  }
+  // A painter owns the wet pigment on the other fighter. Mirror matches
+  // need two independent marks. Guarding neither paints nor consumes one.
+  function dab(p,o,slot,dir) {
+    const prior=paint.get(p.i);
+    const mix=prior && prior.until>world+eps && prior.slot!==slot;
+    const base=slot?112:98;
+    if(!hit(p,base+(mix && !o.guard?45:0),mix?99:26,{dir,mixed:!!mix}))return;
+    if(mix){
+      paint.delete(p.i);
+      cue(p,ART,"mix",{x:o.x,y:ground-o.y-125},"bonus",dir,.40);
+      return true;
+    }else paint.set(p.i,{p,slot,until:world+colorLife});
   }
   function art(p,slot) {
     cast(p,slot,(a,p,o,t,fire)=>{
       if(!fire)return;
       if(!slot){
         cue(p,ART,"skill1",point(p,"skill1"),"skill1");
-        if(front(p,o,330,190))hit(p,92,124,{dir:a.dir});
-      } else {
-        hide(flowers.get(p.i)?.warn);
-        const pos={x:at(p.x,a.dir,280),y:ground};
-        const warn=cue(p,ART,"skill2",pos,"skill2");
-        flowers.set(p.i,{p,pos,warn,dir:a.dir,open:world+subject(ART).pack.showtime.flowerDelay/1000});
+        if(front(a,o,blueReach,190))dab(p,o,0,a.dir);
+      }else{
+        // Lock on once. Moving out of the visible splash evades the hit.
+        const gap=(o.x-p.x)*a.dir;
+        const x=at(p.x,a.dir,gap<0?sealReach:Math.min(gap,sealReach));
+        const pos={x,y:ground};
+        hide(seals.get(p.i)?.warn);
+        const warn=cue(p,ART,"skill2",pos,"skill2",a.dir,sealDelay);
+        seals.set(p.i,{p,pos,warn,dir:a.dir,open:world+sealDelay});
       }
     });
   }
   function tickArt(){
-    for(const [i,f] of flowers){
+    for(const [i,c] of paint)if(c.until<=world+eps)paint.delete(i);
+    for(const [i,f] of seals){
       if(world+eps<f.open)continue;
-      flowers.delete(i);hide(f.warn);
-      cue(f.p,ART,"bloom",f.pos,"bonus",f.dir);
+      seals.delete(i);hide(f.warn);
       const o=players[1-i];
-      if(Math.abs(o.x-f.pos.x)<=110 && o.y<244)
-        hit(f.p,135,35,{dir:Math.sign(o.x-f.pos.x)||f.dir,lift:true});
+      const mixed=Math.abs(o.x-f.pos.x)<=radius && o.y<=230 && dab(f.p,o,1,f.dir);
+      if(!mixed)cue(f.p,ART,"bloom",f.pos,undefined,f.dir);
     }
-    // A copied ultimate keeps its source art and its original caster.
+    // Delayed attacks also run when the artist is an Informatics hologram.
     for(let j=finishers.length-1;j>=0;j--){
       const a=finishers[j];
       if(world+eps<a.fire)continue;
-      finishers.splice(j,1);
-      const o=players[1-a.p.i], connected=front(a,o,a.range,245);
-      const pos={x:connected?o.x:at(a.x,a.dir,260),y:ground-(a.id===ART?130:128)-(connected?o.y:0)};
-      cue(a.p,a.id,"ultimate",pos,"ultimate",a.dir);
-      if(connected)hit(a.p,a.damage,98,{ultimate:true,dir:a.dir,contactY:pos.y});
+      const o=players[1-a.p.i];
+      if(a.id===MUSIC){
+        launch(a.p,"ultimate",{x:a.x+a.dir*96,y:ground-128},a.dir,280,98,{ultimate:true},a.x);
+        finishers.splice(j,1);continue;
+      }
+      if(!a.index){
+        a.x=front(a,o,790,245)?o.x:at(a.x,a.dir,500);
+        cue(a.p,ART,"ultimate",{x:a.x,y:ground-130},"ultimate",a.dir);
+      }
+      const last=a.index===2;
+      if(Math.abs(o.x-a.x)<=135 && o.y<=245)
+        hit(a.p,last?180:50,last?98:0,{ultimate:true,pulse:!last,dir:a.dir,contactY:ground-130});
+      if(last)finishers.splice(j,1);
+      else {a.index++;a.fire+=.15;}
     }
   }
-  const finish=(id,range,damage)=>p=>{
-    finishers.push({p,id,range,damage,x:p.x,dir:p.dir,fire:world+timeOf(id,"ultimate")});
+  const finish=id=>p=>{
+    finishers.push({p,id,index:0,x:p.x,dir:p.dir,fire:world+timeOf(id,"ultimate")});
   };
 
+  function launch(p,key,pos,dir,damage,push,opt,from=p.x){
+    const type=opt.normal?"basic":opt.ultimate?"ultimate":"skill1";
+    const {range,speed}=sound[type];
+    const fx=cue(p,MUSIC,key,pos,key==="chord"?undefined:type,dir);
+    notes.push({p,key,from,dir,damage,push,opt,fx,range,speed,x:from,start:world,
+      stamp:p.activeAt,origin:pos.x,height:ground-pos.y});
+  }
+  function pluck(p,o,n){
+    const a=STRINGS[p.k][n-1];
+    launch(p,n===1?"basic":"basic"+n,point(p,"normal"+n),p.dir,a.damage,a.push,{normal:n});
+    return true;
+  }
   function music(p,slot){
     cast(p,slot,(a,p,o,t,fire)=>{
       if(slot){
@@ -84,39 +124,44 @@ const ShowtimeCombat = (() => {
         if(a.fired)p.x=at(a.from,-a.dir,130*ease((t-a.active)/(p.duration-a.active)));
         return;
       }
-      if(fire){
-        cue(p,MUSIC,"skill1",point(p,"skill1"),"skill1");
-        if(front(p,o,290))hit(p,54,10,{series:"staccato",dir:a.dir});
-      }
+      if(fire)launch(p,"skill1",point(p,"skill1"),a.dir,48,8,{series:"melody"});
       if(!a.second && t+eps>=timeOf(MUSIC,"skill1Second")){
         a.second=true;
-        cue(p,MUSIC,"skill1",point(p,"skill1Second"));
-        if(front(p,o,290))hit(p,56,14,{series:"staccato",dir:a.dir});
-        const mark=cue(p,MUSIC,"beat",{x:p.x,y:ground-p.y-308});
-        beats.set(p.i,{p,mark,until:world+subject(MUSIC).pack.showtime.chordWindow/1000});
+        launch(p,"chord",point(p,"skill1Second"),a.dir,66,94,{series:"melody"});
       }
     });
   }
   function tickMusic(){
-    for(const [i,b] of beats){
-      const p=b.p;
-      b.mark.x=p.x; b.mark.y=ground-p.y-308;
-      if(b.ticket && !b.armed && !p.inputs.includes(b.ticket)){
-        // The marked command, not merely any later normal, must have started.
-        b.armed=p.action===32 && p.chain===1 && p.remain>0 && p.remain===p.duration;
-        if(!b.armed)beats.delete(i);
+    for(let j=notes.length-1;j>=0;j--){
+      const a=notes[j],{p,from,dir,fx,opt,range}=a,o=players[1-p.i];
+      const age=world-a.start, prior=a.x;
+      const dist=Math.min(range,(a.origin-from)*dir+a.speed*age);
+      fx.x=a.x=from+dir*dist;
+      // The two strings diverge from the neck into high and low lanes.
+      if(opt.series)fx.y=ground-a.height+((a.key==="chord"?76:183)-a.height)*-clamp(age/.10);
+      const gap=(o.x-from)*dir,dy=ground-fx.y-o.y;
+      const contact=gap>=0 && gap<=range && (o.x-prior)*dir>=-28 && gap<=dist+28 &&
+        (opt.ultimate?o.y<=245:dy>=-12 && dy<=256);
+      if(contact){
+        const landed=hit(p,a.damage,a.push,{...opt,dir,contactY:fx.y});
+        if(opt.normal && !p.pending && p.activeAt===a.stamp && p.action===32 && p.chain===opt.normal)
+          p.landed=landed && !p.stun;
+        cue(p,MUSIC,opt.ultimate?"encore":"beat",{x:o.x,y:fx.y},opt.ultimate?"bonus":undefined,dir,opt.ultimate?.46:.33);
+        // Keep a brief tail even when the neck is already in contact.
+        fx.fade=fx.ttl=Math.min(fx.ttl,.10);
+        fx.frame=age;
       }
-      if(p.stun || p.recover || (!b.ticket && world+eps>=b.until) || (b.armed && (!p.pending || p.action!==32))){
-        hide(b.mark);beats.delete(i);
-      }
+      if(!contact && (dist>=range || a.x<0 || a.x>W))hide(fx);
+      else if(!contact)continue;
+      notes.splice(j,1);
     }
   }
+  function incoming(p){
+    const seal=seals.get(1-p.i);
+    if(seal && seal.open-world<.20 && Math.abs(seal.pos.x-p.x)<=radius)return true;
+    return notes.some(a=>a.p!==p && (p.x-a.x)*a.dir>=-28 && (p.x-a.x)*a.dir<220 && (p.x-a.from)*a.dir<=a.range);
+  }
   function capture(p,name){
-    const b=beats.get(p.i);
-    if(name==="hit" && b && !b.ticket && world+eps<b.until && !p.stun && !p.recover){
-      hide(b.mark); b.ticket={name,ttl:Math.max(p.lock,0)+.09};
-      p.inputs=[b.ticket]; return true;
-    }
     const a=balls.get(p.i);
     if(name==="skill2" && a?.state==="toss" && a.confirmed && !a.ticket &&
        !p.cd[1] && !p.stun && !p.recover && !p.y && world<a.start+.66 && !Combat12.skillsLocked){
@@ -226,14 +271,15 @@ const ShowtimeCombat = (() => {
     }
   }
   registerCombat(ART,{
-    normals:normalString([45,45,55],[245,260,280],[14,18,98],[169,194,186]),
+    normals:normalString([43,47,60],[250,265,285],[14,18,98],[169,194,186]),
     tones:[370,900],groundOnly:[true,true],normalFX,skill:art,tick:tickArt,
-    resolve:finish(ART,790,280),reset(){flowers.clear();finishers.length=0;}
+    resolve:finish(ART),reset(){paint.clear();seals.clear();finishers.length=0;}
   });
   registerCombat(MUSIC,{
-    normals:normalString([40,40,60],[228,242,268],[12,16,94],[145,165,200]),
-    tones:[440,880],groundOnly:[true,true],mobility:["skill2"],normalFX,
-    skill:music,tick:tickMusic,resolve:finish(MUSIC,800,280),reset(){beats.clear();}
+    normalStun:[.28,.30,.18],normalRecovery:.15,
+    normals:normalString([34,34,46],Array(3).fill(sound.basic.range),[8,12,25],[145,165,200],0),
+    tones:[440,880],groundOnly:[true,true],mobility:["skill2"],projectile:pluck,
+    skill:music,tick:tickMusic,resolve:finish(MUSIC),reset(){notes.length=0;}
   });
   registerCombat(PE,{
     normals:normalString([45,45,60],[225,240,250],[15,19,105],[145,180,114]),
@@ -243,15 +289,13 @@ const ShowtimeCombat = (() => {
   });
   // Pure view of existing windows. Never arm an attack in a draw callback.
   function gauge(p){
-    const b=beats.get(p.i), a=balls.get(p.i), f=flowers.get(p.i);
-    if(b?.p===p && !b.ticket && !p.stun && !p.recover && b.until>world)
-      return {label:"화음",value:b.until-world,max:subject(MUSIC).pack.showtime.chordWindow/1000};
+    const a=balls.get(p.i), c=paint.get(p.i);
+    if(c?.p===p && c.until>world+eps)
+      return {label:c.slot?"홍색":"청색",value:c.until-world,max:colorLife,color:c.slot?"#ff4e8c":"#29e6ff"};
     if(a?.p===p && a.state==="toss" && a.confirmed && !a.ticket && !p.cd[1] &&
        !p.stun && !p.recover && !p.y && !Combat12.skillsLocked && world<a.start+.66)
       return {label:"스파이크",value:a.start+.66-world,max:.66};
-    if(f?.p===p && f.open>world)
-      return {label:"개화",value:f.open-world,max:subject(ART).pack.showtime.flowerDelay/1000};
     return null;
   }
-  return Object.freeze({capture,gauge,spikeRange});
+  return Object.freeze({capture,gauge,spikeRange,incoming,sound,sealDelay,blueReach,sealReach,radius});
 })();

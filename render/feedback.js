@@ -200,7 +200,7 @@ const Feedback=(()=>{
     const label=String(item.label);
     say(label,-30,1,Math.min(16,64/label.replaceAll(" ","").length),paper);
     badge(5,-5,53,10,"#4c4662",3,0);
-    if(t>0)badge(5,-5,53*t,10,yellow,Math.min(3,53*t),0);
+    if(t>0)badge(5,-5,53*t,10,item.color||yellow,Math.min(3,53*t),0);
     g.restore();
   }
   const zoom=k=>{

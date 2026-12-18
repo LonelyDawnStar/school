@@ -850,8 +850,8 @@ function camera(g,img,z=1,ox=0,oy=0,angle=0){
  place(g,640+ox,360+oy,angle,z);g.drawImage(img,-640,-360,1280,720);g.restore();
 }
 const opening=CutDirector.timeline(window,[
- {colors:["#3c155c","#ffdb39","#b645f1","#ff9538"],width:456,labels:["미술","ART","화룡점정","FINAL TOUCH"]},
- {colors:["#093f46","#6ffdd1","#ff3667","#8aefbc"],width:692,labels:["음악","MUSIC","그랜드 피날레","GRAND FINALE"]},
+ {colors:["#3c155c","#ffdb39","#b645f1","#ff9538"],width:585,labels:["미술","ART","살아난 화폭","LIVING CANVAS"]},
+ {colors:["#093f46","#6ffdd1","#ff3667","#8aefbc"],width:692,labels:["음악","MUSIC","앙코르 웨이브","ENCORE WAVE"]},
  {colors:["#122866","#ffd242","#2070fb","#ffbf29"],width:593,labels:["체육","P.E.","매치 포인트","MATCH POINT"]}
 ]);
 const fade=(g,a,fn)=>{if(a<=0)return;g.save();g.globalAlpha*=clamp(a);fn();g.restore()};

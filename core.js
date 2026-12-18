@@ -194,8 +194,17 @@ function normalString(damage, range, push, height, secondStep=16) {
 // IMPACT source pixels (384x384, pivot 192,368). Keep the original projectile
 // origins independent of the MOTION display frame count.
 const POINT_GRIP = [[232,143],[248,141],[292,151],[323,139],[309,147],[284,159],[275,201],[279,227]];
-const SCALE = 0.88, RULER_REACH = 285;
-const SCATTER = { duration: .56, times: [.15,.245,.338], speed: 980, heights: [141,161,127] };
+const SCALE = 0.88;
+// Logical pixels. Gallery, trails, AI and collision all use the same limits.
+const CALCULUS = {
+  arcDistance:420, arcSeconds:.78, arcHeight:228, dashDistance:264, dashSeconds:.22,
+  contact:155, width:680, height:420,
+};
+const SCATTER = {
+  duration:.56, times:[.15,.245,.338], speed:980, heights:[141,161,127],
+  // Each point goes one interval farther. Reach includes the target's half width.
+  reach:[400,445,490], halfWidth:47,
+};
 const HIST = { duration: .53, rise: .09, active: .17, end: .32, width: 96, heights: [278,336,255] };
 const BINOMIAL = { delay: .4, width: 160, damage: [120,210,300,210,120] };
 function palm(points, frame) {
@@ -343,8 +352,11 @@ function hit(p, damage, push, options = {}) {
   const perfect = Battle.perfect(o);
   const guarded = perfect ? 0 : o.guard ? Math.round(damage * 0.25) : damage;
   const power = ScienceCombat.power(p,o,guarded,options,perfect);
-  const counter=!options.ultimate && !o.guard && (options.counter || Combat12.windup(o));
+  // Armor resists control only. Damage, meter, contact effects and KO still resolve.
+  const armored=ScienceCombat.armored(o) && power<o.hp;
+  const counter=!options.ultimate && !o.guard && (options.counter || (!armored && Combat12.windup(o)));
   if (counter) options={...options, startupCounter:!options.counter};
+  if (armored) options={...options, armored};
   const strength=registerHit(p,o,Math.min(o.hp,power),options);
   Battle.contact(p,o,Math.min(o.hp,power),options,perfect);
   if(perfect && o.coins!=null)HeritageCombat.earn(o);
@@ -354,11 +366,11 @@ function hit(p, damage, push, options = {}) {
   o.hp = Math.max(0, o.hp - power);
   gainMeter(o,power * 0.16);
   if (damage < 200 && !options.ultimate) gainMeter(p,power * 0.095);
-  o.recoil=perfect?0:1;
-  o.force=direction*push*(o.guard ? .25 : 1);
+  o.recoil=perfect || armored?0:1;
+  o.force=armored?0:direction*push*(o.guard ? .25 : 1);
   if (o.guard) {
     o.blockTime=Combat12.rules.guardStun;
-  } else {
+  } else if (!armored) {
     o.blockTime=0;
     clearCommands(o);
     o.stun = options.normal ? (Combat[p.k].normalStun?.[options.normal-1] ?? (options.normal===3 ? .26 : .315)) : .22;
@@ -480,11 +492,17 @@ function advanceRunner(p, o, key, dt, free) {
   }
   p.x += move * RUN_SPEED * ScienceCombat.speed(p) * dt;
 }
-function pointAt(n, age) {
+function pointOrigin(n) {
   const frame = Math.floor(8 * SCATTER.times[n] / SCATTER.duration);
-  const grip = palm(POINT_GRIP, frame);
+  return palm(POINT_GRIP, frame);
+}
+function pointLifetime(n) {
+  return (SCATTER.reach[n] - SCATTER.halfWidth - pointOrigin(n).x) / SCATTER.speed;
+}
+function pointAt(n, age) {
+  const grip = pointOrigin(n);
   const u = clamp(age / .106);
-  return { x:grip.x + age * SCATTER.speed,
+  return { x:Math.min(grip.x + age * SCATTER.speed, SCATTER.reach[n] - SCATTER.halfWidth),
     y:grip.y + (-SCATTER.heights[n] - grip.y) * (u*u*(3-2*u)) };
 }
 function startStatsSkill(p, n) {
@@ -520,12 +538,13 @@ function tickStats(dt) {
     const point = pointAt(s.n, s.age);
     const distance = (o.x-s.x)*s.dir;
     const height = ground - o.y - (s.y + point.y);
-    if (distance >= from-47 && distance <= point.x+47 && height >= -10 && height <= 246) {
+    if (distance >= from-SCATTER.halfWidth && distance <= point.x+SCATTER.halfWidth &&
+        height >= -10 && height <= 246) {
       hit(players[s.owner],40,16,{dir:s.dir,contactY:s.y+point.y,lane:s.n-1,point:true});
       return false;
     }
     const x = s.x + point.x*s.dir;
-    return x >= -48 && x <= W+48;
+    return point.x + SCATTER.halfWidth < SCATTER.reach[s.n] && x >= -48 && x <= W+48;
   });
   pillars = pillars.filter(h => {
     h.age += dt;
@@ -553,7 +572,7 @@ function tickStats(dt) {
 }
 registerCombat("calculus", {
   mobility:["skill1","skill2"],
-  normals:normalString([50,40,60], [258,272,302], [14,19,53], [141,155,142]),
+  normals:normalString([50,40,60], [220,232,257], [14,19,53], [141,155,142]),
   tones:[340,780],
   launcher:true,
   finisherCancel:(command,elapsed) => command==="skill1" && elapsed<.34,
@@ -561,16 +580,16 @@ registerCombat("calculus", {
   cancelArc:true,
   skill(p, slot) {
     if (slot===0) {
-      p.arc = .78;
-      animate(p, 48, .78);
+      p.arc = CALCULUS.arcSeconds;
+      animate(p, 48, p.arc);
       p.cd[0] = 5;
       p.connected = false;
       p.vy = 0;
       tone(210, 880, .34);
     } else {
-      p.dash = .22;
+      p.dash = CALCULUS.dashSeconds;
       animate(p, 56, .43);
-      p.vy = p.arc ? (p.arc / .78 - .5) * 2100 : 0;
+      p.vy = p.arc ? (p.arc / CALCULUS.arcSeconds - .5) * 2100 : 0;
       p.arc = 0;
       p.connected = false;
       p.cd[1] = 6;
@@ -578,15 +597,15 @@ registerCombat("calculus", {
     }
   },
   resolve(p, o, dist) {
-    const pos = clamp(dist / 820);
+    const pos = clamp(dist / CALCULUS.width);
     effect("integral", p, .68, {k:subjectIndex("calculus")});
-    if (dist >= 0 && dist <= 820 && o.y <= 4 * pos * (1 - pos) * 420 + 25)
+    if (dist >= 0 && dist <= CALCULUS.width && o.y <= 4 * pos * (1 - pos) * CALCULUS.height + 25)
       hit(p, 300, 98, {ultimate:true});
   },
 });
 
 registerCombat("statistics", {
-  normals:normalString([45,35,65], [RULER_REACH,299,325], [17,19,182], [186,171,184], 18),
+  normals:normalString([45,35,65], [265,279,305], [17,19,182], [186,171,184], 18),
   tones:[530,1080],
   skill:startStatsSkill,
   tick:tickStats,
@@ -666,15 +685,19 @@ function fightTick(dt) {
                !p.dash && !p.cd[1] && taps.has(key.skill2)) {
       profile.skill(p,1);
     }
-    if (p.arc) {
+    // Include the last partial step in collision without moving beyond the trail.
+    const sweeping=p.arc>0, thrusting=p.dash>0;
+    if (sweeping) {
+      const step = Math.min(dt,p.arc);
       p.arc = Math.max(0, p.arc - dt);
-      let u = 1 - p.arc / 0.78;
-      p.y = 4 * u * (1 - u) * 228;
-      p.x += p.dir * 660 * dt;
-    } else if (p.dash) {
+      const u = 1 - p.arc / CALCULUS.arcSeconds;
+      p.y = 4 * u * (1 - u) * CALCULUS.arcHeight;
+      p.x += p.dir * CALCULUS.arcDistance * step / CALCULUS.arcSeconds;
+    } else if (thrusting) {
+      const step = Math.min(dt,p.dash);
       p.dash = Math.max(0, p.dash - dt);
-      p.x += p.dir * 1470 * dt;
-      p.y += p.vy * dt;
+      p.x += p.dir * CALCULUS.dashDistance * step / CALCULUS.dashSeconds;
+      p.y += p.vy * step;
       if (!p.dash) {
         p.lock = 0.21;
         p.vy = 0;
@@ -693,12 +716,12 @@ function fightTick(dt) {
     }
     p.y = Math.min(330, p.y);
     if (
-      (p.dash || p.arc) &&
+      (thrusting || sweeping) &&
       !p.connected &&
-      Math.abs(p.x - o.x) < 182 &&
+      Math.abs(p.x - o.x) <= CALCULUS.contact + 1e-8 &&
       Math.abs(p.y - o.y) < 165
     ) {
-      hit(p, p.dash ? 140 : 120, 70);
+      hit(p, thrusting ? 140 : 120, 70);
       p.connected = true;
     }
     p.x = clamp(p.x, 100, 1180);

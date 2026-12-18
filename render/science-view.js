@@ -59,10 +59,35 @@ const ScienceView=(()=>{
     g.drawImage(art.sci_chemistry_special,x-13,y-15,26,26);
     g.restore();
   }
+  // A moving broken outline becomes a solid gold footprint on lock.
+  function seedMark(subject,h) {
+    const {seedRadius,seedRange}=ScienceCombat.rules;
+    const left=Math.max(h.from-seedRange,h.target-seedRadius);
+    const right=Math.min(h.from+seedRange,h.target+seedRadius);
+    const r=(right-left)/2, center=(left+right)/2;
+    g.save();
+    g.translate(center,ground);
+    g.beginPath();
+    g.ellipse(0,0,r,16,0,0,2*Math.PI);
+    g.fillStyle=h.locked?"#ffb81a70":"#1effb44d";g.fill();
+    if (!h.locked) {
+      g.setLineDash([19,7]);
+      if (!lowMotion.matches) g.lineDashOffset=-h.age*90;
+    }
+    g.strokeStyle=ink;g.lineWidth=6;g.stroke();
+    g.strokeStyle=h.locked?"#ffe25c":"#38ffdf";g.lineWidth=3;g.stroke();
+    if (h.locked) {
+      for (const side of [-1,1])
+        poly([[side*r,-10],[side*(r-15),0],[side*r,10]],"#ffe25c",3);
+    }
+    g.restore();
+    draw(subject,"bio-root",0,h.target,ground,h.dir,.63);
+  }
   function hazards(behind) {
     if (!behind) for (const p of players) enhancedFlask(p);
     for (const h of ScienceCombat.hazards) {
       const subject=Roster[h.k];
+      if (behind && h.id==="bio-seed") seedMark(subject,h);
       if ((subject.pack.fx[h.id].layer==="behind")!==behind) continue;
       if (h.barrier && (!players[h.owner].shield || players[h.owner].lab.barrier!==h.barrier)) continue;
       if (h.reagent) {

@@ -9,7 +9,7 @@ globalThis.ShowtimeAudio = (() => {
   function warm(k, name){
     const subject = Roster[k], file = files(k)?.[name];
     if (!file || typeof Audio !== "function") return;
-    const revision=subject.pack.heritage?.audioRevision?.[name];
+    const revision=subject.pack.heritage?.audioRevision?.[name] || (subject.id==="art" || (subject.id==="music" && name!=="skill2") ? subject.pack.fxRevision : undefined);
     const url = subject.base + file + (revision ? "?v="+revision : "");
     if (!voices.has(url)){
       const clip = new Audio();

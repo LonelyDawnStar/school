@@ -40,7 +40,7 @@ const Links = (() => {
     const count=book.variants ? Math.min(p[book.resource]||0,book.variants.length-1) : 0;
     const rows=(book.variants?.[count] || book)[wall<14?"wall":"open"];
     // Long shots can arrive after the cancel window has already closed.
-    if (d>rows.at(-1)[0] && (p.lab || Roster[p.k].id==="biology")) return "5";
+    if (d>rows.at(-1)[0] && (p.lab || Roster[p.k].id==="biology" || Roster[p.k].id==="music")) return "5";
     return (rows.find(r=>d<=r[0]) || rows.at(-1))[mask+1];
   }
   return {open,step,best};

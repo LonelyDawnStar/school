@@ -25,21 +25,22 @@ const ArcadeAI=(()=>{
   const cpu=i=>active && i===1;
   const spellReach={call:467,counter:315,linebreak:238,english1:350,english2:320,japanese1:520,japanese2:235,
     physics1:300,physics2:255,chemistry1:410,chemistry2:410,mix:410,biology1:245,
-    art1:330,music1:290,music2:300,"physical-education1":370};
-  const ultReach={calculus:815,statistics:1081,literature:836,"speech-language":478,
+    art1:ShowtimeCombat.blueReach,music1:270,music2:300,"physical-education1":370};
+  const ultReach={calculus:CALCULUS.width-5,statistics:1081,literature:836,"speech-language":478,
     english:1081,japanese:606,informatics:380,physics:1081,chemistry:715,biology:985,
-    art:735,music:735,"physical-education":700};
+    art:780,music:ShowtimeCombat.sound.ultimate.range-30,"physical-education":700};
   const projectiles=new Set(["phy-puppy","chem-shot","bio-arrow","bio-seed","bio-dna"]);
   function hazards(){
     return typeof NewClass==="undefined" ? [] : NewClass.hazards;
   }
   function incoming(p,o,d) {
     if(typeof HeritageCombat!=="undefined" && HeritageCombat.incoming(p))return true;
-    const ranged=o.lab || Roster[o.k].id==="biology";
+    if(ShowtimeCombat.incoming(p))return true;
+    const ranged=o.lab || Roster[o.k].id==="biology" || Roster[o.k].id==="music";
     if(o.pending && d<(ranged?270:STRINGS[o.k][o.chain-1].range+26) && Math.abs(o.y-p.y)<165) return true;
     if((o.dash || o.arc) && !o.connected && d<318) return true;
     if(o.cast && !o.cast.fired && d<(o.cast.threat||spellReach[o.cast.kind]||0))return true;
-    if(o.volley && d<265) return true;
+    if(o.volley && d<SCATTER.reach[0]) return true;
     for(const h of ScienceCombat.hazards) {
       if(h.owner===p.i || !projectiles.has(h.id))continue;
       const distance=(p.x-h.x)*h.dir;
@@ -84,16 +85,15 @@ const ArcadeAI=(()=>{
       move=0;guard=false;
       // Follow our own visible cue using the same button edges as a human player.
       if(level>=1 && !p.inputs.length && !p.stun && !p.recover && !p.guard && unlocked){
-        if(id==="music" && p.cast?.second && d<230 && chance(finish) &&
-           effects.some(e=>e.kind==="showtime" && e.owner===i && e.id==="beat")){
-          press("hit");return;
-        }
         if(id==="physical-education" && p.cast?.kind==="physical-education1" &&
            p.cast.fired && o.stun && usable(1) && chance(finish)){
           press("skill2");return;
         }
       }
       if(p.stun || p.recover || p.lock || p.arc || p.dash || p.inputs.length)return;
+      if(id==="speech-language" && p.counterTime>0 && p.action===56 && o.stun>.1 && d<reach && p.dir===dir){
+        press("hit");return;
+      }
       const field=fields.find(f=>f.owner!==i && !f.fired && Math.abs(f.x-p.x)<401);
       if(field && level>=3 && !p.y && !p.root && field.age<.3) {
         // Escape the delayed centre column, even following a cinematic.
@@ -159,7 +159,7 @@ const ArcadeAI=(()=>{
       const ultimate=id==="world-history" ? HeritageCombat.ultimateSpec(p) : heritage?.ult;
       const maxRange=ultimate ? ultimate.range-30 : ultReach[id]||400;
       const opportunity=o.stun || o.lock || o.y || !o.guard || o.hp<=65 || id==="chemistry" || id==="politics";
-      const height={calculus:4*(d/820)*(1-d/820)*420+25,literature:180,"speech-language":280,japanese:279,informatics:180,biology:135}[id]??ultimate?.height??350;
+      const height={calculus:4*(d/CALCULUS.width)*(1-d/CALCULUS.width)*CALCULUS.height+25,literature:180,"speech-language":280,japanese:279,informatics:180,biology:135}[id]??ultimate?.height??350;
       if(unlocked && Battle.ultState(p)==="ready" && d<=maxRange && o.y<=height &&
         opportunity && p.dir===dir && chance(.36+.64*skills)) { press("ult");return; }
       const closing=(o.moveDir===-dir && !o.lock && !o.guard);
@@ -194,15 +194,17 @@ const ArcadeAI=(()=>{
             if(usable(1) && gap<=second){press("skill2");return;}
           }
         }
-        if(id==="art" && d<332 && chance(skills)) {
-          const bloom=effects.some(e=>e.kind==="showtime" && e.owner===i && e.id==="skill2");
-          if(bloom && usable(0)){press("skill1");return;}
-          if(usable(1) && d>128){press("skill2");return;}
-          if(usable(0)){press("skill1");return;}
+        if(id==="art" && chance(skills)) {
+          const blue=usable(0) && d<=ShowtimeCombat.blueReach;
+          const red=usable(1) && d<=ShowtimeCombat.sealReach+ShowtimeCombat.radius;
+          // Prefer the complementary colour. A stationary target can be
+          // opened with the seal, then hit with the faster brushstroke.
+          if(red && (!blue || o.stun || o.lock>.28)){press("skill2");return;}
+          if(blue){press("skill1");return;}
         }
-        if(id==="music" && d<285 && chance(skills)) {
-          if(usable(0)){press("skill1");return;}
-          if(usable(1) && !p.root && (d<175 || closing)){press("skill2");return;}
+        if(id==="music" && chance(skills)) {
+          if(usable(1) && !p.root && d<290 && (d<200 || closing)){press("skill2");return;}
+          if(usable(0) && d<=ShowtimeCombat.sound.skill1.range-14){press("skill1");return;}
         }
         if(id==="physical-education" && chance(skills)) {
           if(usable(0) && d<362 && !p.root){press("skill1");return;}
@@ -226,7 +228,7 @@ const ArcadeAI=(()=>{
           if(route){chain(route,d,p,o,unlocked);return;}
         }
         if(id==="biology" && chance(skills)){
-          if(usable(1) && !o.root && d<680 && d>290){press("skill2");return;}
+          if(usable(1) && !o.root && d<=ScienceCombat.rules.seedRange && d>230){press("skill2");return;}
           if(usable(0) && d<830 && (o.root || d>317)){press("skill1");return;}
         }
       }
@@ -285,10 +287,10 @@ const ArcadeAI=(()=>{
           if(usable(1) && d>382 && d<625 && closing){press("skill2");return;}
           if(usable(0) && d>450 && (!closing || o.lock || !top)){press("skill1");return;}
         }
-        if(id==="statistics" && usable(0) && (!top || o.lock || o.stun || d>750) && d>330 && d<810){press("skill1");return;}
+        if(id==="statistics" && usable(0) && (!top || o.lock || o.stun || closing || d<=SCATTER.reach[0]) && d>285 && d<=SCATTER.reach[2]){press("skill1");return;}
         if(id==="literature" && usable(0) && d>(top?490:310) && d<552 && !closing){press("skill1");return;}
         if(id==="speech-language" && usable(0) && d>320 && d<455 && !closing && (!top || o.lock || o.stun) && !o.volley && o.cast?.kind!=="refrain"){press("skill1");return;}
-        if(id==="calculus" && usable(1) && d>310 && d<450 &&
+        if(id==="calculus" && usable(1) && d>260 && d<CALCULUS.dashDistance+CALCULUS.contact-28 &&
            (o.lock>.1 || o.stun || !top && chance(.36))){press("skill2");return;}
       }
       if(o.y>150 && d<reach+30 && !p.y && level>=2){

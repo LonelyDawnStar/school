@@ -6,7 +6,7 @@ const SelectionView=(()=>{
   // panel and full-body scale. Keep the same camera for every cel of a move.
   const cards=Object.freeze({
     calculus:             [4,5,3,1, 122,.72],
-    statistics:           [4,2,5,2, 119,.79],
+    statistics:           [4,2,3,2, 119,.79],
     literature:           [3,4,4,2, 183,.73],
     "speech-language":    [4,3,3,2, 110,.84],
     english:              [3,5,4,1, 146,.76],
@@ -16,7 +16,7 @@ const SelectionView=(()=>{
     chemistry:            [4,2,4,1, 108,.79],
     biology:              [3,2,5,2, 121,.74],
     art:                  [4,2,3,2, 114,.80],
-    music:                [3,4,3,1, 126,.78],
+    music:                [3,3,5,1, 108,.75],
     "physical-education": [4,4,3,2, 101,.76],
     "world-history":      [4,4,4,1, 126,.78],
     geography:            [3,3,4,2, 121,.76],
@@ -70,7 +70,7 @@ const SelectionView=(()=>{
         break;
       }
       case "art": fit(.66);break;
-      case "music": fit(.87);break;
+      case "music": fit(.82,ax+d*104,ground-137);break;
       case "physical-education":{
         const release=r.pack.showtime.origins[id].ms;
         fit(1-.39*clamp((u-release)/200));
@@ -79,7 +79,7 @@ const SelectionView=(()=>{
     }
     if(track.heritage)heritageGallery(track,behind,u,ax,ground+dy,d,1,true);
     else if(r.fxRenderer===NewFX)NewFX.gallery(k,id,u,ax,ground+dy,d,SCALE,behind);
-    else galleryEffects(track,behind,u,ax,ground+dy,ox,ground,d,1);
+    else galleryEffects(track,behind,u,ax,ground+dy,ox,ground,d,1,true);
     g.restore();
   }
   function motion(s,i,x,ms,baseScale,inset){

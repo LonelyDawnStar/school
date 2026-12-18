@@ -125,7 +125,7 @@ const HeritageCombat = (() => {
       const z=zones[i],o=players[1-z.owner];
       z.left=z.duration-(world-z.born);
       if(z.left<EPS){zones.splice(i,1);continue;}
-      if(z.kind!=="typhoon" || o.recover || o.wake || o.dash || o.arc || o.guard || o.y>195)continue;
+      if(z.kind!=="typhoon" || o.recover || o.wake || o.dash || o.arc || o.guard || o.y>195 || ScienceCombat.armored(o))continue;
       const dx=z.x-o.x;
       if(Math.abs(dx)<=z.radius)o.x=clamp(o.x+clamp(dx,-310*dt,310*dt),100,1180);
     }
@@ -203,6 +203,10 @@ const HeritageCombat = (() => {
   function grab(a,o,ultimate){
     const {p,dir,spec}=a, reach=spec.range-(spec.step||0);
     if(!close(a,o,reach,ultimate?spec.height:8)||o.recover||o.wake||o.hp<=0)return;
+    if(ScienceCombat.armored(o)){
+      hit(p,spec.power,0,{dir,ultimate,contactY:ground-60});
+      return;
+    }
     // A throw bypasses guard and counter stances. An airborne target escapes.
     o.guard=false;o.justUntil=-1;
     o.cast?.stop?.();o.cast=null;
@@ -412,7 +416,7 @@ const HeritageCombat = (() => {
         if(!close(a,o,spec.range,spec.height))return;
         const last=i===amounts.length-1;
         fx.x=o.x;
-        if(last && s.id===geo)o.vy=-885;
+        if(last && s.id===geo && !ScienceCombat.armored(o))o.vy=-885;
         hit(p,amounts[i],last?spec.push:0,{dir,ultimate:true,pulse:!last,
           lift:!last&&i===0,knockdown:last});
       };
