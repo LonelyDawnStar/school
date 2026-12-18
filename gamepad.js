@@ -294,6 +294,7 @@ const Pad = (() => {
         : free.shift();
       if (!p) continue;
       if(touch && prev){
+        if(p.resetTap){firstTap[i]=null;p.resetTap=false;}
         for(const n of touch.edges){
           prev.nav[n]=false;
           if(n===14 || n===15)prev.move=0;
@@ -333,7 +334,7 @@ const Pad = (() => {
         ? (context==="fight" ? keyboardFight : context==="help" ? keyboardHelp : keyboardMenu)
         : state.stick ? arcade[context] : labels;
       for (let n = 0; n < labels.length; n++) {
-        const code = touch && n===10 ? "Dash" : n < layout.length ? layout[n] : labels[n];
+        const code = n < layout.length ? layout[n] : labels[n];
         if (!state.nav[n] || !code) {
           heldAt[i].delete(n);
           continue;
