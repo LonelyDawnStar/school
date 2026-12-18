@@ -145,11 +145,49 @@ const Visual07 = (() => {
     for(const [x,y,r] of [[-15,-44,4],[-2,55,4],[-16,92,4],[1,102,5]])circle(x,y,r,pink);
     g.restore();
   }
+  // Touch targets use the same logical pixels as the battle canvas.
+  function tabletOption(label,x,y,w,h,fn,primary=false){
+    const l=x-w/2,t=y-h/2;
+    badge(l+3,t+5,w,h,primary?rose:ink,16,4);
+    badge(l,t,w,h,primary?lemon:snow,16,4);
+    if(primary){
+      g.save();g.clip();print(l+w-73,t,73,h);g.restore();
+      arrow(l+w-40,y,1,10);
+    }
+    say(label,x-(primary?9:0),y+2,Math.min(32,h*.4),ink);
+    point(l,t,w,h,fn);
+  }
+  function tabletHome(){
+    badge(21,26,223,60,dark,15,0);
+    box(51,43,39,27,colors[0]);box(54,46,29,21,dark);
+    circle(86.5,56.5,1.6,dark);
+    say("태블릿 모드",159,57,24,snow);
+    if(document.fullscreenEnabled && document.documentElement?.requestFullscreen)
+      tabletOption(document.fullscreenElement?"화면 축소":"전체 화면",1015,56,137,60,fullScreen);
+    tabletOption(sound?"소리 켜짐":"소리 꺼짐",1165,56,158,60,toggleSound);
+    badge(384,311,514,104,rose,28,5);
+    badge(378,303,514,104,dark,28,5);
+    badge(492,303,400,104,lemon,28,5);
+    g.save();g.clip();print(752,303,140,104);g.restore();
+    g.save();g.translate(449,356);g.scale(1.68,1.68);icon(4,0,0,lemon);g.restore();
+    say("AI 대전",663,358,57,dark);
+    for(const x of [793,816])line([[x,339],[x+14,355],[x,371]],dark,9);
+    point(378,303,514,104,()=>change("cpu"));
+    for(const i of [0,1]){
+      const x=side(i,436);
+      badge(x-192,510,384,83,snow,18,4);
+      badge(x-78,486,156,43,colors[i],12,4);
+      say(i?"오른손":"왼손",x,509,24,dark);
+      say(i?"평타 · 스킬 1 · 스킬 2 · 궁극기":"이동 · 점프 · 대시 · 방어",x,559,25,dark);
+    }
+    say("이동과 공격을 동시에 누를 수 있어요",640,656,23,dark);
+  }
   let lastFocus="",focusTime=0;
   function home(){
     Title.sync();
     titlePaper();
     g.drawImage(art.vLogo,346,48,588,196);
+    if(globalThis.Tablet?.enabled)return tabletHome();
     const panel=Title.settings, key=panel+":"+cursor, now=performance.now();
     if(lastFocus!==key){lastFocus=key;focusTime=now;}
     const t=lowMotion.matches?1:1-(1-Math.min(1,(now-focusTime)/145))**3;
@@ -317,13 +355,13 @@ const Visual07 = (() => {
     const {id,iconRenderer}=Roster[k];
     // Leave the outside corner clear for the controller button, especially RT.
     if(!iconRenderer){
-      const size=j===2?42:56, x=(i?-1:1)*(j===2?9:10);
+      const size=j===2?42:56, x=globalThis.Tablet?.enabled?0:(i?-1:1)*(j===2?9:10);
       const alternate=j!==1 && era>0 && art[(j===2?"eraUlt":"era")+k+"_"+era];
       g.drawImage(alternate||art["skill"+k+"_"+j],x-size/2,-3-size/2,size,size);
       return;
     }
     g.save();
-    g.translate((i?-1:1)*(j===2?7:4),j===2?0:2);
+    g.translate(globalThis.Tablet?.enabled?0:(i?-1:1)*(j===2?7:4),j===2?0:2);
     const scale=j===2 ? .76 : .85;
     g.scale(scale,scale);
     iconRenderer.glyph(g,id,j,c);
@@ -354,7 +392,7 @@ const Visual07 = (() => {
     box(0,19,length,6,colors[1]);
     g.restore();
   }
-  const showBinding = i => !ArcadeAI.cpu(i) && !(Pad.usingKeyboard() && i===1);
+  const showBinding = i => !globalThis.Tablet?.enabled && !ArcadeAI.cpu(i) && !(Pad.usingKeyboard() && i===1);
   function skill(p,j,locked) {
     const {i,k,lab}=p, c=colors[i],x=side(i,210+j*119),left=p.cd[j];
     const next=ScienceArt.hint(lab,j), enhanced=lab?.special>0;
@@ -371,7 +409,7 @@ const Visual07 = (() => {
     poly([[-39,18],[47,-34],[43,-26]],"#ffffff24");
     const icon=next && art["sci_chemistry_"+next.id];
     if(icon) {
-      const dx=i?-5:5;
+      const dx=globalThis.Tablet?.enabled?0:i?-5:5;
       g.drawImage(icon,dx-33,-34,66,66);
     } else glyph(p,j,c);
     if(left>0 && lab) {
@@ -495,6 +533,17 @@ const Visual07 = (() => {
     clock();
   }
   function pause(){
+    if(globalThis.Tablet?.enabled){
+      box(0,0,W,H,"#09051cb5");
+      badge(299,122,682,511,ink,66,6);
+      badge(401,85,478,88,yellow,27,5);
+      say("일시정지",640,132,50,ink);
+      tabletOption("계속하기",640,256,419,75,Pad.resume,true);
+      tabletOption("과목 다시 선택",640,353,419,75,()=>change("cpu"));
+      tabletOption(sound?"소리 켜짐":"소리 꺼짐",640,450,419,75,toggleSound);
+      tabletOption("처음으로",640,547,419,75,()=>change("home"));
+      return;
+    }
     const missing=Pad.missing();
     box(0,0,W,H,"#09051cb5");
     badge(157,131,966,452,ink,72,6);
@@ -524,5 +573,5 @@ const Visual07 = (() => {
     if(mode==="result")return Presentation.result(elapsed);
     ArcadeType.overlay(elapsed);
   }
-  return {home,hud,overlay,backdrop,option,arrow,portrait,print,point,face,tool};
+  return {home,hud,overlay,backdrop,option,tabletOption,arrow,portrait,print,point,face,tool};
 })();

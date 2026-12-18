@@ -4,7 +4,7 @@ sources.arcadeVS="assets/arcade/vs.webp?v=0.16.0";
 sources.arcadeVictory="assets/arcade/victory.webp?v=0.16.0";
 const Presentation=(()=>{
   "use strict";
-  const {point,print,portrait,option,arrow,tool}=Visual07;
+  const {point,print,portrait,option,tabletOption,arrow,tool}=Visual07;
   const muted="#c4bbd8",navy="#27203f",rose="#ff146c";
   const ease=n=>1-(1-clamp(n))**3;
   const side=(i,x)=>i?W-x:x;
@@ -49,6 +49,14 @@ const Presentation=(()=>{
   }
   function tag(i,ready,focus,cpu,skill){
     const x=side(i,172),color=colors[i],half=skill?130:106;
+    if(globalThis.Tablet?.enabled){
+      badge(x-144,10,288,53,ink,15,3);
+      badge(x-137,14,116,45,focus?yellow:color,12,0);
+      say(i?"AI 상대":"내 과목",x-79,39,23,ink);
+      say(skill||(focus?"선택 중":"바꾸기"),x+51,39,skill?Math.min(21,142/skill.length):22,focus?yellow:paper);
+      point(x-168,5,336,637,()=>ArcadeAI.focus(i));
+      return;
+    }
     const title=Pick.previewFor(i)?"미리 보기":cpu?(i?"AI 상대":"내 과목"):ready?"준비 완료":Pad.present(i)?"선택 중":"패드 대기";
     // Reuse the player tag for the move name, clear of the toss and note.
     badge(x-half,15,2*half,48,ink,15,4);
@@ -62,8 +70,9 @@ const Presentation=(()=>{
   }
   function fighterSide(i,now,cpu){
     const preview=Pick.previewFor(i), k=preview?.k??Pick.index(i),item=Roster[k],c=colors[i],center=side(i,172);
+    const tablet=globalThis.Tablet?.enabled;
     const age=now-Pick.lockedAt[i],focus=cpu&&ArcadeAI.row===i;
-    const ready=cpu?ArcadeAI.row>i:Pad.confirmed[i];
+    const ready=cpu?!tablet&&ArcadeAI.row>i:Pad.confirmed[i];
     g.save();mirror(i);
     poly([[0,0],[415,0],[362,349],[393,317],[338,556],[0,541]],c);
     g.clip();
@@ -118,12 +127,37 @@ const Presentation=(()=>{
         badge(tx-half,ty-11,half*2,22,colors[n],5,2);
         say(cpu&&n?"AI":n+1+"P",tx,ty+1,compact?16:19,ink);
       }
-      const button=point(left,top,w,h,()=>{
+      const pad=globalThis.Tablet?.enabled&&!item?6:0;
+      const button=point(left,top-pad,w,h+2*pad,()=>{
+        if(globalThis.Tablet?.enabled){
+          Pick.choose(ArcadeAI.row,k);
+          ArcadeAI.focus(1);
+          return;
+        }
         const slot=cpu?(ArcadeAI.row===1?1:0):(Pad.confirmed[0]?1:0);
         if(cpu)ArcadeAI.choose(slot,k);else Pick.choose(slot,k);
       });
       buttons[button-1].subject=k;
     }
+  }
+  function tabletMatch(){
+    const ai=ArcadeAI;
+    say("AI 난이도",640,441,20,muted);
+    ai.labels.forEach((name,n)=>{
+      const x=415+n*90,on=ai.grade===n;
+      badge(x-43,455,86,60,on?yellow:"#41385b",9,2,on?paper:ink);
+      say(name,x,487,23,on?ink:paper);
+      point(x-43,455,86,60,()=>{
+        const side=ai.row;
+        ai.choose(2,n);
+        ai.focus(side);
+      });
+    });
+    say(ai.tips[ai.grade],640,538,20,paper);
+    tabletOption("대전 시작",640,600,340,72,ai.startMatch,true);
+    box(0,652,W,68,navy);
+    tabletOption("돌아가기",112,684,181,52,()=>change("home"));
+    say("바꿀 쪽의 캐릭터를 누른 뒤 과목을 선택하세요",640,688,22,paper);
   }
   function select(now){
     const cpu=mode==="cpu",ai=ArcadeAI;
@@ -131,11 +165,12 @@ const Presentation=(()=>{
     poly([[358,0],[870,0],[533,639],[334,639]],"#1c1534");
     poly([[823,0],[993,0],[653,640],[484,640]],"#17122b");
     for(let i=0;i<2;i++)fighterSide(i,now,cpu);
-    const title=cpu?"AI 대전":"과목 선택";
+    const title=globalThis.Tablet?.enabled?(ai.row===0?"내 과목 선택":"AI 상대 선택"):cpu?"AI 대전":"과목 선택";
     accent(493,42,-1,colors[0]);accent(787,42,1,colors[1]);
     say(title,644,52,46,rose,"center",9,-.16);
     say(title,640,47,46,paper,"center",7,-.16);
     grid(cpu);
+    if(globalThis.Tablet?.enabled)return tabletMatch();
     if(cpu){
       const row=ai.row;
       say("AI 난이도",640,441,21,row===2?yellow:muted);
@@ -279,6 +314,12 @@ const Presentation=(()=>{
     }
     say("전투 시간   "+pad(Math.floor(secs/60))+":"+pad(secs%60),cx+(ArcadeAI.active?69:0),520,24,yellow);
     box(0,565,W,155,ink);
+    if(globalThis.Tablet?.enabled){
+      tabletOption("재대결",299,635,300,80,ArcadeAI.startMatch,true);
+      tabletOption("과목 다시 선택",640,635,300,80,()=>change("cpu"));
+      tabletOption("처음으로",980,635,300,80,()=>change("home"));
+      return;
+    }
     const again=()=>ArcadeAI.active?ArcadeAI.startMatch():Pad.count()===2?start(false):change("select");
     option("재대결",299,593,276,again,53);
     option("과목 다시 선택",640,593,276,()=>change(ArcadeAI.active?"cpu":"select"),53);

@@ -893,8 +893,9 @@ function roundLoading() {
     say("전투 그래픽을 불러오지 못했습니다",640,363,36);
     const fight=mode==="fight", context=fight?"fight":"menu";
     const retry=Pad.key(fight?"X":"A",0,context);
-    pill(retry+"   다시 시도",488,458,250,56,yellow,25);
-    pill(Pad.key("B",0,context)+"   처음으로",792,458,250,56,paper,25);
+    const tablet=globalThis.Tablet?.enabled;
+    pill(tablet?"다시 시도":retry+"   다시 시도",488,458,250,56,yellow,25);
+    pill(tablet?"처음으로":Pad.key("B",0,context)+"   처음으로",792,458,250,56,paper,25);
     Visual07.point(363,430,250,56,()=>prepareGraphics(mode==="demo"));
     Visual07.point(667,430,250,56,()=>mode==="demo"?leaveDemo():change("home"));
     return;

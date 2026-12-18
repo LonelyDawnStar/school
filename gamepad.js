@@ -1,6 +1,7 @@
 // Read the two supported controller layouts once per animation frame.
 // The device index may be sparse. A player's slot stays fixed during play.
 const Pad = (() => {
+  const touch=globalThis.Tablet?.enabled ? Tablet : null;
   const slots = [null, null];
   const confirmed = [false, false];
   // Timed independently of the render rate. Each pair consumes two fresh
@@ -60,6 +61,7 @@ const Pad = (() => {
   const heldKeys = new Set(), pressedKeys = new Set();
   const usingKeyboard = () => slots[0]?.index === keyboard.index;
   function useKeyboard() {
+    if (touch) return false;
     if (usingKeyboard()) return true;
     if (count() || !(Festival.watching ||
         ["home","cpu","select","help","gallery","demo","booth"].includes(mode))) return false;
@@ -174,6 +176,7 @@ const Pad = (() => {
     return false;
   }
   function getDevices() {
+    if(touch)return [touch.poll()];
     let raw = [];
     error = "";
     if (!navigator.getGamepads)
@@ -191,6 +194,7 @@ const Pad = (() => {
     return raw.filter(usable);
   }
   function clearMotion() {
+    touch?.clear();
     held.clear();
     taps.clear();
     for (let i = 0; i < 2; i++) {
@@ -211,6 +215,7 @@ const Pad = (() => {
   }
   let afterCut=false, introPaused=false;
   function onChange(m) {
+    touch?.changeScreen(m);
     heldAt.forEach((t) => t.clear());
     firstTap.fill(null);
     if (m === "intro" || m === "home") {
@@ -288,6 +293,13 @@ const Pad = (() => {
         ? devices.find((p) => p.index === prev.index)
         : free.shift();
       if (!p) continue;
+      if(touch && prev){
+        for(const n of touch.edges){
+          prev.nav[n]=false;
+          if(n===14 || n===15)prev.move=0;
+        }
+        touch.edges.clear();
+      }
       if (p === keyboard) {
         // Include a fresh edge even if the intervening keyup missed a frame.
         for (const n of pressedKeys) {
@@ -321,7 +333,7 @@ const Pad = (() => {
         ? (context==="fight" ? keyboardFight : context==="help" ? keyboardHelp : keyboardMenu)
         : state.stick ? arcade[context] : labels;
       for (let n = 0; n < labels.length; n++) {
-        const code = n < layout.length ? layout[n] : labels[n];
+        const code = touch && n===10 ? "Dash" : n < layout.length ? layout[n] : labels[n];
         if (!state.nav[n] || !code) {
           heldAt[i].delete(n);
           continue;
@@ -446,6 +458,7 @@ const Pad = (() => {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { clearKeyboard(); interrupt(); }
   });
+  if(touch)slots[0]=snapshot(touch.device);
   return {
     sample,
     usingKeyboard,

@@ -346,6 +346,7 @@ const ArcadeAI=(()=>{
     else if(dx && row===2)choose(2,(grade+dx+labels.length)%labels.length);
   }
   return {labels,tips,cpu,onChange,input,choose,startMatch,controller,tick(dt){bot?.(dt);},
+    focus(i){if(mode==="cpu" && (i===0 || i===1))row=i;},
     get active(){return active}, get row(){return row},get grade(){return grade},
     tag(i){return cpu(i)?"AI":i+1+"P"}};
 })();

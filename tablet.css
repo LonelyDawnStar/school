@@ -1,0 +1,127 @@
+/* Keep the 16:9 arena and the two thumb clusters in separate rows, including
+   on narrow split screens, when Safari's toolbars move, and during cut-ins. */
+.tablet {
+  --height: 100vh;
+  --top: env(safe-area-inset-top,0px);
+  --bottom: env(safe-area-inset-bottom,0px);
+  --sides: max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  --deck: 0px;
+  --ink: #141129;
+  overscroll-behavior: none;
+  background: var(--ink);
+}
+@supports (height: 100dvh) { .tablet { --height: 100dvh } }
+.tablet.tablet-match { --deck: clamp(142px,calc(var(--height) * .225),204px) }
+.tablet body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: var(--height);
+  padding: var(--top) var(--sides) var(--bottom);
+  background:
+    radial-gradient(#ffffff0d 1.5px, transparent 1.6px) 0 0/10px 10px,
+    linear-gradient(115deg,#153553 0%,#171433 24%,#100e23 64%,#37132f);
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.tablet canvas {
+  width: min(100%,calc((var(--height) - var(--top) - var(--bottom) - var(--deck)) * 1.7777777));
+  flex: none;
+  height: auto;
+}
+#touch-deck[hidden] { display: none }
+#touch-deck:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) clamp(90px,18%,260px) minmax(0,1fr);
+  width: min(100%,1440px);
+  height: var(--deck);
+  flex: none;
+  padding: 10px clamp(9px,2.5vw,38px) 12px;
+  background: linear-gradient(110deg,#18c7ed 0 1.3%,var(--ink) 1.4% 2%,transparent 2.1% 97.9%,var(--ink) 98% 98.6%,#ff3680 98.7%);
+  border-top: 3px solid #ffffff2b;
+  font: clamp(16px,2vw,25px)/1 Pop,sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+.move-keys,.attack-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr .78fr;
+  grid-template-rows: repeat(2,minmax(0,1fr));
+  gap: clamp(6px,.95vw,15px);
+  width: min(100%,455px);
+}
+.attack-keys { justify-self: end; grid-template-columns: .78fr 1fr 1fr }
+.match-keys {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  background: url("assets/shared/logo.webp") center 15% / 83% auto no-repeat;
+}
+#touch-deck button {
+  --face: #fff9e7;
+  color: var(--ink);
+  min-width: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .22em;
+  font: inherit;
+  touch-action: none;
+  cursor: pointer;
+  border: 3px solid #08061a;
+  border-radius: .68em;
+  background:
+    radial-gradient(#1b16351a 1.2px,transparent 1.5px) top left/6px 6px,
+    linear-gradient(115deg,#ffffff4a 0 18%,transparent 18% 79%,#170a3410 79%),var(--face);
+  box-shadow: inset 0 3px #ffffff75, inset 0 -5px #0002, 0 3px #050417;
+}
+#touch-deck svg { width: 1.35em; height: 1.35em; fill: currentColor; pointer-events: none }
+#touch-deck span { pointer-events: none; white-space: nowrap; padding-top: .1em }
+#touch-deck [data-control="left"] span,#touch-deck [data-control="right"] span { display: none }
+#touch-deck [data-control="guard"],#touch-deck [data-control="ult"] {
+  grid-row: 1 / 3;
+  grid-column: 3;
+  flex-direction: column;
+  --face: #b1afff;
+}
+#touch-deck [data-control="ult"] { grid-column: 1; --face: #ffb326 }
+#touch-deck [data-control="ult"] .caption { font-size: .85em }
+#touch-deck [data-control="skill1"] { --face: #25ddff }
+#touch-deck [data-control="skill2"] { --face: #ff78a9 }
+#touch-deck [data-control="hit"] { grid-column: 2 / 4; --face: #ffdf19; font-size: 1.14em }
+#touch-deck [data-control="left"] svg,#touch-deck [data-control="right"] svg,
+#touch-deck [data-control="guard"] svg,#touch-deck [data-control="ult"] svg { width: 1.8em; height: 1.8em }
+#touch-deck [data-control="pause"] {
+  height: 43%;
+  width: 79%;
+  font-size: .85em;
+  background: #211e3e;
+  color: #fff9e7;
+  border-color: #625e86;
+  box-shadow: 0 3px #050417;
+}
+#touch-deck .cooling { filter: saturate(.55) brightness(.77) }
+#touch-deck .pressed {
+  transform: translateY(3px);
+  box-shadow: inset 0 0 0 4px #fff, inset 0 -6px #0002;
+  filter: brightness(1.15);
+}
+#touch-deck.inactive { opacity: .5 }
+@media (orientation:portrait) {
+  .tablet.tablet-match { --deck: clamp(164px,26vw,238px) }
+}
+@media (max-width:660px) {
+  #touch-deck:not([hidden]) { grid-template-columns: 1fr 64px 1fr; padding-inline: 5px; font-size: 14px }
+  #touch-deck button { flex-direction: column; border-width: 2px; gap: 1px }
+  #touch-deck [data-control="hit"] { flex-direction: row }
+  .match-keys { background-position: center 24% }
+}
+@media (max-width:425px) {
+  #touch-deck:not([hidden]) { grid-template-columns: 1fr 48px 1fr; font-size: 12px }
+  .move-keys,.attack-keys { gap: 4px; grid-template-columns: repeat(3,minmax(0,1fr)) }
+  #touch-deck [data-control="pause"] { height: 70%; width: 90% }
+  #touch-deck [data-control="pause"] .caption { display: none }
+}

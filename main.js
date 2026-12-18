@@ -60,6 +60,7 @@ function at(e) {
   );
 }
 canvas.onpointermove = (e) => {
+  if(globalThis.Tablet?.enabled)return;
   if(mode==="result" || mode==="home")Festival.touch();
   if (mode === "cut" || mode === "encore") return;
   if(mode==="home")Title.mouse=true;
@@ -76,7 +77,7 @@ canvas.onpointerleave = () => {
     Pick.preview();
   }
 };
-canvas.onpointerdown = (e) => {
+function activateMenu(e) {
   Festival.touch();
   if(Festival.watching)return change("home");
   if (mode === "cut" || mode === "encore") return;
@@ -84,7 +85,27 @@ canvas.onpointerdown = (e) => {
   audio(true);
   if (mode==="home" || mode==="cpu") Pad.useKeyboard();
   buttons[at(e)]?.fn();
-};
+}
+if(globalThis.Tablet?.enabled){
+  // Browsers grant fullscreen and sound on touch release. Require the same
+  // menu target at both ends of the tap. Combat buttons fire on press.
+  let target=null;
+  canvas.onpointerdown=e=>{
+    e.preventDefault();
+    if(e.isPrimary===false || e.button!==0)return;
+    const index=at(e);
+    target=index<0?null:{id:e.pointerId,screen:mode,index};
+  };
+  canvas.onpointerup=e=>{
+    if(!target || target.id!==e.pointerId)return;
+    const {screen,index}=target;
+    target=null;
+    if(mode===screen && at(e)===index)activateMenu(e);
+  };
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+    if(target?.id===e.pointerId)target=null;
+  };
+}else canvas.onpointerdown=activateMenu;
 function toggleSound() {
   sound = !sound;
   if (!sound) globalThis.ShowtimeAudio?.stop();
@@ -108,6 +129,7 @@ function seekFrame(delta) {
     (((Math.floor(galleryTime * fps) + delta + count) % count) + 0.001) / fps;
 }
 function menuInput(input) {
+  if(globalThis.Tablet?.enabled)return;
   if(mode==="home")return Title.input(input);
   if (!input.size) return;
   if (mode==="booth") return Festival.input(input);
@@ -259,6 +281,7 @@ function loop(now) {
       else galleryTime += dt;
     }
   }
+  if(globalThis.Tablet?.enabled)Tablet.refresh();
   // For a paused seek, commit the picture and its frame number together.
   // Nothing asynchronous paints an obsolete request onto the visible canvas.
   const stepping = mode === "gallery" && galleryMode === 2 && !galleryPlay;
@@ -343,7 +366,7 @@ async function loadGame() {
     }),
   ]);
   const params = new URLSearchParams(location.search);
-  const motion = params.get("motion"), subject = params.get("subject");
+  const motion = globalThis.Tablet?.enabled ? null : params.get("motion"), subject = params.get("subject");
   const preview = {ruler:5,scatter:8,histogram:9,binomial:10}[motion];
   // The title only needs the menu artwork. A direct demo, however, must
   // have the requested pair ready before its first input or animation.
