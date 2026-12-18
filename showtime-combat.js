@@ -2,6 +2,8 @@
 const ShowtimeCombat = (() => {
   "use strict";
   const ART="art", MUSIC="music", PE="physical-education", eps=1e-8;
+  // Target within the original spike's reach, including its landing radius.
+  const spikeForward=300, spikeRadius=106, spikeRange=spikeForward+spikeRadius;
   const at=(x,d,step)=>clamp(x+d*step,100,W-100);
   const ease=u=>1-(1-clamp(u))**2;
   const subject=id=>Roster[subjectIndex(id)];
@@ -163,11 +165,12 @@ const ShowtimeCombat = (() => {
     const pos=ShowtimeFX.selfToss(actor,key,0,x,y,p.dir);
     const a=startBall(p,"windup",link?prev.fx:pos);
     Object.assign(a,{ultimate,key,link,x,y,release:timeOf(PE,key)});
-    const o=players[1-p.i],d=(o.x-p.x)*p.dir;
-    const target=ultimate && d>=0 && d<=780?o.x:at(p.x,p.dir,ultimate?440:300);
-    a.to={x:target,y:ground-18};
-    if(!ultimate){
+    if(ultimate){
+      const o=players[1-p.i],d=(o.x-p.x)*p.dir;
+      a.to={x:d>=0 && d<=780?o.x:at(p.x,p.dir,440),y:ground-18};
+    } else {
       const active=cast(p,1,()=>{});
+      active.threat=spikeRange;
       active.stop=()=>{if(a.state==="windup" && balls.get(p.i)===a)removeBall(p.i);};
     }
   }
@@ -190,7 +193,12 @@ const ShowtimeCombat = (() => {
           continue;
         }
         a.state="flight";a.from=endpoint;
-        if(!a.ultimate)a.trail=cue(p,PE,"skill2",a.from,"skill2",dir);
+        if(!a.ultimate){
+          // Aim only at hand contact. Moving after release can still dodge the ball.
+          const distance=(o.x-p.x)*dir;
+          a.to={x:distance>=0 && distance<=spikeRange?o.x:at(p.x,dir,spikeForward),y:ground-18};
+          a.trail=cue(p,PE,"skill2",a.from,"skill2",dir);
+        }
       }
       const flight=a.ultimate ? .205 : .20,u=(t-a.release)/flight;
       if(a.state==="flight"){
@@ -209,7 +217,7 @@ const ShowtimeCombat = (() => {
         }
         hide(a.trail);a.trail=null;
         cue(p,PE,"spike",land,"bonus",dir);
-        if(!a.hit && Math.abs(o.x-land.x)<=106 && o.y<124)hit(p,135,78,{dir});
+        if(!a.hit && Math.abs(o.x-land.x)<=spikeRadius && o.y<124)hit(p,135,78,{dir});
         a.state="bounce";
       }
       const b=(t-a.release-flight)/.22;
@@ -245,5 +253,5 @@ const ShowtimeCombat = (() => {
       return {label:"개화",value:f.open-world,max:subject(ART).pack.showtime.flowerDelay/1000};
     return null;
   }
-  return Object.freeze({capture,gauge});
+  return Object.freeze({capture,gauge,spikeRange});
 })();

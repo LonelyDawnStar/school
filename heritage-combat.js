@@ -47,10 +47,11 @@ const HeritageCombat = (() => {
       notes:["3타로 코인 획득","돌진 적중 시 +1","최대 3코인 소비","금화 폭격"]
     },
     [stage]:{
-      damage:[43,45,57],reach:[255,273,292],push:[14,16,96],tones:[349,988],cd:[1.05,5],
-      shot:{range:460,power:0}, slam:{range:610,power:115,push:38,radius:145},
+      damage:[43,45,57],reach:[255,273,292],push:[14,16,96],tones:[349,988],cd:[4.5,5.5],
+      shot:{range:540,power:95,pull:118,height:235},
+      slam:{range:455,power:118,boost:35,push:82,height:170,reach:85,travel:.25},
       ult:{range:680,power:235,push:88,height:300},
-      notes:["왕홀 3연타","장치 2개 설치","차례대로 작동","5초 피해의 5%"]
+      notes:["3타로 갈채 획득","당기고 갈채 +1","갈채로 강화·띄우기","5초 상대 궁 봉인"]
     }
   };
   const descriptions=Object.fromEntries(Object.entries(profiles).map(([id,s])=>[id,s.notes]));
@@ -64,13 +65,12 @@ const HeritageCombat = (() => {
     const id=Roster[p.k].id;
     if(id===history)p.era=0;
     if(id===econ)p.coins=0;
-    if(id===stage)p.traps=[];
+    if(id===stage)p.applause=0;
   }
   function range(p,slot){
     const id=Roster[p.k].id;
     if(!slot && id===history)return relics[p.era??0].range;
     if(slot && id===econ)return investments[Math.min(3,p.coins||0)].range;
-    if(slot && id===stage && !p.traps?.length)return 179;
     return profiles[id][slot?"slam":"shot"].range;
   }
   function ultimateSpec(p){
@@ -89,6 +89,8 @@ const HeritageCombat = (() => {
     if(age>=s.pack.fx[key].ms)return null;
     let point;
     if(key==="skill1")point={dx:id===geo?240:id===stage?215:162,dy:id===geo||id===stage?0:-136};
+    else if(key==="skill2" && id===stage)
+      point={dx:55+155*clamp(age/(profiles[stage].slam.travel*1000)),dy:0};
     else if(key==="skill2")point={dx:190,dy:0,variant:id===econ?3:0};
     else if(key==="ultimate")point={dx:230,dy:-130};
     else point=grip(s,move);
@@ -108,6 +110,7 @@ const HeritageCombat = (() => {
   function confirm(p,o,n){
     if(n!==3)return;
     if(p.coins!=null)earn(p);
+    if(p.applause!=null)applaud(p);
   }
   const later=[],zones=[],shows=[];
   // Every entry is independent of the current facing and of subsequently
@@ -234,34 +237,36 @@ const HeritageCombat = (() => {
       schedule(.12,()=>{if(close(a,o,spec.range,240)&&Math.abs(x-o.x)<=145)hit(p,spec.power,spec.push,{dir})});
     }else if(close(a,o,spec.range,163))hit(p,spec.power,spec.push,{dir});
   }
-  function direct(a,o,slot){
+  function applaud(p){p.applause=Math.min(2,p.applause+1);}
+  function perform(a,o,slot){
     const {s,p,dir,spec}=a;
     if(!slot){
-      const x=ahead(a,clamp(distance(a,o),124,spec.range));
-      if(p.traps.length===2)p.traps.shift();
-      p.traps.push(x);
-      // A placement does no direct damage. Allow a step or normal during
-      // recovery, after the device and the first stage cue have appeared.
-      p.lock=Math.max(0,.305-(p.duration-p.remain));
-      cue(s,p,"skill1",x,ground,dir);
+      // Light snaps to the actor's mark at the active cel. No delayed trap.
+      const d=distance(a,o);
+      cue(s,p,"skill1",ahead(a,clamp(d,100,spec.range)),ground,dir);
+      if(!close(a,o,spec.range,spec.height))return;
+      const pull=o.guard?0:-clamp(d-156,0,spec.pull);
+      if(hit(p,spec.power,pull,{dir}))applaud(p);
       return;
     }
-    const traps=p.traps.splice(0);
-    if(!traps.length){
-      cue(s,p,"skill2",ahead(a,132),ground,dir);
-      if(close(a,o,179,130))hit(p,50,16,{dir});return;
+    // The double is committed at release. Keep its travel independent of the
+    // summoner, sweep the leading edge and consume applause only on a clean hit.
+    const fx=cue(s,p,"skill2",a.x+60*dir,ground,dir), start=world;
+    let previous=0;
+    function rush(){
+      const phase=clamp((world-start)/spec.travel);
+      const body=60+(spec.range-spec.reach-60)*phase;
+      fx.x=a.x+dir*body;
+      const d=distance(a,o);
+      if(d>=previous && d<=body+spec.reach+EPS && o.y<=spec.height && !o.wake && !o.recover){
+        const boosted=p.applause>0;
+        if(hit(p,spec.power+(boosted?spec.boost:0),spec.push,{dir,lift:boosted}) && boosted)p.applause--;
+        return;
+      }
+      previous=body;
+      if(phase<1 && fx.x>0 && fx.x<W)schedule(0,rush);
     }
-    const series={};
-    let contacts=0;
-    traps.forEach((x,i)=>{
-      schedule(.22*i,()=>cue(s,p,"skill2",x,ground,dir));
-      schedule(.1+.22*i,()=>{
-        if(Math.abs(o.x-x)<=spec.radius && o.y<=227){
-          hit(p,contacts?65:spec.power,spec.push,{dir,series});
-          contacts++;
-        }
-      });
-    });
+    rush();
   }
   function skill(p,slot){
     const s=Roster[p.k], {id}=s, cfg=profiles[id], move=slot?"skill2":"skill1";
@@ -273,7 +278,7 @@ const HeritageCombat = (() => {
     p.vy=0;
     animate(p,48+8*slot,p.lock);
     p.cast={kind:id+(slot+1),active:s.pack.heritage.origins[move].ms/1000,x:p.x,dir:p.dir,
-      s,spec,variant,threat:id===stage ? (slot&&!p.traps.length?179:0) : counter?0:spec.range, fired:false,intercept:counter?veto:undefined,
+      s,spec,variant,threat:counter?0:spec.range, fired:false,intercept:counter?veto:undefined,
       tick(p,o,t){
         if(this.fired)return;
         if(counter){
@@ -295,7 +300,7 @@ const HeritageCombat = (() => {
         if(id===geo)climate(a,o,slot);
         if(id===pol){cue(s,p,move,ahead(a,128),ground,this.dir);grab(a,o,false);}
         if(id===econ)business(a,o,slot);
-        if(id===stage)direct(a,o,slot);
+        if(id===stage)perform(a,o,slot);
       }};
   }
   function openShow(p){
@@ -395,12 +400,8 @@ const HeritageCombat = (() => {
       const fx=cue(s,p,"ultimate",caught?o.x:ahead(a,247),ground-130-(caught?o.y:0),dir,era);
       if(s.id===pol)return grab(a,o,true);
       if(s.id===stage){
-        let power=spec.power;
-        for(const x of p.traps?.splice(0)||[]){
-          cue(s,p,"skill2",x,ground,dir);
-          if(Math.abs(o.x-x)<=profiles[stage].slam.radius && o.y<=218)power+=30;
-        }
-        if(caught)hit(p,power,spec.push,{dir,ultimate:true});
+        const power=spec.power+30*(p.applause||0);
+        if(caught && hit(p,power,spec.push,{dir,ultimate:true}) && p.applause)p.applause=0;
         return;
       }
       if(!caught)return;
@@ -440,8 +441,7 @@ const HeritageCombat = (() => {
     }
   }
   function incoming(p){
-    if(zones.some(z=>z.kind==="typhoon" && z.owner!==p.i && Math.abs(p.x-z.x)<=z.radius))return true;
-    return players.some(o=>o.i!==p.i && o.cast?.kind===stage+"2" && o.traps.some(x=>Math.abs(p.x-x)<=145));
+    return zones.some(z=>z.kind==="typhoon" && z.owner!==p.i && Math.abs(p.x-z.x)<=z.radius);
   }
   for(const s of Roster){
     if(!s.pack.heritage)continue;
@@ -456,7 +456,7 @@ const HeritageCombat = (() => {
       mobility:s.id===pol?["skill2"]:s.id===econ?["skill1"]:[],tones:cfg.tones,
       prepare:s.id===history?p=>{p.castEra=p.era}:undefined,
       resolve:p=>strikeUltimate(s,p),
-      // One global scheduler for projectiles, traps and post-cut scenes.
+      // One global scheduler for projectiles, doubles and post-cut scenes.
       ...(s.id===history?{tick,reset}:{})});
   }
   return Object.freeze({advanceEncore,encoreMs,landMs,strikeMs,preview,previewDuration,descriptions,profiles,incoming,range,ultimateSpec,zones,slide,credit,earn});

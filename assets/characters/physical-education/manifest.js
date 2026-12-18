@@ -3,7 +3,7 @@
   "style": "showtime",
   "version": "0.20.0",
   "color": "#ffba15",
-  "tip": "6으로 띄우고 7로 스파이크",
+  "tip": "6으로 띄우고 7로 상대 발밑 조준",
   "placement": [
     0.73,
     0.396,

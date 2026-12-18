@@ -9,7 +9,8 @@ globalThis.ShowtimeAudio = (() => {
   function warm(k, name){
     const subject = Roster[k], file = files(k)?.[name];
     if (!file || typeof Audio !== "function") return;
-    const url = subject.base + file;
+    const revision=subject.pack.heritage?.audioRevision?.[name];
+    const url = subject.base + file + (revision ? "?v="+revision : "");
     if (!voices.has(url)){
       const clip = new Audio();
       clip.preload = "auto";

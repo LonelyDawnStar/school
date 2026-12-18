@@ -5,6 +5,10 @@ const Battle = (() => {
   const introMs=2500, windowSec=.150, rearmSec=.60, bonus=8;
   const rows=()=>[0,1].map(()=>({max:0,damage:0,casts:0,guards:0}));
   let stats=rows(), seconds=0, first=true, ended=false, finish=[], rounds=0;
+  // Includes the opening meter. This is a per-fighter, per-round budget,
+  // independent of the match's cumulative number of cut-ins.
+  const roundMeter=280;
+  let exhibition=false;
   let intro=0, introOffset=0, hitSound=false;
   const profiles={
     calculus:["돌진 · 공중 연계",3,747,345,"sawtooth"],
@@ -24,7 +28,7 @@ const Battle = (() => {
     geography:["빙판 · 태풍 제어",3,783,1175,"sine"],
     politics:["반격 · 잡기",4,294,147,"square"],
     economics:["코인 축적 · 강화",3,659,1318,"triangle"],
-    theater:["무대 설치 · 기습",4,493,739,"sine"],
+    theater:["조명 · 대역 연계",3,493,739,"sine"],
   };
   function profile(k){return profiles[Roster[k].id]||["균형형",3,550,280,"triangle"];}
   function chime(k,select=false){
@@ -35,7 +39,21 @@ const Battle = (() => {
   function start(){
     stats=rows();seconds=rounds=0;ended=false;
   }
+  // A copied performance also owns the stage, regardless of the caster's ID.
+  function ultState(p){
+    if(p.show || p.encore)return "show";
+    const rival=players[1-p.i];
+    if(rival?.show || rival?.encore)return "sealed";
+    return p.meter>=100?"ready":"charging";
+  }
+  function cast(i){
+    const state=ultState(players[i]);
+    if(state==="sealed" || state==="show")return false;
+    stats[i].casts++;
+    return true;
+  }
   function round(demo){
+    exhibition=demo || Festival.watching;
     first=true;finish=[];hitSound=false;introOffset=0;
     intro=!practice && !demo && !rounds && !Festival.watching ? introMs:0;
     if(!demo)rounds++;
@@ -136,7 +154,8 @@ const Battle = (() => {
   }
   return {profile,chime,start,round,input,tick,contact,end,onChange,soundIntro,endingStep,
     perfect(p){return p.guard && p.justUntil>=seconds-1e-8 && mode==="fight";},
-    cast(i){stats[i].casts++;},
+    cast,ultState,
+    get meterBudget(){return practice || exhibition ? Infinity : roundMeter;},
     get intro(){return intro},get introOffset(){return introOffset},
     get stats(){return stats},get seconds(){return seconds},get finish(){return finish}};
 })();

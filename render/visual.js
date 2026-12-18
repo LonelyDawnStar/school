@@ -455,22 +455,30 @@ const Visual07 = (() => {
     g.restore();
   }
   function ultimate(p,locked){
-    if(p.show || p.encore)return performanceClock(p,p.show?.left || 0);
-    const {i,k}=p,x=side(i,82),y=632,ready=p.meter>=100,c=ready?yellow:colors[i];
+    const state=Battle.ultState(p);
+    if(state==="show")return performanceClock(p,p.show?.left || 0);
+    const {i,k}=p,x=side(i,82),y=632,ready=state==="ready",sealed=state==="sealed";
+    const exhausted=p.meterEarned>=Battle.meterBudget;
+    const c=ready?yellow:exhausted?"#a299b9":colors[i];
     g.save();g.translate(x,y);
     if(ready && !locked)Feedback.glow();
     if(ready)burst(0,0,67,66,yellow,14);
     circle(0,0,58,ink,5);
-    circle(0,0,52,navy,7,"#494260");
-    g.beginPath();g.arc(0,0,52,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp(p.meter/100));
-    g.strokeStyle=c;g.lineWidth=8;g.stroke();
+    // A full ring stays filled even while the stage suppresses its MAX glow.
+    const full=p.meter>=100;
+    circle(0,0,52,navy,full?8:7,full?c:"#494260");
+    if(!full && p.meter>0){
+      g.beginPath();g.arc(0,0,52,-Math.PI/2,-Math.PI/2+Math.PI*2*p.meter/100);
+      g.strokeStyle=c;g.lineWidth=8;g.stroke();
+    }
     g.translate(0,-12);glyph(p,2,c);g.translate(0,12);
     say(ready?"MAX":Math.floor(p.meter)+"%",0,23,27,ready?yellow:paper,"center",6);
-    badge(-53,43,106,28,ready?yellow:ink,8,3);
-    const label=Roster[k].pack.heritage?.eraUltimates?.[p.era] || Roster[k].ultimate;
-    say(label,0,58,Math.min(19,95/label.length),ready?ink:snow);
+    const name=Roster[k].pack.heritage?.eraUltimates?.[p.era] || Roster[k].ultimate;
+    const label=sealed?"궁극기 봉인":exhausted?"충전 종료":name;
+    badge(-53,43,106,28,ready?yellow:sealed?"#6f152c":ink,8,3,sealed?"#ffda61":ink);
+    say(label,0,58,Math.min(19,95/label.length),ready?ink:sealed?"#ffda61":snow);
     if(showBinding(i))padKey(Pad.key("RT",i,"fight"),i?39:-39,-41,35);
-    if(locked)lockMark(i?-36:36,-32);
+    if(locked || sealed || exhausted)lockMark(i?-36:36,-32);
     else if(ready)spark(i?-36:36,-32,lowMotion.matches?10:11+2*Math.cos(world*5),snow);
     g.restore();
   }

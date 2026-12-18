@@ -36,12 +36,12 @@ function collectInputs() {
     // A root rejects movement skills at the input edge. A late press cannot
     // spend a cooldown or trigger a delayed dash after the vines disappear.
     const blocked = ScienceCombat.rooted(p) && (p.era===1 ? ["skill1"] : Combat[p.k].mobility);
-    const name = commands.find(a=>taps.has(key[a]) && !(blocked && blocked.includes(a)));
+    const name = commands.find(a=>taps.has(key[a]) && !(blocked && blocked.includes(a)) &&
+      (a!=="ult" || Battle.ultState(p)==="ready"));
     if (!name) continue;
     if (ShowtimeCombat.capture(p,name)) continue;
     // Do not cash in a fourth mash as an automatic new chain.
     if (name==="hit" && p.action===32 && p.chain===3 && p.remain>BUFFER) continue;
-    if (name==="ult" && p.meter<100) continue;
     if (name.startsWith("skill") && p.lab && !p.lab.stock) continue;
     if (name.startsWith("skill") && p.cd[name==="skill1"?0:1]>BUFFER) continue;
     // Two early presses can complete a fast three-tap string. Never repeat

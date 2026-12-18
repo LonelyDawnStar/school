@@ -25,7 +25,7 @@ const ArcadeAI=(()=>{
   const cpu=i=>active && i===1;
   const spellReach={call:467,counter:315,linebreak:238,english1:350,english2:320,japanese1:520,japanese2:235,
     physics1:300,physics2:255,chemistry1:410,chemistry2:410,mix:410,biology1:245,
-    art1:330,music1:290,music2:300,"physical-education1":370,"physical-education2":390};
+    art1:330,music1:290,music2:300,"physical-education1":370};
   const ultReach={calculus:815,statistics:1081,literature:836,"speech-language":478,
     english:1081,japanese:606,informatics:380,physics:1081,chemistry:715,biology:985,
     art:735,music:735,"physical-education":700};
@@ -148,8 +148,6 @@ const ArcadeAI=(()=>{
       }
       if(p.blockTime || chance(idle))return;
       const invulnerable=o.wake>0 || o.recover>0;
-      if(id==="theater" && o.recover>.33 && !p.y && usable(0) && p.dir===dir &&
-         p.traps.length<2 && d<526 && chance(skills)){press("skill1");return;}
       if(invulnerable || level>=3 && (o.cast?.kind==="listen" ||
         o.cast?.kind==="politics1" && !o.cast.fired && o.duration-o.remain<.25)){
         if(d>reach-28)move=dir;
@@ -162,7 +160,7 @@ const ArcadeAI=(()=>{
       const maxRange=ultimate ? ultimate.range-30 : ultReach[id]||400;
       const opportunity=o.stun || o.lock || o.y || !o.guard || o.hp<=65 || id==="chemistry" || id==="politics";
       const height={calculus:4*(d/820)*(1-d/820)*420+25,literature:180,"speech-language":280,japanese:279,informatics:180,biology:135}[id]??ultimate?.height??350;
-      if(unlocked && p.meter>=100 && d<=maxRange && o.y<=height &&
+      if(unlocked && Battle.ultState(p)==="ready" && d<=maxRange && o.y<=height &&
         opportunity && p.dir===dir && chance(.36+.64*skills)) { press("ult");return; }
       const closing=(o.moveDir===-dir && !o.lock && !o.guard);
       if(p.dir===dir && !p.y && o.y<145 && unlocked){
@@ -177,13 +175,8 @@ const ArcadeAI=(()=>{
               press("skill2");return;
             }
           }else if(id==="theater"){
-            // Aim ahead of a moving target, plant after a confirmed
-            // ender or outside an incoming rush.
-            const target=o.x+(!o.lock && !o.guard ? 90*o.moveDir : 0);
-            const near=p.traps.some(x=>Math.abs(x-target)<=heritage.slam.radius);
-            if(near && usable(1) && (d>reach || o.lock || o.stun)){press("skill2");return;}
-            const afterPush=p.chain===3 && p.landed && !closing && d>reach;
-            if(usable(0) && (afterPush || gap>=first-95) && gap<=first+100 && p.traps.length<2){press("skill1");return;}
+            if(usable(1) && gap<=second && (p.applause || !usable(0))){press("skill2");return;}
+            if(usable(0) && gap<=first){press("skill1");return;}
           }else if(id==="economics"){
             // Bank the third normal or the advancing uppercut for capital.
             // Cash in when the enlarged hitbox reaches, or before a knockout.
@@ -213,7 +206,7 @@ const ArcadeAI=(()=>{
         }
         if(id==="physical-education" && chance(skills)) {
           if(usable(0) && d<362 && !p.root){press("skill1");return;}
-          if(usable(1) && d>182 && d<362){press("skill2");return;}
+          if(usable(1) && d<=ShowtimeCombat.spikeRange){press("skill2");return;}
         }
         if(id==="physics" && d>reach && d<=550 && chance(skills)){
           // Accelerate through a long gap, or send the pet while stepping back.
@@ -265,11 +258,11 @@ const ArcadeAI=(()=>{
         let route=Links.best(p,o,useSkills);
         if(heritage && useSkills){
           // Earn capital before investing, and abandon grounded movement
-          // cancels while rooted. Traps are placed after the ender.
+          // cancels while rooted.
           const build=id==="economics" && !p.coins && !usable(0);
           const rush=(id==="world-history" && p.era===1 || id==="economics") && route.includes("6");
           const grab=id==="politics" && route.includes("7");
-          if(id==="theater" || build || (p.root && (rush || grab)))route=Links.best(p,o,false);
+          if(build || (p.root && (rush || grab)))route=Links.best(p,o,false);
         }
         if(o.guard && level>=2 && !p.y){
           // Defended moves do chip damage but cannot start a true combo.

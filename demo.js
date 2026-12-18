@@ -33,8 +33,7 @@ const SHOWCASE = [
   {id:"geography",rival:"politics",x:[465,815],title:"한랭전선 · 열대저기압",keys:[6,7],cues:[.35,1.05]},
   {id:"politics",rival:"economics",x:[555,725],title:"거부권 · 불신임",keys:[6,7],cues:[.37,1.16],rivalHitAt:.41},
   {id:"economics",rival:"theater",x:[476,804],title:"수익 창출 · 대규모 투자",keys:[6,7],cues:[.35,1.18]},
-  // Respect the trap recharge. The performer sets both devices, then calls the cue.
-  {id:"theater",rival:"world-history",x:[490,790],title:"무대 설치 ×2 · 액션!",keys:[6,6,7],cues:[.32,1.54,2.23],duration:3.96},
+  {id:"theater",rival:"world-history",x:[490,790],title:"스포트라이트 · 대역 돌진",keys:[6,7],cues:[.35,1.12],duration:2.95},
 ].filter(({id,rival})=>subjectIndex(id)>=0 && subjectIndex(rival)>=0);
 let reel=null;
 function firstDemoFor(id) {

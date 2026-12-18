@@ -3,7 +3,7 @@
   "style": "heritage",
   "version": "0.22.0",
   "color": "#ff4062",
-  "tip": "장치 두 곳을 설치하고 동시 가동",
+  "tip": "조명으로 당기고 대역으로 띄우기",
   "placement": [
     0.725,
     0.3225,
@@ -23,11 +23,11 @@
   "menu": {
     "theater": {
       "name": "연극",
-      "role": "무대 감독",
+      "role": "주연 배우",
       "labels": [
-        "리허설",
-        "무대 설치",
-        "액션!",
+        "개막 인사",
+        "스포트라이트",
+        "대역 돌진",
         "대단원"
       ],
       "model": "menu/model.webp",
@@ -760,7 +760,7 @@
         ]
       },
       "normal1": {
-        "label": "리허설 · 1",
+        "label": "개막 인사 · 1",
         "ms": 360,
         "repeat": "once",
         "file": "motion/normal1.webp",
@@ -863,7 +863,7 @@
         ]
       },
       "normal2": {
-        "label": "리허설 · 2",
+        "label": "개막 인사 · 2",
         "ms": 330,
         "repeat": "once",
         "file": "motion/normal2.webp",
@@ -966,7 +966,7 @@
         ]
       },
       "normal3": {
-        "label": "리허설 · 3",
+        "label": "개막 인사 · 3",
         "ms": 460,
         "repeat": "once",
         "file": "motion/normal3.webp",
@@ -1163,7 +1163,7 @@
         ]
       },
       "skill1": {
-        "label": "무대 설치",
+        "label": "스포트라이트",
         "ms": 480,
         "repeat": "once",
         "file": "motion/skill1.webp",
@@ -1266,7 +1266,7 @@
         ]
       },
       "skill2": {
-        "label": "액션!",
+        "label": "대역 돌진",
         "ms": 560,
         "repeat": "once",
         "file": "motion/skill2.webp",
@@ -1724,7 +1724,7 @@
       "file": "fx/basic.webp",
       "character": "theater",
       "action": "normal1",
-      "label": "리허설 1타",
+      "label": "개막 인사 1타",
       "size": [
         192,
         176
@@ -1762,7 +1762,7 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "리허설 1타 · 첫 타격 궤적",
+      "cue": "개막 인사 1타 · 첫 타격 궤적",
       "origin": "original grip",
       "fps": 48
     },
@@ -1770,7 +1770,7 @@
       "file": "fx/basic2.webp",
       "character": "theater",
       "action": "normal2",
-      "label": "리허설 2타",
+      "label": "개막 인사 2타",
       "size": [
         200,
         184
@@ -1808,7 +1808,7 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "리허설 2타 · 두 번째 휘두름",
+      "cue": "개막 인사 2타 · 두 번째 휘두름",
       "origin": "original grip",
       "fps": 48
     },
@@ -1816,7 +1816,7 @@
       "file": "fx/basic3.webp",
       "character": "theater",
       "action": "normal3",
-      "label": "리허설 3타",
+      "label": "개막 인사 3타",
       "size": [
         232,
         216
@@ -1854,7 +1854,7 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "리허설 3타 · 마지막 올려치기",
+      "cue": "개막 인사 3타 · 마지막 올려치기",
       "origin": "original grip",
       "fps": 40
     },
@@ -1862,14 +1862,14 @@
       "file": "fx/skill1.webp",
       "character": "theater",
       "action": "skill1",
-      "label": "무대 설치",
+      "label": "스포트라이트",
       "size": [
-        208,
-        136
+        304,
+        384
       ],
       "pivot": [
-        101,
-        115
+        152,
+        350
       ],
       "cols": 4,
       "count": 16,
@@ -1904,7 +1904,7 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "무대 설치 · 발동 지점에 나타나는 효과",
+      "cue": "스포트라이트 · 조명이 비추는 지점으로 당기기",
       "origin": "ground",
       "fps": 40
     },
@@ -1912,14 +1912,14 @@
       "file": "fx/skill2.webp",
       "character": "theater",
       "action": "skill2",
-      "label": "액션!",
+      "label": "대역 돌진",
       "size": [
-        304,
-        304
+        408,
+        336
       ],
       "pivot": [
-        150,
-        265
+        244,
+        293
       ],
       "cols": 4,
       "count": 20,
@@ -1958,10 +1958,9 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "액션! · 지면 기준 동작",
+      "cue": "대역 돌진 · 왕홀을 뻗으며 전진하는 대역",
       "origin": "ground",
-      "fps": 40,
-      "impactMs": 100
+      "fps": 40
     },
     "ultimate": {
       "file": "fx/ultimate.webp",
@@ -2022,7 +2021,7 @@
       "fps": 36
     }
   },
-  "fxRevision": "c91d7ed6e30c",
+  "fxRevision": "49033f71b242",
   "heritage": {
     "origins": {
       "normal1": {
@@ -2117,6 +2116,10 @@
           ]
         }
       ]
+    },
+    "audioRevision": {
+      "skill1": "c95c23e5ba19",
+      "skill2": "567e8a930daf"
     }
   }
 });

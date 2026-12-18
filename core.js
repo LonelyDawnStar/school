@@ -256,6 +256,7 @@ function startRound(demo=false) {
   pillars = [];
   fields = [];
   curtain = 0;
+  const openingMeter=practice ? 100 : 25;
   players = selected.map((k, i) => ({
     k,
     i,
@@ -265,7 +266,8 @@ function startRound(demo=false) {
     dir: i ? -1 : 1,
     hp: 1000,
     lagHP: 1000,
-    meter: practice ? 100 : 25,
+    meter: openingMeter,
+    meterEarned: openingMeter,
     cd: [0, 0],
     lock: 0,
     stun: 0,
@@ -325,9 +327,14 @@ function effect(kind, p, dur, extras = {}) {
   if (kind==="showtime" && event.audio) globalThis.ShowtimeAudio?.play(event.k,event.audio);
   return event;
 }
-// A performance owns the ultimate slot until the curtain has opened.
+// Charge only what fits in the visible bar. Overflow, a full bar and a
+// performance never spend the remaining budget. Keep sub-percent accuracy.
 function gainMeter(p,amount) {
-  if (!p.show && !p.encore) p.meter=Math.min(100,p.meter+amount);
+  if (Battle.ultState(p)!=="charging") return;
+  const credit=Math.min(amount,100-p.meter,Battle.meterBudget-p.meterEarned);
+  if (credit<=0) return;
+  p.meter=Math.round((p.meter+credit)*1000)/1000;
+  p.meterEarned=Math.round((p.meterEarned+credit)*1000)/1000;
 }
 function hit(p, damage, push, options = {}) {
   const o = players[1 - p.i];
@@ -346,7 +353,7 @@ function hit(p, damage, push, options = {}) {
   const contactX = o.x, direction = options.dir || Math.sign(o.x - p.x) || p.dir;
   o.hp = Math.max(0, o.hp - power);
   gainMeter(o,power * 0.16);
-  if (damage < 200 && !options.ultimate) gainMeter(p,power * 0.1);
+  if (damage < 200 && !options.ultimate) gainMeter(p,power * 0.095);
   o.recoil=perfect?0:1;
   o.force=direction*push*(o.guard ? .25 : 1);
   if (o.guard) {
@@ -388,9 +395,9 @@ function hit(p, damage, push, options = {}) {
   return !o.guard;
 }
 function ultimate(i) {
+  if (!Battle.cast(i)) return;
   for (const p of players) p.stepTime = 0;
   cutOwner = i;
-  Battle.cast(i);
   players[i].targetX = players[1-i].x;
   Combat[players[i].k].prepare?.(players[i]);
   players[i].meter = 0;
@@ -624,7 +631,7 @@ function fightTick(dt) {
   // replace the contact pose until the stop is over.
   // Resolve a ready cut-in atomically before consuming either normal.
   if (!hitStop && !skillsLocked) for (const p of players) {
-    if (p.inputs[0]?.name==="ult" && p.meter>=100 && !p.stun && !p.blockTime && !p.lock && !p.dash && !p.arc) {
+    if (p.inputs[0]?.name==="ult" && Battle.ultState(p)==="ready" && !p.stun && !p.blockTime && !p.lock && !p.dash && !p.arc) {
       p.wake=0;
       ultimate(p.i);
       return;
@@ -647,9 +654,7 @@ function fightTick(dt) {
     advanceRunner(p, o, key, dt, free && !ScienceCombat.rooted(p));
     const profile = Combat[p.k];
     // Exit visual-only recovery immediately when locomotion resumes.
-    const placing=p.cast?.kind==="theater1" && p.cast.fired && !p.lock;
-    if(placing)p.cast=null;
-    if ((p.action===64 || (p.action===48 && p.traps && !p.lock)) && p.remain &&
+    if (p.action===64 && p.remain &&
         (p.moveDir || p.guard || taps.has(key.jump) || p.stepTime))
       p.remain=0;
     if (free) {

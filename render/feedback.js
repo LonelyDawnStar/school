@@ -53,8 +53,8 @@ const Feedback=(()=>{
     circle(0,0,69+6*u,"transparent",2.5,"#fff7a9");
     g.restore();
   }
-  // Persistent mechanics are painted in the arena's coordinates. Contact
-  // sheets can expire early, but a trap or climate boundary must not vanish.
+  // Persistent mechanics are painted in the arena's coordinates. Climate
+  // boundaries must remain visible after the contact sheet has finished.
   function fields(){
     if(mode==="end"||mode==="intro")return;
     const t=still()?0:world;
@@ -92,40 +92,12 @@ const Feedback=(()=>{
       badge(-width/2,py-3,width*clamp(left/duration),6,s,2,0);
       g.restore();
     }
-    if(!players.some(p=>p.traps?.length))return;
-    const markers=[];
-    for(const p of players){
-      if(!p.traps?.length)continue;
-      const count=p.traps.length, image=art["skill"+p.k+"_0"];
-      for(const [i,x] of p.traps.entries()){
-        const lane=count===2&&Math.abs(p.traps[1]-p.traps[0])<72?i:0;
-        g.save();g.translate(x,ground);
-        const c=colors[p.i], r=HeritageCombat.profiles.theater.slam.radius;
-        const top=-387, beam=g.createLinearGradient(0,top,0,0);
-        beam.addColorStop(0,"#fff9ce00");beam.addColorStop(.38,"#fff29b44");beam.addColorStop(1,"#fff2ba91");
-        poly([[-10,top],[10,top],[r,0],[-r,0]],beam);
-        g.beginPath();g.ellipse(0,0,r,14,0,0,Math.PI*2);
-        g.fillStyle="#fff2bfab";g.fill();g.strokeStyle=ink;g.lineWidth=6;g.stroke();
-        g.strokeStyle=c;g.lineWidth=3;g.stroke();
-        // The trap is placed under the opponent. Offset its sequence
-        // marker towards the rim so a standing fighter cannot hide it.
-        const marker=clamp(x+(p.i?1:-1)*(r-40),32,W-51);
-        markers.push({marker,image,c,i,y:ground-38-p.i*39-78*lane+Math.sin(3*t)*2});
-        g.restore();
-      }
-    }
-    // Draw all labels above both players' beams in mirror matches.
-    for(const {marker:x,image,c,i,y} of markers){
-      circle(x,y,18,ink,2,c);g.drawImage(image,x-17,y-17,34,34);
-      badge(x+13,y-11,27,21,c,5,2);
-      say(i+1,x+26,y+1,16,ink);
-    }
   }
   function subjectGauge(p){
     switch(Roster[p.k].id){
       case "world-history":return {plate:"era",label:["이집트","로마","조선"][p.era||0],value:p.era||0,max:3};
       case "economics":return {plate:"coins",label:"자본",value:p.coins||0,max:5};
-      case "theater":return {plate:"traps",label:"무대 장치",value:p.traps?.length||0,max:2};
+      case "theater":return {plate:"applause",label:"갈채",value:p.applause||0,max:2};
       case "politics":
         if(p.cast?.kind==="politics1" && p.cast.counterReady)
           return {label:"반격",value:1,max:1};
@@ -160,8 +132,9 @@ const Feedback=(()=>{
         }
       }else{
         for(let i=0;i<max;i++){
-          const x=-9+41*i;
-          badge(x,-6,36,12,i<value?c:"#4c4662",4,0);
+          const x=-33+54*i,active=i<value;
+          badge(x-23,-9,46,18,active?c:"#413959",5,1.5,active?paper:"#675f80");
+          spark(x,0,11,active?yellow:"#978eac");
         }
       }
       say(value,86,1,17,value===max?yellow:paper);
@@ -219,7 +192,7 @@ const Feedback=(()=>{
   function meter(p,item=status(p)){
     if(!item||item.plate==="reagent"||mode==="end")return;
     if(compactBill(mode==="fight"&&Combat12.skillsLocked) && p.show)return;
-    if(["era","coins","traps"].includes(item.plate))return inventory(p,item);
+    if(["era","coins","applause"].includes(item.plate))return inventory(p,item);
     const t=clamp(item.value/item.max), x=p.i?W-501:501;
     const y=99;
     g.save();g.translate(x,y);
