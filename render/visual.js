@@ -157,11 +157,28 @@ const Visual07 = (() => {
     say(label,x-(primary?9:0),y+2,Math.min(32,h*.4),ink);
     point(l,t,w,h,fn);
   }
+  function modeSwitch(){
+    const tablet=globalThis.Tablet?.enabled;
+    const x=tablet?21:26, y=tablet?100:77, w=223, h=56;
+    const hot=Title.mouse && hover===buttons.length;
+    badge(x+2,y+4,w,h,dark,14,3);
+    badge(x,y,w,h,hot?lemon:snow,14,4);
+    badge(x,y,61,h,dark,14,0);
+    g.save();g.translate(x+31,y+28);
+    for(let i=0;i<2;i++){
+      line([[-13,-6],[12,-6],[5,-13]],i?rose:colors[0],4);
+      g.rotate(Math.PI);
+    }
+    g.restore();
+    say(tablet?"PC로 전환":"태블릿으로 전환",x+133,y+29,22,dark);
+    point(x,y,w,h,Tablet.switchMode);
+  }
   function tabletHome(){
     badge(21,26,223,60,dark,15,0);
     box(51,43,39,27,colors[0]);box(54,46,29,21,dark);
     circle(86.5,56.5,1.6,dark);
     say("태블릿 모드",159,57,24,snow);
+    modeSwitch();
     if(document.fullscreenEnabled && document.documentElement?.requestFullscreen)
       tabletOption(document.fullscreenElement?"화면 축소":"전체 화면",1015,56,137,60,fullScreen);
     tabletOption(sound?"소리 켜짐":"소리 꺼짐",1165,56,158,60,toggleSound);
@@ -246,6 +263,7 @@ const Visual07 = (() => {
     say(panel?"닫기":"설정",1199-(Title.mouse?8:18),44,18,fg);
     if(!Title.mouse){circle(1228,43,14,fg);say(hint("RB"),1228,45,14,hot?lemon:dark);}
     point(1113,23,142,40,()=>Title.toggle());
+    if(globalThis.Tablet)modeSwitch();
     const message=padNotice();
     if(message)say(message,640,663,18,dark);
     else if(Title.mouse){

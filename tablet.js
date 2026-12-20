@@ -2,19 +2,36 @@
 // consumes the same edges, hit-stop buffer, dash timing and guard as a USB pad.
 globalThis.Tablet=(()=>{
   "use strict";
-  function detect(nav,screen,query){
-    if(/(?:^|[?&])tablet=1(?:&|$)/.test(query))return true;
+  const preference="classclash.tablet.v1";
+  function detect(nav,screen,query,saved){
+    // A test link overrides the preference for this visit only.
+    const choice=/(?:^|[?&])tablet=([01])(?:&|$)/.exec(query)?.[1] ?? saved;
+    if(choice==="0" || choice==="1")return choice==="1";
     const ua=nav.userAgent||"", multi=nav.maxTouchPoints>1;
+    // Windows convertible UAs can contain "Tablet PC". A touch-capable
+    // desktop or a coarse pointer alone doesn't identify a tablet.
+    if(/Windows|CrOS/i.test(ua) || /^Win/i.test(nav.platform))return false;
     // iPadOS can present the desktop Safari UA. Use physical screen dimensions
     // on Android so split view and rotation do not change the input device.
     if(/iPad/i.test(ua) || multi && (nav.platform==="MacIntel" || /Macintosh/i.test(ua)))return true;
     const large=!!screen && Math.min(screen.width,screen.height)>=600;
     return /Android/i.test(ua) && (!/Mobile/i.test(ua) || large) ||
-      multi && (/Tablet|SM-[TX]\d+/i.test(ua) ||
-        (large && /Linux/i.test(ua) && !!globalThis.matchMedia?.("(pointer: coarse)").matches));
+      multi && /Tablet|SM-[TX]\d+/i.test(ua);
   }
-  if(!detect(globalThis.navigator||{},globalThis.screen,globalThis.location?.search||""))
-    return Object.freeze({enabled:false,detect});
+  let saved;
+  try{saved=localStorage.getItem(preference);}catch{}
+  const enabled=detect(globalThis.navigator||{},globalThis.screen,globalThis.location?.search||"",saved);
+  function switchMode(){
+    if(mode!=="home")return;
+    // Input listeners, player slots and the booth timer bind at startup.
+    // Re-enter through the title, even from a tablet link with a demo query.
+    const value=enabled?"0":"1", url=new URL(location.href);
+    url.searchParams.set("tablet",value);
+    url.searchParams.delete("motion");
+    try{localStorage.setItem(preference,value);}catch{}
+    location.replace(url.href);
+  }
+  if(!enabled)return Object.freeze({enabled,detect,switchMode});
 
   const deck=document.getElementById("touch-deck");
   const nodes=new Map(Array.from(deck.querySelectorAll("[data-control]"),b=>[b.dataset.control,b]));
@@ -167,5 +184,5 @@ globalThis.Tablet=(()=>{
       b.classList.toggle("cooling",locked || (j===2?!ready:p.cd[j]>0));
     }
   }
-  return Object.freeze({enabled:true,detect,device,edges,poll,clear,changeScreen,refresh});
+  return Object.freeze({enabled,detect,switchMode,device,edges,poll,clear,changeScreen,refresh});
 })();
