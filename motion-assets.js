@@ -5,7 +5,7 @@ const MotionAssets = (() => {
   const sharedBase = "assets/shared/";
   const catalog = new Map(), queue = [];
   const priority = ["idle", "run", "normal1", "hurt", "guard", "normal2", "normal3"];
-  let active = 0, round = null;
+  let active = 0, round = null, warmed = false;
 
   function register(pack, base, ...groups) {
     const entries = [];
@@ -34,8 +34,8 @@ const MotionAssets = (() => {
   const stage = common ? register(common, sharedBase, common.stage) : [];
   const contacts = common ? register(common, sharedBase, common.fx) : [];
   const bySubject = Roster.map(({id, pack, base, flow}) => {
-    // Math draws its own contact effects. Decode shared flashes and dust
-    // only when a subject using those images joins the match.
+    // Math draws its own contact effects. Only other subjects need the
+    // shared flashes and dust if a failed download needs another attempt.
     const actions = register(pack, base, pack.characters[id], pack.fx);
     return flow ? actions : actions.concat(contacts);
   });
@@ -123,11 +123,22 @@ const MotionAssets = (() => {
     return Promise.all(jobs);
   }
   function load(indices = Roster.keys()) {
-    if (typeof Image === "undefined") return Promise.resolve();
+    if (warmed || typeof Image === "undefined") return Promise.resolve();
     return enqueue(new Set(stage.concat(...Array.from(indices,k=>bySubject[k]))));
+  }
+  async function preload(progress) {
+    // Each resolved path has one queue slot, including shared stage effects.
+    // Keep the bounded decoder queue rather than pinning all sheets as bitmaps.
+    let done=0;
+    const jobs=Array.from(catalog.values(), entry =>
+      request(entry).then(()=>progress(++done/catalog.size)));
+    pump();
+    await Promise.all(jobs);
+    warmed=Array.from(catalog.values()).every(entry=>entry.image);
   }
   function prepareRound(indices, copies=[]) {
     if (typeof Image === "undefined") return;
+    if (warmed) return Promise.resolve(true);
     const required = new Set(indices.flatMap(k => bySubject[k]));
     for (const k of copies) for (const entry of bySubject[k]) {
       if (entry.ultimate) required.add(entry);
@@ -167,7 +178,7 @@ const MotionAssets = (() => {
     const entry = catalog.get(base + file);
     return !entry || !!entry.failed;
   }
-  return {get,load,failed,prepareRound,
+  return {get,load,preload,failed,prepareRound,
     get waiting() { return !!round; },
     get error() { return !!round?.pending.some(e=>e.failed); },
     get progress() {

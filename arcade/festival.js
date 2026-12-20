@@ -17,8 +17,8 @@ const Festival=(()=>{
     const val=saved.settings?.[name];
     if(values.includes(val))settings[name]=val;
   }
-  // Tablet AI play never inherits an unattended booth timer or writes to its records.
-  if(globalThis.Tablet?.enabled)settings.enabled=false;
+  // This script runs before tablet.js. The operator's saved setting decides
+  // which input adapter starts, without overwriting the usual device choice.
   const book={matches:safe(saved.matches),subjects:{}};
   for(const {id} of Roster){
     const r=saved.subjects?.[id];

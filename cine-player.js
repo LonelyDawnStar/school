@@ -44,14 +44,59 @@ const Cinema = (() => {
     if (!alternates.has(key))alternates.set(key,{});
     return alternates.get(key);
   }
+  function movieURL(k,form) {
+    const r=Roster[k];
+    return form ? r.base+r.pack.cut.subjects[r.id].forms[form].video : r.movie;
+  }
+  async function preload(progress) {
+    // Keep compressed films in the document, not twenty live video decoders.
+    // A file:// launch can read the original local files directly.
+    const movies=[];
+    const fetchMovies=typeof fetch==="function" && typeof URL.createObjectURL==="function"
+      && /^(https?|classclash):$/.test(window.location?.protocol);
+    if (fetchMovies) Roster.forEach(({id,pack},k)=>{
+      const count=pack.cut.subjects[id].forms?.length || 1;
+      for(let form=0;form<count;form++)movies.push({k,form});
+    });
+    let done=0;
+    const total=Roster.length+movies.length;
+    const layers=Array.from(Roster.keys());
+    async function stills(){
+      while(layers.length){
+        await prepareFrames(layers.shift());
+        progress(++done/total);
+      }
+    }
+    async function films(){
+      while(movies.length){
+        const {k,form}=movies.shift(), clip=decoder(k,form);
+        if(!clip.movieURL && !clip.video){
+          const url=movieURL(k,form);
+          try {
+            const response=await fetch(url,{signal:globalThis.AbortSignal?.timeout?.(60000)});
+            if(!response.ok)throw Error(String(response.status));
+            const blob=await response.blob();
+            if(!blob.size || blob.type.startsWith("text/"))throw Error("영상 파일 오류");
+            clip.movieURL=URL.createObjectURL(blob);
+          } catch(error) {
+            // A failed download must not strand the booth on the splash screen.
+            // prepare() will try the original URL, with the usual still fallback.
+            console.warn("컷인 사전 로드 실패",url,error.message);
+          }
+        }
+        progress(++done/total);
+      }
+    }
+    await Promise.all([stills(),films(),films()]);
+  }
   function prepare(k, form = formFor(k)) {
-    const clip = decoder(k,form),r=Roster[k];
+    const clip = decoder(k,form);
     if (!clip.video) {
       const v = document.createElement("video");
       v.playsInline = true;
       v.preload = "auto";
       v.volume = 0.82;
-      v.src = form ? r.base+r.pack.cut.subjects[r.id].forms[form].video : r.movie;
+      v.src = clip.movieURL || movieURL(k,form);
       v.load();
       clip.video = v;
     }
@@ -112,9 +157,10 @@ const Cinema = (() => {
     }
     stopScore();
   }
-  window.addEventListener("pagehide", () => {
+  window.addEventListener("pagehide", event => {
     stop();
     for (const clip of [...media,...alternates.values()]) {
+      if (clip.movieURL && !event?.persisted) URL.revokeObjectURL(clip.movieURL);
       if (clip.scoreURL) URL.revokeObjectURL(clip.scoreURL);
       clip.scoreURL = clip.audio = clip.scoreData = null;
     }
@@ -363,6 +409,7 @@ const Cinema = (() => {
     get count() { return countFor(activeSubject()); },
     get duration() { return durationFor(activeSubject()); },
     prepare,
+    preload,
     ready,
     start,
     stop,

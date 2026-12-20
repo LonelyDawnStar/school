@@ -20,9 +20,12 @@ globalThis.Tablet=(()=>{
   }
   let saved;
   try{saved=localStorage.getItem(preference);}catch{}
-  const enabled=detect(globalThis.navigator||{},globalThis.screen,globalThis.location?.search||"",saved);
+  // A booth must bind the PC controls before the gamepad adapter starts,
+  // even on touch hardware or if someone opens a saved tablet link.
+  const booth=()=>typeof Festival!=="undefined" && Festival.settings.enabled;
+  const enabled=!booth() && detect(globalThis.navigator||{},globalThis.screen,globalThis.location?.search||"",saved);
   function switchMode(){
-    if(mode!=="home")return;
+    if(mode!=="home" || booth())return;
     // Input listeners, player slots and the booth timer bind at startup.
     // Re-enter through the title, even from a tablet link with a demo query.
     const value=enabled?"0":"1", url=new URL(location.href);

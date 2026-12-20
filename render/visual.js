@@ -205,7 +205,8 @@ const Visual07 = (() => {
     titlePaper();
     g.drawImage(art.vLogo,346,48,588,196);
     if(globalThis.Tablet?.enabled)return tabletHome();
-    const panel=Title.settings, key=panel+":"+cursor, now=performance.now();
+    const panel=Title.settings, booth=Festival.settings.enabled, items=Title.items;
+    const key=panel+":"+cursor, now=performance.now();
     if(lastFocus!==key){lastFocus=key;focusTime=now;}
     const t=lowMotion.matches?1:1-(1-Math.min(1,(now-focusTime)/145))**3;
     const keyboard=!Title.devices;
@@ -218,10 +219,11 @@ const Visual07 = (() => {
       say((i+1)+"P",x+27,44,20,connected?snow:"#c5c3ce");
     }
     if(!panel){
-      ["2인 대전","AI 대전","기술 연습"].forEach((label,i)=>{
-        const on=cursor===i, y=318+i*80, a=on?t:0, w=430+26*a;
-        buttons.push({x:640-w/2,y:y-32,w,h:65,fn:Title.play[i]});
-        g.save();g.translate(640,y);g.scale(1+.06*a,1+.025*a);
+      const scale=booth?1.14:1;
+      items.slice(0,3).forEach(({label,fn},i)=>{
+        const on=cursor===i, y=booth?326+i*94:318+i*80, a=on?t:0, w=(430+26*a)*scale;
+        buttons.push({x:640-w/2,y:y-32*scale,w,h:65*scale,fn});
+        g.save();g.translate(640,y);g.scale(scale*(1+.06*a),scale*(1+.025*a));
         stripe(-214,-27,430,64,dark,16);
         stripe(-215,-33,430,65,dark,16);
         stripe(-129,-29,339,57,on?lemon:"#fffef7",15);
@@ -233,28 +235,32 @@ const Visual07 = (() => {
         say(label,27,2,33,dark);
         g.restore();
       });
-      box(639,557,2,23,"#15112755");
-      ["조작법","아트룸"].forEach((label,i)=>{
+      if(booth){
+        stripe(485,516,310,42,dark);
+        stripe(490,520,122,34,lemon);
+        say("축제 모드",551,539,21,dark);
+        say(Festival.time+"초   ·   "+(Festival.goal===1?"단판":"2선승"),697,539,21,snow);
+      }else box(639,557,2,23,"#15112755");
+      items.slice(3).forEach(({label,fn},i)=>{
         const x=550+i*180,on=cursor===3+i;
-        buttons.push({x:x-82,y:543,w:164,h:50,fn:Title.play[3+i]});
+        buttons.push({x:x-82,y:543,w:164,h:50,fn});
         g.save();g.translate(x,568-(on?3*t:0));
         if(on){g.scale(1+.05*t,1+.05*t);stripe(-77,-20,154,40,lemon);}
         icon(2+i,-51,0,dark);say(label,15,2,24,dark);g.restore();
       });
     }else{
-      const soundLabel=Title.muted()?"소리 켜기":sound?"소리 켜짐":"소리 꺼짐";
-      [Festival.settings.enabled?"축제 설정 · 켜짐":"축제 설정","패드 테스트",soundLabel,document.fullscreenElement?"화면 축소":"전체 화면","돌아가기"].forEach((label,i)=>{
+      items.forEach(({label,fn},i)=>{
         const y=275+66*i;
         g.save();g.translate(640,y+27);
         if(i===cursor)g.scale(1+.06*t,1);
         stripe(-201,-27,402,56,dark,14);
         stripe(-196,-23,392,45,i===cursor?lemon:snow,12);
         say(label,0,1,24,dark);g.restore();
-        buttons.push({x:439,y,w:402,h:56,fn:Title.options[i]});
+        buttons.push({x:439,y,w:402,h:56,fn});
       });
     }
-    const hot=hover===5&&Title.mouse;
-    if(Festival.settings.enabled)stripe(1113,63,135,5,lemon);
+    const hot=hover===buttons.length&&Title.mouse;
+    if(booth)stripe(1113,63,135,5,lemon);
     stripe(1113,23,142,40,hot?lemon:dark);
     const fg=hot?dark:snow;
     g.save();g.translate(1138,43);
@@ -263,22 +269,26 @@ const Visual07 = (() => {
     say(panel?"닫기":"설정",1199-(Title.mouse?8:18),44,18,fg);
     if(!Title.mouse){circle(1228,43,14,fg);say(hint("RB"),1228,45,14,hot?lemon:dark);}
     point(1113,23,142,40,()=>Title.toggle());
-    if(globalThis.Tablet)modeSwitch();
+    if(globalThis.Tablet && !booth)modeSwitch();
     const message=padNotice();
     if(message)say(message,640,663,18,dark);
     else if(Title.mouse){
-      say("클릭   선택",panel?640:570,663,17,dark);
-      if(!panel){stripe(646,643,144,39,dark);say("컷인 보기",718,664,17,snow);point(646,643,144,39,openCuts);}
+      say("클릭   선택",panel||booth?640:570,663,17,dark);
+      if(!panel && !booth){stripe(646,643,144,39,dark);say("컷인 보기",718,664,17,snow);point(646,643,144,39,openCuts);}
     }else{
+      g.save();
+      if(booth && !panel)g.translate(58,0);
       if(keyboard)say("W S   이동",528,663,17,dark);
       else{
         circle(505,654,6,dark);line([[505,656],[502,670]],dark,4);
         box(489,669,26,4,dark);say("이동",543,663,18,dark);
       }
       for(const [x,code,label] of [[627,"A","선택"],[750,panel?"B":"Y",panel?"뒤로":"컷인 보기"]]){
+        if(booth && code==="Y")continue;
         box(x-41,651,2,20,"#15112755");circle(x,661,14,dark);
         say(hint(code),x,663,16,snow);say(label,x+23,663,17,dark,"left");
       }
+      g.restore();
     }
   }
   // Align by the near eye, not the edges of the hair, scarf or bow.

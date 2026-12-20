@@ -23,15 +23,25 @@ const Title = {
     Festival.touch();
   },
   play:[
-    ()=>change("select"), ()=>change("cpu"),
-    ()=>Pad.count()?start(true):notifyPad("연습하려면 패드를 연결하고 버튼을 눌러 주세요"),
-    ()=>change("help"), ()=>{change("gallery");gallerySwitch(0);}
+    {label:"2인 대전",fn:()=>change("select"),booth:true},
+    {label:"AI 대전",fn:()=>change("cpu"),booth:true},
+    {label:"기술 연습",fn:()=>Pad.count()?start(true):notifyPad("연습하려면 패드를 연결하고 버튼을 눌러 주세요")},
+    {label:"조작법",fn:()=>change("help")},
+    {label:"아트룸",fn:()=>{change("gallery");gallerySwitch(0);}}
   ],
   options:[
-    ()=>change("booth"), ()=>location.assign("test/index.html"),
-    ()=>{if(Title.muted()){audio(true);Cinema.volume();}else toggleSound();},
-    fullScreen, ()=>Title.toggle()
+    {get label(){return Festival.settings.enabled?"축제 설정 · 켜짐":"축제 설정";},fn:()=>change("booth"),booth:true},
+    {label:"패드 테스트",fn:()=>location.assign("test/index.html")},
+    {get label(){return Title.muted()?"소리 켜기":sound?"소리 켜짐":"소리 꺼짐";},
+      fn:()=>{if(Title.muted()){audio(true);Cinema.volume();}else toggleSound();},booth:true},
+    {get label(){return document.fullscreenElement?"화면 축소":"전체 화면";},fn:fullScreen,booth:true},
+    {label:"돌아가기",fn:()=>Title.toggle(),booth:true}
   ],
+  // Navigation, labels and pointer targets must agree on the visible rows.
+  get items(){
+    const rows=this.settings?this.options:this.play;
+    return Festival.settings.enabled ? rows.filter(row=>row.booth) : rows;
+  },
   muted(){return sound&&(ctx?.state==="suspended"||(!ctx&&!navigator.userActivation?.hasBeenActive));},
   input(keys){
     this.sync();
@@ -39,14 +49,14 @@ const Title = {
     this.mouse=false;
     if(keys.has("RB") || (this.settings && keys.has("B")))return this.toggle();
     if(!this.settings && keys.has("Y"))return openCuts();
-    const items=this.settings?this.options:this.play;
+    const items=this.items;
     const step=keys.has("Up")?-1:keys.has("Down")?1:0;
     if(step){
       cursor=(cursor+step+items.length)%items.length;
       tone(470,680,.067);
     }else if(!this.settings && cursor>=3 && (keys.has("Left")||keys.has("Right")))
       cursor=keys.has("Left")?3:4;
-    if(keys.has("A"))items[cursor]();
+    if(keys.has("A"))items[cursor]?.fn();
   }
 };
 // Pointer access to menus is useful for enabling browser sound and fullscreen.
@@ -117,6 +127,7 @@ function fullScreen() {
   else document.documentElement.requestFullscreen?.().catch(() => {});
 }
 function openCuts() {
+  if(Festival.settings.enabled)return;
   change("gallery");
   gallerySwitch(2);
 }
@@ -332,6 +343,14 @@ function loadArtwork(name) {
   artRequests.set(url,job);
   return job;
 }
+async function preloadBattles(progress) {
+  // The playhouse is also a cut-in layer, so start after shared art is ready.
+  let sheets=0, movies=0;
+  await Promise.all([
+    MotionAssets.preload(value=>{sheets=value;progress((sheets+movies)/2);}),
+    Cinema.preload(value=>{movies=value;progress((sheets+movies)/2);}),
+  ]);
+}
 async function loadGame() {
   const assets = Object.keys(sources).filter(key => {
     if (/^(design|splash)\d+$/.test(key)) return false;
@@ -341,7 +360,17 @@ async function loadGame() {
     return !hud || !FaceFrame.marks[Roster[hud[1]].id];
   });
   const total = assets.length;
-  let done = 0;
+  let done = 0, displayed=-1;
+  function progress(fraction) {
+    const percent=Math.floor(100*fraction);
+    if(percent===displayed)return;
+    displayed=percent;
+    box(360,380,560,112,ink);
+    box(373,390,534,12,"#393551");
+    box(373,390,534*fraction,12,yellow);
+    say("전 과목 그래픽 준비 중",373,446,28,paper,"left");
+    say(percent+"%",907,446,34,yellow,"right");
+  }
   box(0, 0, W, H, ink);
   g.font = "bold 44px sans-serif";
   g.fillStyle = yellow;
@@ -361,20 +390,17 @@ async function loadGame() {
           box(300, 143, 680, 235, ink);
           g.drawImage(image, 340, 158, 600, 200);
         }
-        done++;
-        box(373, 390, (534 * done) / total, 12, yellow);
+        progress(.1 * ++done / total);
       }
     }),
   ]);
+  await preloadBattles(value=>progress(.1+.9*value));
   const params = new URLSearchParams(location.search);
-  const motion = globalThis.Tablet?.enabled ? null : params.get("motion"), subject = params.get("subject");
+  const motion = globalThis.Tablet?.enabled || Festival.settings.enabled ? null : params.get("motion");
+  const subject = params.get("subject");
   const preview = {ruler:5,scatter:8,histogram:9,binomial:10}[motion];
-  // The title only needs the menu artwork. A direct demo, however, must
-  // have the requested pair ready before its first input or animation.
   if (motion==="demo" || motion==="impact" || motion==="impact-stats") {
     const page = motion==="impact-stats" ? 1 : firstDemoFor(subject);
-    const {id, rival} = SHOWCASE[page];
-    await MotionAssets.load([subjectIndex(id), subjectIndex(rival)]);
     startDemo(page);
   }
   else if (motion==="gallery" && subjectIndex(subject)>=0) {
@@ -392,12 +418,13 @@ async function loadGame() {
     galleryAction = preview;
     gallerySwitch(1);
   } else {
-    MotionAssets.load(selected);
     change("home");
   }
   requestAnimationFrame(loop);
 }
 loadGame().catch((e) => {
   console.error(e);
-  say("로딩 오류   " + e.message, 640, 461, 26, paper);
+  box(0,380,W,130,ink);
+  say("로딩 오류   " + e.message, 640, 421, 24, paper);
+  say("연결을 확인하고 새로고침해 주세요",640,470,22,yellow);
 });

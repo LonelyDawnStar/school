@@ -40,6 +40,7 @@ function firstDemoFor(id) {
   return Math.max(0,SHOWCASE.findIndex(page=>page.id===id));
 }
 function startDemo(page=0) {
+  if(Festival.settings.enabled)return;
   const before=reel?.before || {selected,practice,score};
   const index=(page%SHOWCASE.length+SHOWCASE.length)%SHOWCASE.length;
   const {id,rival,x,title,keys,cues=[.40,.62,.845,1.16],rivalHitAt,

@@ -519,7 +519,7 @@ const Presentation=(()=>{
       }
       point(53,y-29,270,58,()=>Festival.adjust(j,1));
     });
-    say(s.enabled?"설정은 다음 대전부터 적용돼요":"기본 대전은 60초 · 2선승이에요",325,561,21,s.enabled?yellow:muted);
+    say(s.enabled?"PC 모드 고정   ·   2인 대전과 AI 대전만 가능":"기본 대전은 60초 · 2선승이에요",325,561,21,s.enabled?yellow:muted);
     badge(672,143,542,57,colors[0],17,3);
     say("축제 대전 기록",713,174,27,ink,"left");
     say("총 "+b.matches+"경기",1178,174,25,ink,"right");

@@ -142,6 +142,7 @@ function audio(gesture = false) {
 }
 function change(m) {
   if(globalThis.Tablet?.enabled && !["home","cpu","intro","fight","cut","encore","pause","end","result"].includes(m))m="home";
+  if(Festival.settings?.enabled && ["help","gallery","demo"].includes(m))m="home";
   if (mode === "cut" || mode === "gallery") Cinema.stop();
   if (m!=="fight" && m!=="demo") players.forEach(clearCommands);
   mode = m;
@@ -312,6 +313,7 @@ function startRound(demo=false) {
   }
 }
 function start(isPractice) {
+  if(isPractice && Festival.settings?.enabled)return change("home");
   if(globalThis.Tablet?.enabled && (isPractice || !ArcadeAI.active))return change("cpu");
   practice = isPractice;
   Battle.start();
