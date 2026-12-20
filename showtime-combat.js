@@ -277,12 +277,12 @@ const ShowtimeCombat = (() => {
   });
   registerCombat(MUSIC,{
     normalStun:[.28,.30,.18],normalRecovery:.15,
-    normals:normalString([34,34,46],Array(3).fill(sound.basic.range),[8,12,25],[145,165,200],0),
+    normals:normalString([37,37,49],Array(3).fill(sound.basic.range),[8,12,25],[145,165,200],0),
     tones:[440,880],groundOnly:[true,true],mobility:["skill2"],projectile:pluck,
     skill:music,tick:tickMusic,resolve:finish(MUSIC),reset(){notes.length=0;}
   });
   registerCombat(PE,{
-    normals:normalString([45,45,60],[225,240,250],[15,19,105],[145,180,114]),
+    normals:normalString([48,48,65],[235,250,260],[15,19,105],[145,180,114]),
     tones:[310,740],groundOnly:[true,true],mobility:["skill1"],normalFX,
     skill(p,slot){if(slot)spike(p,false);else cast(p,0,toss);},
     tick:tickPE,resolve(p){spike(p,true);},reset(){balls.clear();}

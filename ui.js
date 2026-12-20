@@ -111,7 +111,7 @@ function combatAccents() {
       g.restore();
       continue;
     }
-    if (!(e.counter || e.kind==="block" || e.normal===3 && e.kind==="hit") || u>.8) continue;
+    if (e.perfect || !(e.counter || e.kind==="block" || e.normal===3 && e.kind==="hit") || u>.8) continue;
     // The science spark already includes the ender and counter fragments.
     if (e.kind==="hit" && e.damage>0 && (e.scienceSource || Roster[e.k].pack.science)) continue;
     g.save();
@@ -151,7 +151,7 @@ function wakeRing(p,y) {
 function shakeArena() {
   if (!kick || lowMotion.matches) return;
   const f=kick.age/kick.duration;
-  const r=kick.amp*(1-f)**2;
+  const r=kick.amp*(kick.kind==="pulse"?.25:.65)*(1-f)**2;
   const dx=kick.dir*Math.cos(f*19)*r;
   const dy=Math.sin(f*25-.8)*r*.52;
   // Bleed the stage slightly around the viewport, keeping every HUD pixel fixed.

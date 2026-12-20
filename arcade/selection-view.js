@@ -1,30 +1,30 @@
-// v0.20 • All ratings describe play style on a five-step scale. They never
+// All ratings describe play style on a five-step scale. They never
 // modify combat data. Motion samples reuse the gallery and fighter renderers.
 const SelectionView=(()=>{
   "use strict";
   // Ratings (power, mobility, reach), skill slot, local x in the 344 px
-  // panel and full-body scale. Keep the same camera for every cel of a move.
+  // panel, full-body scale, then combo potential, counters and zoning.
   const cards=Object.freeze({
-    calculus:             [4,5,3,1, 122,.72],
-    statistics:           [4,2,3,2, 119,.79],
-    literature:           [3,4,4,2, 183,.73],
-    "speech-language":    [4,3,3,2, 110,.84],
-    english:              [3,5,4,1, 146,.76],
-    japanese:             [3,3,4,1, 136,.78],
-    informatics:          [3,2,4,1, 138,.79],
-    physics:              [5,4,3,1, 116,.76],
-    chemistry:            [4,2,4,1, 108,.79],
-    biology:              [3,2,5,2, 121,.74],
-    art:                  [4,2,3,2, 114,.80],
-    music:                [3,3,5,1, 108,.75],
-    "physical-education": [4,4,3,2, 101,.76],
-    "world-history":      [4,4,4,1, 126,.78],
-    geography:            [3,3,4,2, 121,.76],
-    politics:             [5,2,2,2, 132,.77],
-    economics:            [4,4,3,2, 130,.78],
-    theater:              [4,3,4,2, 130,.77]
+    calculus:             [4,5,3,1, 122,.72, 5,2,2],
+    statistics:           [4,2,3,2, 119,.79, 3,3,4],
+    literature:           [3,4,4,2, 183,.73, 3,2,4],
+    "speech-language":    [4,3,3,2, 110,.84, 4,5,2],
+    english:              [3,5,4,1, 146,.76, 4,3,2],
+    japanese:             [3,3,4,1, 136,.78, 3,2,4],
+    informatics:          [3,2,4,1, 138,.79, 3,3,4],
+    physics:              [5,4,3,1, 116,.76, 4,3,1],
+    chemistry:            [4,2,5,1, 108,.79, 4,2,4],
+    biology:              [3,2,5,2, 121,.74, 3,2,5],
+    art:                  [4,2,3,2, 114,.80, 4,2,3],
+    music:                [3,3,5,1, 108,.75, 2,3,5],
+    "physical-education": [4,4,3,2, 101,.76, 4,2,3],
+    "world-history":      [4,4,4,1, 126,.78, 4,3,3],
+    geography:            [3,3,4,2, 121,.76, 3,3,5],
+    politics:             [5,2,2,2, 132,.77, 3,5,2],
+    economics:            [4,4,3,2, 130,.78, 4,2,3],
+    theater:              [4,3,4,2, 130,.77, 4,3,4]
   });
-  const config=k=>cards[Roster[k].id]||[3,3,3,1,146,.78];
+  const config=k=>cards[Roster[k].id]||[3,3,3,1,146,.78,3,3,3];
   const smooth=t=>{const x=clamp(t);return x*x*(3-2*x)};
   function sample(k){
     const r=Roster[k], [,,,slot,start,scale]=config(k);
@@ -120,57 +120,85 @@ const SelectionView=(()=>{
     if(playing)effects(s,u,ax,dy,ox,d,false);
     g.restore();
   }
-  function bars(x,y,n,c) {
-    for(let j=0;j<5;j++)badge(x+j*35,y-6,32,12,j<n?c:"#4a4161",5,0);
+  // Six axes clockwise from the top. All grading is descriptive, not combat math.
+  const axes=["공격력","기동성","연계","반격","견제","사거리"];
+  function ratings(k){
+    const [power,mobility,range,,,,chain,response,pressure]=config(k);
+    return [power,mobility,chain,response,pressure,range];
   }
-  function stats(k,x,i,focus){
-    const c=colors[i],r=Roster[k],[style,difficulty]=Battle.profile(k);
-    const scores=config(k);
-    badge(x-159,428,318,49,ink,14,3);
-    say(r.name,x,454,Math.min(41,262/r.name.length),paper,"center",3);
-    badge(x-157,476,314,166,focus?"#231c3f":"#1d1834",11,3,focus?c:"#423955");
-    const easy=difficulty<=2;
-    say(style,x+(easy?-48:0),499,Math.min(21,(easy?183:260)/style.length),c);
-    if(easy) {
-      badge(x+50,485,94,26,yellow,6,0);say("초보 추천",x+96,499,18,ink);
+  function radar(i,k){
+    const scores=ratings(k), color=i?"#b00050":"#0060a6", edge=colors[i];
+    const step=Math.PI/3;
+    const polar=(n,r)=>[Math.sin(n*step)*r,-Math.cos(n*step)*r];
+    function ring(r,c,w,start=0,end=2*Math.PI){
+      g.beginPath();g.arc(0,0,r,start,end);
+      g.strokeStyle=c;g.lineWidth=w;g.stroke();
     }
-    box(x-128,518,254,2,"#4d4664");
-    const rows=["난이도","공격력","기동성","사거리"];
-    for(let j=0;j<4;j++){
-      const y=537+28*j;
-      say(rows[j],x-125,y,18,j?paper:yellow,"left");
-      bars(x-44,y,j?scores[j-1]:difficulty,j?c:yellow);
+    g.save();g.translate(i?W-124:124,157);
+    circle(2,4,111,ink);
+    circle(0,0,110,"#fff5dc",3);
+    ring(106,ink,1.5);
+    for(let j=0;j<12;j++){
+      const a=j*step/2;
+      ring(108,ink,4,a-.20,a+.20);
+      if(!(j%2))ring(102,edge,2,a+.09,a+step-.09);
     }
-  }
-  function side({i,k,item,center,now,age,ready,framing,focus,preview}){
-    const c=colors[i],d=i?-1:1;
-    if(!item){
-      burst(center,241,114,124,ink,13);
-      say("?",center,242,184,yellow,"center",9);
-      badge(center-159,428,318,49,ink,14,3);
-      say("무작위",center,454,39,paper);
-      badge(center-151,504,302,62,ink,14,3);
-      say("확인할 때 과목이 정해져요",center,536,20,c);
-      return;
+    const r=57;
+    circle(0,0,r,"#ffedc3",1.5);
+    for(let j=1;j<5;j++)ring(j*r/5,"#baaa87",.7);
+    for(let j=0;j<6;j++){
+      g.beginPath();g.moveTo(0,0);g.lineTo(...polar(j,r));g.strokeStyle="#43374a";g.lineWidth=1;g.stroke();
     }
-    const [idle,victory,inset]=framing[item.id]||[1.37,1.31,0];
-    const chosen=ready&&!lowMotion.matches;
-    const size=(chosen?victory:idle)*.836;
-    const s=!chosen&&!lowMotion.matches?sample(k):null;
-    const elapsed=Math.max(0,now-(preview?.at??Pick.previewAt[i]));
-    const ms=s?elapsed%(s.track.duration+4900)-1020:-2000;
-    const demo=s && ms>=-260 && ms<s.track.duration+290 && MotionFighter.sheet(k,s.id);
-    g.save();g.beginPath();g.rect(center-172,63,344,371);g.clip();
-    if(demo)motion(s,i,center,ms,size,inset*.8);
-    else {
-      const modelX=center+d*inset*.8;
-      g.beginPath();g.ellipse(modelX,411,108,11,0,0,7);g.fillStyle="#16102499";g.fill();
-      if(!MotionFighter.draw(k,chosen?"victory":"idle",chosen?Math.max(0,age):lowMotion.matches?0:world*1000,modelX,410,d,size,true))
-        waitingFighter(k,modelX,410,d,size);
-    }
+    const points=scores.map((score,j)=>polar(j,r*score/5));
+    poly(points,i?"#ff227c77":"#00b9f585",2.5,color);
+    for(const p of points)circle(...p,3,color,1,paper);
+    circle(0,0,1.8,ink);
+    axes.forEach((name,j)=>{
+      const dir=j<3?1:-1, up=j===1||j===5;
+      const [x,y]=j%3?[dir*69,up?-50:50]:polar(j,91);
+      const [a,b]=j%3?[dir*71,up?-31:31]:polar(j,71);
+      say(name,x,y+1,13.5,ink,"center",0,0);
+      say(" EDCBA"[scores[j]],a,b+1,22,color);
+      const [sx,sy]=polar(j+.5,83);
+      box(sx-3,sy-.6,6,1.2,ink);box(sx-.6,sy-3,1.2,6,ink);
+    });
     g.restore();
-    stats(k,center,i,focus);
-    if(demo && ms>=0 && ms<s.track.duration)return item.skills[s.slot-1];
   }
-  return {cards,config,sample,motion,side};
+
+  // Keep the existing 344-unit animation camera inside the comic panel. The
+  // portrait stays up between demos, including while the local sheets load.
+  function showcase({i,k,preview,ready,age,now,framing}){
+    const r=Roster[k],d=i?-1:1,x=i?W-404:404;
+    const [idle,victory,inset]=framing[r.id]||[1.37,1.31,0];
+    const chosen=!preview && age>=0 && age<1440 && !lowMotion.matches;
+    // A tap plays the victory pose. Start the next demo from its first
+    // frame instead of jumping into the middle of the action at pose end.
+    const elapsed=preview?now-preview.at:age>=0?age-1440:now-Pick.previewAt[i];
+    const s=!ready && !chosen && !lowMotion.matches && elapsed>=760 ? sample(k):null;
+    const ms=s?elapsed%(s.track.duration+6900)-1020:-2000;
+    const demo=s && ms>=-260 && ms<s.track.duration+510 && MotionFighter.sheet(k,s.id);
+    const pose=chosen&&MotionFighter.sheet(k,"victory");
+    const fade=pose?clamp((1440-age)/165):demo?
+      Math.min(clamp((ms+260)/148),clamp((s.track.duration+510-ms)/148)):0;
+    if(fade<1){
+      g.save();
+      g.globalAlpha=1-fade;
+      const ratio=(r.id==="english"||r.id==="art") ? .195 : .229;
+      const height=304*ratio/.201;
+      FaceFrame.large(k,i,i?W-438:438,128-height*.297,height);
+      g.restore();
+    }
+    if(!fade)return;
+    g.save();
+    g.globalAlpha=fade;
+    g.translate(x,221);g.scale(.626,.626);g.translate(-x,-410);
+    if(pose){
+      const px=x+d*inset*.8;
+      g.beginPath();g.ellipse(px,411,108,11,0,0,7);g.fillStyle="#16102499";g.fill();
+      MotionFighter.draw(k,"victory",age,px,410,d,victory*.836,true);
+    }else motion(s,i,x,ms,idle*.836,inset*.8);
+    g.restore();
+    if(demo && ms>=0 && ms<s.track.duration)return r.skills[s.slot-1];
+  }
+  return {cards,config,sample,motion,ratings,radar,showcase};
 })();

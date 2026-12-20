@@ -22,7 +22,7 @@ const HeritageCombat = (() => {
   ];
   const profiles={
     [history]:{
-      damage:[45,40,60],reach:[242,254,278],push:[14,16,92],tones:[408,820],cd:[5,6],
+      damage:[48,43,63],reach:[242,254,278],push:[14,16,92],tones:[408,820],cd:[5,6],
       shot:relics[0], slam:{range:305,power:95,push:148},
       ult:legacies[0],
       notes:["유물봉 3연타","모래 · 방패 · 화포","전환·스킬 1 준비","문명별 궁극기"]

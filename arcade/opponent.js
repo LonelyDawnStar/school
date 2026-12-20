@@ -258,6 +258,17 @@ const ArcadeAI=(()=>{
         bait=0;
         const useSkills=unlocked && !p.y && chance(skills);
         let route=Links.best(p,o,useSkills);
+        if(id==="calculus"){
+          // A jab queued too early expires before the launcher recovery ends.
+          if(p.normalWait>BUFFER-.025){
+            wait=Math.min(wait,p.normalWait-BUFFER+.025);
+            return;
+          }
+          // Keep the hit-confirmed arc inside the grade's two/three inputs.
+          // A normal-only choice or a locked skill keeps the ordinary string.
+          if((limit===2 || limit===3) && route.startsWith("5556"))
+            route=limit===2?"56":"556";
+        }
         if(heritage && useSkills){
           // Earn capital before investing, and abandon grounded movement
           // cancels while rooted.

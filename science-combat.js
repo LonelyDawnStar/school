@@ -467,24 +467,24 @@ const ScienceCombat = (() => {
   }
   registerCombat("physics",{
     mobility:["skill1","skill2"],
-    normals:normalString([45,45,60],[238,252,275],[14,19,106],[180,192,226]),
+    normals:normalString([39,39,52],[238,252,275],[14,19,106],[180,192,226]),
     tones:[187,795],groundOnly:[true,true],tick,reset,
     skill(p,slot) {
-      p.cd[slot]=5+slot;
+      p.cd[slot]=6;
       if (!slot) p.recoil=p.force=0;
       cast(p,slot,"physics"+(slot+1),slot?detach:accelerate);
     },
     resolve:ultimate("physics",oscillation),
   });
   registerCombat("chemistry",{
-    normalStun:[.28,.30,.18], normalRecovery:.15,
+    normalStun:[.24,.27,.18], normalRecovery:.15,
     neutralPush:{threshold:300,near:210,far:100},
-    normals:normalString([35,35,35],Array(3).fill(rules.orbRange),[8,12,25],[202,216,224],0),
+    normals:normalString([30,30,30],Array(3).fill(rules.orbRange),[8,12,25],[202,216,224],0),
     tones:[409,1085],groundOnly:[true,true],skill:reagent,resolve:ultimate("chemistry",chain),
   });
   registerCombat("biology",{
     normalStun:[.28,.28,.18], normalRecovery:.15,
-    normals:normalString([30,30,45],Array(3).fill(rules.arrowRange),[8,12,25],[161,220,131],0),
+    normals:normalString([33,33,48],Array(3).fill(rules.arrowRange),[8,12,25],[161,220,131],0),
     tones:[583,952],groundOnly:[true,true],
     skill(p,slot) {
       p.cd[slot]=slot?rules.seedCooldown:5;

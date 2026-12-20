@@ -117,19 +117,19 @@ let stamp = 0,
   effects = [],
   hover = -1;
 const ground = 550;
-function tone(freq = 320, end = 90, len = 0.14, type = "triangle") {
+function tone(freq = 320, end = 90, len = 0.14, type = "triangle", delay = 0, gain = .09) {
   if (!sound || !ctx || ctx.state !== "running") return;
   const osc = ctx.createOscillator(),
     vol = ctx.createGain(),
-    now = ctx.currentTime;
+    now = ctx.currentTime + delay;
   osc.type = type;
   osc.frequency.value = freq;
   osc.frequency.exponentialRampToValueAtTime(end, now + len);
-  vol.gain.setValueAtTime(0.09, now);
+  vol.gain.setValueAtTime(gain, now);
   vol.gain.exponentialRampToValueAtTime(0.0001, now + len);
   osc.connect(vol);
   vol.connect(ctx.destination);
-  osc.start();
+  osc.start(now);
   osc.stop(now + len);
 }
 function audio(gesture = false) {
@@ -346,6 +346,7 @@ function gainMeter(p,amount) {
   if (credit<=0) return;
   p.meter=Math.round((p.meter+credit)*1000)/1000;
   p.meterEarned=Math.round((p.meterEarned+credit)*1000)/1000;
+  if (p.meter >= 100) Battle.charged(p);
 }
 function hit(p, damage, push, options = {}) {
   const o = players[1 - p.i];
@@ -574,9 +575,9 @@ function tickStats(dt) {
 }
 registerCombat("calculus", {
   mobility:["skill1","skill2"],
-  normals:normalString([50,40,60], [220,232,257], [14,19,53], [141,155,142]),
+  normals:normalString([50,40,50], [220,232,257], [14,19,53], [141,155,142]),
   tones:[340,780],
-  launcher:true,
+  launcher:true, launcherRecovery:.30,
   finisherCancel:(command,elapsed) => command==="skill1" && elapsed<.34,
   groundOnly:[true,false],
   cancelArc:true,
@@ -607,7 +608,7 @@ registerCombat("calculus", {
 });
 
 registerCombat("statistics", {
-  normals:normalString([45,35,65], [265,279,305], [17,19,182], [186,171,184], 18),
+  normals:normalString([40,32,60], [265,279,305], [17,19,182], [186,171,184], 18),
   tones:[530,1080],
   skill:startStatsSkill,
   tick:tickStats,

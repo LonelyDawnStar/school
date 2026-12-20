@@ -9,7 +9,8 @@ const Battle = (() => {
   // independent of the match's cumulative number of cut-ins.
   const roundMeter=280;
   let exhibition=false;
-  let intro=0, introOffset=0, hitSound=false;
+  let intro=0, introOffset=0, hitSound=false, finalSound=false;
+  const waitingTone=[false,false];
   const profiles={
     calculus:["돌진 · 공중 연계",3,747,345,"sawtooth"],
     statistics:["긴 근접 · 중거리 견제",2,1220,850,"square"],
@@ -19,7 +20,7 @@ const Battle = (() => {
     japanese:["중거리 견제",1,1110,1420,"sine"],
     informatics:["설치 · 변칙",5,1540,360,"square"],
     physics:["근접 돌진형",2,191,514,"sawtooth"],
-    chemistry:["중거리 폭발형",3,640,1210,"sine"],
+    chemistry:["원거리 폭발형",3,640,1210,"sine"],
     biology:["원거리 궁수",3,1110,611,"triangle"],
     art:["두 색 혼합",3,452,730,"sine"],
     music:["원거리 견제",3,523,784,"triangle"],
@@ -49,12 +50,31 @@ const Battle = (() => {
   function cast(i){
     const state=ultState(players[i]);
     if(state==="sealed" || state==="show")return false;
+    waitingTone[i]=false;
     stats[i].casts++;
     return true;
   }
+  // Only actual charge crossings (including perfect-guard credit) arm the
+  // melody. Repainting MAX or unsealing an already full meter does not.
+  function charged(p){
+    if(practice || exhibition || ArcadeAI.cpu(p.i))return;
+    waitingTone[p.i]=true;
+    playReady(p);
+  }
+  function playReady(p){
+    if(mode!=="fight" || Combat12.skillsLocked || ultState(p)!=="ready")return;
+    waitingTone[p.i]=false;
+    if(time<=0 || players.some(f=>f.hp<=0))return;
+    const root=p.i?587:784;
+    tone(root,root,.18,"triangle",0,.072);
+    tone(root*1.25,root*1.25,.18,"triangle",.068,.066);
+    tone(root*1.5,root*1.5,.37,"sine",.136,.057);
+  }
+  const deciding=()=>!practice&&!exhibition&&score.every(wins=>wins===Festival.goal-1);
   function round(demo){
     exhibition=demo || Festival.watching;
-    first=true;finish=[];hitSound=false;introOffset=0;
+    first=true;finish=[];hitSound=finalSound=false;introOffset=0;
+    waitingTone.fill(false);
     intro=!practice && !demo && !rounds && !Festival.watching ? introMs:0;
     if(!demo)rounds++;
   }
@@ -83,6 +103,14 @@ const Battle = (() => {
     }
   }
   function soundIntro(age){
+    if(!finalSound && age>=intro && deciding()){
+      finalSound=true;
+      if(age-intro<280){
+        tone(181,66,.24,"triangle");
+        tone(622,621,.34,"sine",.035,.065);
+        tone(933,932,.36,"sine",.088,.043);
+      }
+    }
     if(intro && !hitSound && age>=410){
       hitSound=true;
       if(age<920){tone(224,40,.27,"sawtooth");tone(774,145,.12,"square");}
@@ -106,13 +134,14 @@ const Battle = (() => {
     if(mode!=="fight")return;
     seconds+=dt;
     for(const p of players){
+      if(waitingTone[p.i])playReady(p);
       if(p.sign && (p.sign.ttl-=dt)<=0)p.sign=null;
       if((p.rearm-=dt)<1e-8)p.rearm=0;
     }
   }
-  function signal(p,text,priority,color=yellow){
+  function signal(p,text,priority,color=yellow,detail){
     if(p.sign?.ttl>.36 && p.sign.priority>priority)return;
-    p.sign={text,priority,color,ttl:.72};
+    p.sign={text,priority,color,ttl:.72,detail};
   }
   function punish(o){
     if(o.guard||o.stun||o.activeAt===world||o.lock<=0||o.pending||o.arc||o.dash)return false;
@@ -128,12 +157,17 @@ const Battle = (() => {
     if(perfect){
       stats[o.i].guards++;
       o.justUntil=-1;gainMeter(o,bonus);
-      signal(o,"PERFECT GUARD!",5,colors[0]);
-      tone(930,1840,.18,"sine");tone(577,1190,.28,"triangle");
+      signal(o,"PERFECT GUARD!",6,colors[0]);
+      // Split the metallic transient from two glassy, inharmonic overtones.
+      tone(320,79,.095,"square",0,.047);
+      tone(970,2000,.095,"triangle",.008,.067);
+      tone(1492,1465,.32,"sine",.031,.059);
+      tone(2241,2205,.23,"sine",.052,.034);
     }else if(!o.guard){
       chime(p.k);
       if(opt.armored)signal(o,"방해 면역",3,colors[o.i]);
-      if(opt.counter || opt.startupCounter)signal(p,opt.counterLabel || "COUNTER!",3);
+      // A counter at combo hit five/eight still needs its own visible cue.
+      if(opt.counter || opt.startupCounter)signal(p,"COUNTER!",6,yellow,opt.counterLabel);
       else if(opt.mixed)signal(p,"혼색 +45",3);
       else if(!opt.armored && punish(o))signal(p,"PUNISH!",3);
       else if(first)signal(p,"FIRST HIT!",1);
@@ -156,7 +190,7 @@ const Battle = (() => {
   }
   return {profile,chime,start,round,input,tick,contact,end,onChange,soundIntro,endingStep,
     perfect(p){return p.guard && p.justUntil>=seconds-1e-8 && mode==="fight";},
-    cast,ultState,
+    cast,ultState,charged,deciding,
     get meterBudget(){return practice || exhibition ? Infinity : roundMeter;},
     get intro(){return intro},get introOffset(){return introOffset},
     get stats(){return stats},get seconds(){return seconds},get finish(){return finish}};

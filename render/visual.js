@@ -353,7 +353,9 @@ const Visual07 = (() => {
       say(ArcadeAI.labels[ArcadeAI.grade],W-266,100,18,yellow);
     }
     say(names[k],tx,30,Math.min(26,260/names[k].length),snow,align);
-    say(Math.ceil(Math.max(0,p.hp))+" HP",side(i,529),30,23,p.hp<=250?yellow:c,i?"left":"right");
+    const critical=Feedback.critical(p);
+    if(critical)say("위기",side(i,404),29,18,paper);
+    say(Math.ceil(Math.max(0,p.hp))+" HP",side(i,529),30,23,critical?yellow:c,i?"left":"right");
   }
   function clock(){
     g.save();g.translate(640,55);

@@ -3,15 +3,16 @@
 const Feedback=(()=>{
   "use strict";
   const still=()=>lowMotion.matches;
+  const critical=p=>p.hp>0 && p.hp<=200;
   function health(p){
     if(p.lagHP-p.hp>6 && p.hp>0){
       const x=146+429*p.hp/1000;
       poly([[x-2,47],[x+1,47],[x-9,78],[x-12,78]],paper);
     }
-    if(p.hp<=0||p.hp>250)return;
+    if(!critical(p))return;
     // Stripe the surviving segment and leave its 1P/2P colour intact.
     const end=146+429*p.hp/1000;
-    const alpha=still()?.76:.67+.23*Math.sin(world*5);
+    const alpha=still()?.76:.74+.14*Math.sin(world*4);
     g.save();
     poly([[146,47],[end,47],[end-10,78],[136,78]],null);
     g.clip();g.globalAlpha*=alpha;
@@ -22,9 +23,10 @@ const Feedback=(()=>{
     poly([[146,47],[575,47],[565,78],[136,78]],null,3,"#ff304c");
     g.restore();
     // Keep alert and HP value independent even when only a pixel is left.
-    poly([[397,16],[412,40],[382,40]],yellow,2);
-    poly([[394,23],[400,23],[399,31],[395,31]],ink);
-    circle(397,35,2,ink);
+    badge(348,16,91,25,"#ca1747",8,0);
+    poly([[363,17],[376,39],[350,39]],yellow,1.8);
+    poly([[360,23],[366,23],[365,31],[361,31]],ink);
+    circle(363,34.5,1.8,ink);
   }
   function ready(p,j,locked){
     const left=p.flashReady?.[j]||0;
@@ -205,7 +207,7 @@ const Feedback=(()=>{
   }
   const zoom=k=>{
     if(!k?.focus||still())return 0;
-    const amount=k.kind==="ko"?.093:k.kind==="ultimate"?.064:.042;
+    const amount=k.kind==="ko"?.072:k.kind==="ultimate"?.052:.034;
     return amount*(1-clamp(k.age/k.duration))**2;
   };
   function outline(r,y,angle,span,c,lw) {
@@ -218,7 +220,7 @@ const Feedback=(()=>{
     if(!still() && kick && kick.decisiveUlt && kick.age<.064){
       g.save();g.translate(kick.x,kick.y);
       g.globalCompositeOperation="difference";
-      g.globalAlpha*=.8*(1-kick.age/.064);
+      g.globalAlpha*=.54*(1-kick.age/.064);
       poly([[-120,36],[-45,1],[-93,-39],[-17,-23],[34,-105],[27,-19],[128,-46],
         [60,-2],[103,38],[17,19],[-37,101],[-30,21]],"#fff");
       g.restore();
@@ -255,5 +257,5 @@ const Feedback=(()=>{
       g.restore();
     }
   }
-  return {health,ready,glow,status,meter,zoom,contact,fields,playbill};
+  return {health,critical,ready,glow,status,meter,zoom,contact,fields,playbill};
 })();

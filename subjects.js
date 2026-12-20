@@ -162,7 +162,7 @@ const NewClass = (() => {
     tick,reset(){hazards=[];},
   });
   registerCombat("japanese",{
-    normals:normalString([43,42,60],[252,267,290],[14,19,95],[125,175,152]),
+    normals:normalString([39,39,55],[252,267,290],[14,19,95],[125,175,152]),
     tones:[620,1045],groundOnly:[true,true],confirm,
     skill(p,slot) {
       if (slot) cast(p,slot,.43,.12,shortStop);

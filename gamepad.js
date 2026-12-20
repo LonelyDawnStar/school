@@ -204,6 +204,7 @@ const Pad = (() => {
   }
   function interrupt() {
     if(Festival.watching)return change("home");
+    if(mode==="select" || mode==="cpu")Pick.suspend();
     clearMotion();
     if (active()) {introPaused=mode==="intro";change("pause");}
     else if (mode === "cut" || mode === "encore") hardPause = true;
@@ -382,6 +383,9 @@ const Pad = (() => {
       if (actions.some(a=>a.has(mode==="fight"?"X":"A"))) return prepareGraphics();
       if (actions.some(a=>a.has("B"))) return change("home");
     }
+    if ((mode==="select" || mode==="cpu") && actions.some(a=>a.has("RB"))) {
+      Pick.cycleTime();
+    }
     if (mode === "fight") {
       if (actions.some((a) => a.has("Menu"))) {
         interrupt();
@@ -443,6 +447,7 @@ const Pad = (() => {
       // Merge menu actions only. An input cannot cross a screen transition.
       menuInput(new Set([...actions[0], ...actions[1]]));
     }
+    if(mode==="select" || mode==="cpu")Pick.tick(now);
   }
   window.addEventListener("gamepaddisconnected", (e) => {
     if (e.gamepad) lost.add(e.gamepad.index);

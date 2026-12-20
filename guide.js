@@ -505,7 +505,7 @@ function scienceGuide(){
 
   const notes={
     physics:["글러브 3연타","방해 면역 · 거리 비례","펫 발사 · 뒤로 이동","왕복 3회 · 최대 6타"],
-    chemistry:["35 · 충전 0.3초 단축","55 · 소형 폭발","45 · 25% 감속","250 · 충전 및 강화"],
+    chemistry:["30 · 충전 0.3초 단축","55 · 소형 폭발","45 · 25% 감속","250 · 충전 및 강화"],
     biology:["빠른 화살","세 갈래로 분열","발밑 조준 · 1초 속박","적중 시 체력 회복"],
   };
   const key=code=>Pad.key(code,undefined,"fight");

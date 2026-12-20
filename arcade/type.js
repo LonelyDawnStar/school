@@ -24,7 +24,38 @@ const ArcadeType=(()=>{
     }
     g.restore();
   }
+  function finalRound(age){
+    // Both sides are one win from the match. Fit the print between the
+    // portraits and the fighters, on the same 780 ms clock as ROUND.
+    const reduced=lowMotion.matches;
+    const enter=reduced?1:ease(age/.16);
+    const exit=reduced?0:clamp((age-.60)/.18)**3;
+    const pop=reduced?0:Math.sin(Math.PI*clamp((age-.1)/.2));
+    g.save();
+    g.translate(640,208);
+    g.globalAlpha*=enter*(1-exit);
+    g.rotate(-.048);
+    g.scale(.72+.28*enter+.055*pop,1-exit);
+    for(const d of [-1,1]){
+      const c=d<0?blue:pink;
+      g.save();g.scale(d,1);
+      const x=126*(1-enter);
+      g.translate(x,0);
+      poly([[-4,-72],[334,-71],[307,-24],[578,-61],[419,-4],[503,3],[294,41],[349,71],[-4,69]],ink);
+      poly([[221,-5],[553,-52],[328,3],[467,-1],[229,46]],c);
+      poly([[313,-75],[418,-94],[340,-66],[480,-89],[352,-56]],c,3);
+      poly([[300,48],[518,45],[384,63],[410,73],[350,71]],c,3);
+      poly([[298,2],[423,-6],[328,14]],paper);
+      spark(354,42,13+pop*6,paper);
+      g.restore();
+    }
+    say("FINAL ROUND",-6,9,121,blue,"center",18,-.23);
+    say("FINAL ROUND",7,5,121,pink,"center",13,-.23);
+    say("FINAL ROUND",0,-1,121,yellow,"center",8,-.23);
+    g.restore();
+  }
   function round(age){
+    if(Battle.deciding())return finalRound(age);
     const reduced=lowMotion.matches;
     const enter=reduced?1:ease(age/.18), exit=reduced?0:clamp((age-.61)/.17)**3;
     const num=1+score[0]+score[1];

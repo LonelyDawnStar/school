@@ -61,12 +61,14 @@ function collectInputs() {
 function ageCombat(p,dt) {
   // Count only the tail after a completed normal. Cancelling into the next
   // strike replaces the action before this boundary. Other commands stay free.
-  const recovery=Combat[p.k].normalRecovery;
-  if (recovery) {
-    if (p.action===32 && p.remain>0 && p.remain<=dt)
-      p.normalWait=recovery+p.remain;
-    p.normalWait=Math.max(0,(p.normalWait||0)-dt);
-  }
+  // Give an opponent launched into the corner time to land and guard
+  // before another jab. Cancelling into a skill still bypasses this tail.
+  const profile=Combat[p.k];
+  const recovery=p.landed && p.chain===3 && profile.launcher ?
+    profile.launcherRecovery : profile.normalRecovery;
+  if (recovery && p.action===32 && p.remain>0 && p.remain<=dt)
+    p.normalWait=recovery+p.remain;
+  if(p.normalWait>0)p.normalWait=Math.max(0,p.normalWait-dt);
   if (p.combo.ttl>0 && (p.combo.ttl-=dt)<=0) p.combo={hits:0,damage:0,ttl:0};
   if (p.wake>0) p.wake=Math.max(0,p.wake-dt);
   if (p.recover>0 && p.recover<=dt) p.wake=WAKE;
