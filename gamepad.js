@@ -443,7 +443,10 @@ const Pad = (() => {
         }
       }
       Pick.begin();
-    } else if (mode !== "intro") {
+    } else if (mode === "intro") {
+      // Menu confirm is edge-triggered here, never the fight binding.
+      if(actions.some(a=>a.has("A")))Battle.skip(now);
+    } else {
       // Merge menu actions only. An input cannot cross a screen transition.
       menuInput(new Set([...actions[0], ...actions[1]]));
     }

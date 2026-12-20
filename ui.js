@@ -482,7 +482,7 @@ function showtimeGallery(track,behind,ms,x,y,origin,floor,dir,zoom,compact) {
     for(const n of track.notes){
       const t=ms-n.ms;
       if(t<0)continue;
-      const dx=n.start+(n.range-n.start)*clamp(t/n.travel)*(compact?.17:1);
+      const dx=n.start+(n.range-n.start)*clamp(t/n.travel)*(compact ? .17 : track.travelScale??1);
       const h=n.height+((n.lane??n.height)-n.height)*clamp(t/100);
       if(t<n.travel)at(n.key,t,forward(dx,h));
       else at(n.ends,t-n.travel,forward(dx,h));
@@ -545,7 +545,7 @@ function galleryTrack(k,id,action,reaction) {
   if (galleryTracks.has(key)) return galleryTracks.get(key);
   const subject = Roster[k];
   const marks = Object.fromEntries((action.events || []).map(e=>[e.tag,e.ms]));
-  const track = {subject,duration:NewFX.durations[subject.id]?.[id] ?? action.ms,cues:[]};
+  const track = {k,id,subject,duration:NewFX.durations[subject.id]?.[id] ?? action.ms,cues:[]};
   // Request just this action and its effects before the first active frame.
   // MotionAssets shares requests and decoded sheets with the arena.
   MotionAssets.get(action.file,subject.base);
@@ -603,7 +603,7 @@ function galleryEffects(track, behind, ms, x, y, origin, floor, dir, scale, comp
   if (track.heritage) return heritageGallery(track,behind,ms,x,y,dir,scale);
   if (track.showtime) return showtimeGallery(track,behind,ms,x,y,origin,floor,dir,scale,compact);
   if (track.move) return ScienceView.gallery(track,behind,ms,origin,floor,dir,scale);
-  if (track.subject.fxRenderer===NewFX) NewFX.gallery(galleryK,sequences[galleryAction],ms,x,y,dir,scale*SCALE,behind);
+  if (track.subject.fxRenderer===NewFX) NewFX.gallery(track.k,track.id,ms,x,y,dir,scale*SCALE,behind,track.guide);
   for (const {sheet,start} of track.cues) {
     const age = ms-start;
     if ((sheet.layer==="behind")!==behind || age<0 || age>=sheet.ms) continue;
@@ -647,6 +647,86 @@ function gallerySeek(delta) {
   const next = (index + delta + count) % count;
   galleryPlay = false;
   galleryTime = action.edges[next] / 1000;
+}
+// Replay a single action at an explicit timestamp. The VS panels and the
+// gallery share the same pose, hand anchors, flight paths and effect layers.
+// A projectile may still be in flight when the next jab has already begun.
+function drawMoveSample(k,{id,action,phase,ms,track,flow},dir,guide=false,tail=false) {
+  const subject=Roster[k];
+  // Leave headroom for the raised hands and keep both ends of graphs visible.
+  const back=id==="dashBack", normal=id.startsWith("normal");
+  const skill1=id==="skill1", skill2=id==="skill2";
+  const calc=subject.id==="calculus", stat=subject.id==="statistics";
+  const step=id==="dashForward"||back, isUlt=id==="ultimate", isArc=calc&&id==="skill1";
+  const framing = track.framing ?? galleryFraming[subject.id]?.[id];
+  const sc = guide && normal && !track.framing ? .99 : framing?.[1] ?? (step && flow ? 1.18 : isArc ? .76 : id==="jump" ? 1.24 : (normal && id!=="normal1") ? .98 :
+    isUlt || (stat && skill2) || (track.cues.length && normal) ? 1.10 :
+    (skill1 || skill2 || id==="victory") ? 1.16 : 1.33);
+  const cx = guide && normal && !track.framing ? 516 : framing?.[0] ?? (step ? (back ? 730-stepOffset(phase) : 550+stepOffset(phase)) :
+    isUlt ? (stat?360:385) : isArc ? 370+phase*CALCULUS.arcDistance*sc/SCALE :
+    stat && skill1 ? 401 : normal || skill1 || skill2 || id==="hurt" || id==="down" ? 540 : 640);
+  const origin = dir===1 ? cx : W-cx;
+  const landing = id==="jump" ? action.edges[action.landingIndex] : 0;
+  const jump = landing ? Math.min(ms/landing,1) : 0;
+  const floor = track.move || track.showtime || (track.heritage && !normal) ? 550 : 573;
+  let x = origin, y=floor-(isArc ? 4*phase*(1-phase)*CALCULUS.arcHeight*sc/SCALE : 4*jump*(1-jump)*65);
+  if (track.showtime) x += dir*showtimeOffset(track,ms)*sc/SCALE;
+  if (track.move) x += dir*ScienceView.displacement(track,ms)*sc/SCALE;
+  if (calc && skill2) x += dir*CALCULUS.dashDistance*clamp(ms/(1000*CALCULUS.dashSeconds))*sc/SCALE;
+  if (subject.id==="literature" && id==="skill2") {
+    const offset = linebreakPose(clamp((ms/1000-LINEBREAK.active)/LINEBREAK.retreat));
+    x += dir*offset.dx*sc/SCALE;
+    y -= offset.y*sc/SCALE;
+  }
+  if(step && !flow) speedTrail(k,x,y,dir,back?-dir:dir,phase,sc);
+  if (step || (landing && ms>=landing)) {
+    const kind = step ? "skid" : "land";
+    const dur = CC_MOTION.fx[kind].ms/1000;
+    const travel = back ? -dir : dir;
+    const start = step && flow ? x - travel*stepOffset(phase) : x;
+    drawFX(g,{kind,x:start,y,dir:travel,dur,k},(step?ms:ms-landing)/(1000*dur));
+  }
+  if(guide && !tail){
+    g.save();
+    g.beginPath();g.ellipse(x,floor+2,102*sc,12*sc,0,0,Math.PI*2);
+    g.fillStyle="#110c2a80";g.fill();
+    g.restore();
+  }
+  galleryEffects(track,true,ms,x,y,origin,floor,dir,sc/SCALE);
+  if(isUlt && (stat || calc)) {
+    if(stat) {
+      g.save();g.translate(640+150*dir,y);g.scale(.70,.70);
+      const age=ms/1000;
+      drawFX(g,{kind:"columns",x:0,y:0,age,k},0);
+      drawColumnLabels(0,0,age);
+      g.restore();
+    } else {
+      g.save();g.translate(x,y);g.scale(.75,.75);
+      drawFX(g,{kind:"integral",x:0,y:0,dir,k,dur:.68,ttl:.68-ms/1000},phase);
+      g.restore();
+    }
+  }
+  if (stat && skill2) {
+    g.save();g.translate(x,y);g.scale(sc/SCALE,sc/SCALE);
+    drawFX(g,{kind:"hist",x:0,y:0,dir,age:phase*HIST.duration,k},0);
+    g.restore();
+  }
+  // On return the graph can outlive the fighter's 550 ms action.
+  const rest = ((calc || stat) && isUlt || stat && skill1 || subject.fxRenderer===NewFX || track.move || track.showtime || track.heritage) &&
+    ms>=Math.max(action.ms,track.ballEnd ?? 0);
+  if (!tail && !MotionFighter.draw(k,rest?"idle":id,rest?ms-action.ms:ms,x,y,dir,sc))
+    waitingFighter(k,x,y,dir,sc);
+  galleryEffects(track,false,ms,x,y,origin,floor,dir,sc/SCALE);
+  if(stat && skill1) {
+    g.save();g.translate(x,y);g.scale(sc/SCALE,sc/SCALE);
+    SCATTER.times.forEach((start,n)=>{
+      const age=ms/1000-start;
+      if(age>=0 && age<pointLifetime(n)) drawFX(g,{kind:"point",x:0,y:0,dir,age,n,k},0);
+    });
+    g.restore();
+  }
+  if (id === "hurt")
+    drawFX(g, { kind:"hit", normal:2, x:x+95*dir, y:369, dir:-dir, k }, phase);
 }
 function gallery() {
   if (galleryFull && galleryMode === 2) {
@@ -721,7 +801,8 @@ function gallery() {
         24,
       );
   } else {
-    const {id,action,count,index,phase,ms,track,flow} = galleryFrame();
+    const frameData = galleryFrame();
+    const {id,action,count,index,ms,track} = frameData;
     const dir = galleryDir;
     badge(143, 99, 994, 537, c, 25, 6);
     g.save();
@@ -736,74 +817,7 @@ function gallery() {
     drawStage(g, art, world);
     g.restore();
     box(169, 107, 942, 522, "#15163063");
-    // Leave headroom for the raised hands and keep both ends of graphs visible.
-    const back=id==="dashBack", normal=id.startsWith("normal");
-    const skill1=id==="skill1", skill2=id==="skill2";
-    const calc=subject.id==="calculus", stat=subject.id==="statistics";
-    const step=id==="dashForward"||back, isUlt=id==="ultimate", isArc=calc&&id==="skill1";
-    const framing = track.framing ?? galleryFraming[subject.id]?.[id];
-    const sc = framing?.[1] ?? (step && flow ? 1.18 : isArc ? .76 : id==="jump" ? 1.24 : (normal && id!=="normal1") ? .98 :
-      isUlt || (stat && skill2) || (track.cues.length && normal) ? 1.10 :
-      (skill1 || skill2 || id==="victory") ? 1.16 : 1.33);
-    const cx = framing?.[0] ?? (step ? (back ? 730-stepOffset(phase) : 550+stepOffset(phase)) :
-      isUlt ? (stat?360:385) : isArc ? 370+phase*CALCULUS.arcDistance*sc/SCALE :
-      stat && skill1 ? 401 : normal || skill1 || skill2 || id==="hurt" || id==="down" ? 540 : 640);
-    const origin = dir===1 ? cx : W-cx;
-    const landing = id==="jump" ? action.edges[action.landingIndex] : 0;
-    const jump = landing ? Math.min(ms/landing,1) : 0;
-    const floor = track.move || track.showtime || (track.heritage && !normal) ? 550 : 573;
-    let x = origin, y=floor-(isArc ? 4*phase*(1-phase)*CALCULUS.arcHeight*sc/SCALE : 4*jump*(1-jump)*65);
-    if (track.showtime) x += dir*showtimeOffset(track,ms)*sc/SCALE;
-    if (track.move) x += dir*ScienceView.displacement(track,ms)*sc/SCALE;
-    if (calc && skill2) x += dir*CALCULUS.dashDistance*clamp(ms/(1000*CALCULUS.dashSeconds))*sc/SCALE;
-    if (subject.id==="literature" && id==="skill2") {
-      const offset = linebreakPose(clamp((ms/1000-LINEBREAK.active)/LINEBREAK.retreat));
-      x += dir*offset.dx*sc/SCALE;
-      y -= offset.y*sc/SCALE;
-    }
-    if(step && !flow) speedTrail(k,x,y,dir,back?-dir:dir,phase,sc);
-    if (step || (landing && ms>=landing)) {
-      const kind = step ? "skid" : "land";
-      const dur = CC_MOTION.fx[kind].ms/1000;
-      const travel = back ? -dir : dir;
-      const start = step && flow ? x - travel*stepOffset(phase) : x;
-      drawFX(g,{kind,x:start,y,dir:travel,dur,k},(step?ms:ms-landing)/(1000*dur));
-    }
-    galleryEffects(track,true,ms,x,y,origin,floor,dir,sc/SCALE);
-    if(isUlt && (stat || calc)) {
-      if(stat) {
-        g.save();g.translate(640+150*dir,y);g.scale(.70,.70);
-        const age=ms/1000;
-        drawFX(g,{kind:"columns",x:0,y:0,age,k},0);
-        drawColumnLabels(0,0,age);
-        g.restore();
-      } else {
-        g.save();g.translate(x,y);g.scale(.75,.75);
-        drawFX(g,{kind:"integral",x:0,y:0,dir,k,dur:.68,ttl:.68-ms/1000},phase);
-        g.restore();
-      }
-    }
-    if (stat && skill2) {
-      g.save();g.translate(x,y);g.scale(sc/SCALE,sc/SCALE);
-      drawFX(g,{kind:"hist",x:0,y:0,dir,age:phase*HIST.duration,k},0);
-      g.restore();
-    }
-    // On return the graph can outlive the fighter's 550 ms action.
-    const rest = ((calc || stat) && isUlt || stat && skill1 || subject.fxRenderer===NewFX || track.move || track.showtime || track.heritage) &&
-      ms>=Math.max(action.ms,track.ballEnd ?? 0);
-    if (!MotionFighter.draw(k,rest?"idle":id,rest?ms-action.ms:ms,x,y,dir,sc))
-      waitingFighter(k,x,y,dir,sc);
-    galleryEffects(track,false,ms,x,y,origin,floor,dir,sc/SCALE);
-    if(stat && skill1) {
-      g.save();g.translate(x,y);g.scale(sc/SCALE,sc/SCALE);
-      SCATTER.times.forEach((start,n)=>{
-        const age=ms/1000-start;
-        if(age>=0 && age<pointLifetime(n)) drawFX(g,{kind:"point",x:0,y:0,dir,age,n,k},0);
-      });
-      g.restore();
-    }
-    if (id === "hurt")
-      drawFX(g, { kind:"hit", normal:2, x:x+95*dir, y:369, dir:-dir, k }, phase);
+    drawMoveSample(k,frameData,dir);
     g.restore();
     if (track.reaction) {
       const cx=640-302*dir, icon=art["sci_chemistry_glyph_"+track.reaction.id];
@@ -914,7 +928,8 @@ function draw(now) {
   if (mode === "home") return home();
   if (mode === "select" || mode === "cpu") return Presentation.select(now);
   if (mode === "booth")return Presentation.booth();
-  if (mode === "intro" && elapsed<Battle.intro)return Presentation.versus(elapsed);
+  if (mode === "intro" && elapsed<Battle.intro && (!MotionAssets.waiting || elapsed<Battle.loadHold))
+    return Presentation.versus(elapsed);
   if (MotionAssets.waiting && ["fight","intro","demo"].includes(mode)) return roundLoading();
   if (mode === "help") return help();
   if (mode === "gallery") return gallery();

@@ -290,7 +290,7 @@ const Presentation=(()=>{
     return introTips[subject.id]||subject.tip;
   }
   const introCodes=["X","Y","B","RT"], introRoles=["평타","스킬 1","스킬 2","궁극기"];
-  function introCard(i,slide){
+  function introCard(i,slide,step){
     const k=players[i].k,r=Roster[k],c=colors[i],ai=ArcadeAI.cpu(i);
     const label=ArcadeAI.tag(i)+(ai?" "+ArcadeAI.labels[ArcadeAI.grade]:"");
     const [style]=Battle.profile(k),bind=!ai && !globalThis.Tablet?.enabled;
@@ -311,12 +311,20 @@ const Presentation=(()=>{
     box(12,555,594,3,ink);box(303,486,3,143,ink);
     actions.forEach((name,j)=>{
       const x=30+j%2*296,y=521+Math.floor(j/2)*71;
-      const color=j===3?yellow:c;
-      if(bind)padKey(Pad.key(introCodes[j],i,"fight"),x+23,y,46);
-      const left=x+(bind?59:0);
+      const active=j===step?.slot;
+      if(active){
+        const left=11+j%2*296;
+        box(left,y-34,292,68,yellow);
+        box(left,y+29,292*step.progress,5,rose);
+      }
+      const color=active?ink:j===3?yellow:c;
+      const key=bind?Pad.key(introCodes[j],i,"fight"):null;
+      const trigger=key==="RT";
+      if(bind)padKey(key,x+(trigger?27:23),y,trigger?40:46);
+      const left=x+(trigger?70:bind?59:0);
       const move=j===0 && name===introRoles[0]?"기본 공격":name;
       say(introRoles[j],left,y-15,18,color,"left");
-      say(move,left,y+12,Math.min(27,207/move.length),paper,"left");
+      say(move,left,y+12,Math.min(27,(trigger?196:207)/move.length),active?ink:paper,"left");
     });
     badge(8,641,602,59,c,15,0);
     badge(13,646,91,49,ink,12,0);
@@ -325,9 +333,36 @@ const Presentation=(()=>{
     say(tip,117,672,Math.min(24,469/tip.replaceAll(" ","").length),ink,"left",0,-.04);
     g.restore();
   }
+  function demonstrations(step,elapsed,slide){
+    for(const i of [0,1]){
+      const k=players[i].k,subject=Roster[k],c=colors[i];
+      g.save();
+      g.translate(i?slide:-slide,0);
+      MoveGuide.draw(i,k,step,elapsed);
+      const x=i?W-480:0, label=step.slot===0?"평타 3연타":subject.pack.menu[subject.id].labels[step.slot];
+      badge(x-10,-6,500,64,ink,16,0);
+      badge(x+10,7,117,41,step.slot===3?yellow:c,10,0);
+      say("0"+(step.slot+1)+" / 04",x+69,29,24,ink);
+      say(label,x+149,30,Math.min(31,305/label.length),paper,"left");
+      g.restore();
+    }
+    poly([[642,0],[669,0],[639,185],[663,165],[636,399],[611,399],[639,218],[617,235]],yellow,7);
+    logo(art.arcadeVS,"VS",640,203,111);
+  }
+  function skipButton(elapsed){
+    if(!Battle.canSkip(elapsed))return;
+    const keyboard=Pad.key("A",0);
+    const key=globalThis.Tablet?.enabled?"탭":!ArcadeAI.cpu(1)&&Pad.mixed()?
+      keyboard+" / "+Pad.key("A",1):keyboard;
+    badge(534,8,212,52,ink,10,3);
+    badge(540,13,200,42,paper,9,0);
+    say(key+"   건너뛰기",640,35,23,ink);
+    point(535,10,210,50,()=>Battle.skip());
+  }
   function versus(elapsed){
     const t=lowMotion.matches?1000:elapsed,enter=ease(t/410);
-    const out=clamp((t-2230)/270)**3;
+    const step=MoveGuide.at(elapsed);
+    const out=clamp((t-Battle.guideMs+200)/200)**3;
     const slide=(1-enter)*670+out*750;
     box(0,0,W,H,ink);
     if(enter<1 || out>0){
@@ -335,6 +370,12 @@ const Presentation=(()=>{
       const w=enter<1?1-enter:out;
       poly([[563+100*w,0],[737+90*w,0],[532,720],[497,720]],yellow);
     }
+    if(step)demonstrations(step,elapsed,slide);
+    else faceOff(t,enter,slide);
+    for(const i of [0,1])introCard(i,slide,step);
+    if(!out)skipButton(elapsed);
+  }
+  function faceOff(t,enter,slide){
     for(const i of [0,1]){
       const k=players[i].k,c=Roster[k].color;
       const shape=i?[[738,0],[1280,0],[1280,468],[594,468]]:[[0,0],[724,0],[576,468],[0,468]];
@@ -345,7 +386,7 @@ const Presentation=(()=>{
       poly([[0,477],[381,298],[0,397],[0,244],[516,272],[0,215]],"#fff9");
       poly([[0,30],[701,173],[0,59]],ink);
       g.restore();
-      const drift=lowMotion.matches?0:19*clamp(t/2230);
+      const drift=lowMotion.matches?0:9*clamp(t/800);
       portrait(k,i,side(i,369+drift),-15-drift*.41,723+drift*1.8);
       g.restore();
       g.save();g.translate(i?slide:-slide,0);mirror(i);
@@ -366,7 +407,7 @@ const Presentation=(()=>{
         g.restore();
       }
     }
-    g.save();g.globalAlpha=enter*(1-out);
+    g.save();g.globalAlpha=enter;
     poly([[704,-18],[764,-18],[624,221],[697,178],[555,466],[519,465],[614,276],[552,303]],yellow,10);
     poly([[714,0],[743,0],[639,208]],paper);
     const shock=clamp(1-(t-410)/240);
@@ -379,7 +420,6 @@ const Presentation=(()=>{
       spark([-131,143,-63,71,38][n],[-76,52,87,-86,71][n],6+10*Math.sin(u*Math.PI),paper);
     }
     g.restore();
-    for(const i of [0,1])introCard(i,slide);
   }
   function result(elapsed){
     const k=players[winner].k,subject=Roster[k],c=colors[winner];

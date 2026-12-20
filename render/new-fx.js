@@ -107,7 +107,9 @@ const NewFX=(()=>{
     });
     ring(x,ground-3,138,16,ink,9);ring(x,ground-3,138,16,neon,5);
     if(!v){
-      const by=113+u*u*413,bx=x-(1-u)*110*dir;
+      // The VS header sits over the sky. Bring the ball in below it.
+      const start=a.guide?178:113;
+      const by=start+u*u*(526-start),bx=x-(1-u)*110*dir;
       poly([[bx-24,by-4],[bx-dir*115,by-265],[bx+22,by]],neon,3);
       tennis(bx,by,2.4,u*8);sparkle(bx+29,by,15);
       for(let i=0;i<3;i++) ring(bx-dir*(i*17),by-i*55,42-i*5,9,paper,3);
@@ -265,13 +267,13 @@ const NewFX=(()=>{
     });
   }
   const durations={english:{skill1:735,ultimate:680},japanese:{ultimate:690},informatics:{skill1:990,skill2:950,ultimate:840}};
-  function gallery(k,act,ms,x,y,dir,sc,behind) {
+  function gallery(k,act,ms,x,y,dir,sc,behind,guide=false) {
     const {id}=Roster[k],t=ms/1000,s=sc/SCALE;
     if (id==="english" && act==="skill1" && !behind && t>=.15) {
       const age=t-.15,{dx,y:height}=NewClass.path(age);
       ball({x:x+dx*dir*s,y:height*s+ground-y,dir,t:age});
     }else if (act==="ultimate"&&behind) {
-      if(id==="english")smash({x:x+dir*405,origin:x,t,dir});
+      if(id==="english")smash({x:x+dir*405,origin:x,t,dir,guide});
       if(id==="japanese")petals({x,t,dir});
       // Fixed example for frame stepping. Never draw from the match RNG.
       if(id==="informatics")hologram({x:x+dir*219,y,dir,copy:subjectIndex("calculus"),dur:.84},t);

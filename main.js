@@ -203,10 +203,11 @@ function loop(now) {
   Pad.sample(now);
   Festival.idle(now);
   // Keep Q/LB, pause and demo navigation responsive during a cold load.
-  // Run the VS animation as usual, then hold before ROUND and FIGHT.
+  // Allow the portrait entrance. Hold the clock before the first skill
+  // so a slow download or a retry never consumes the demonstrations.
   if (MotionAssets.waiting && (mode==="fight" || mode==="demo" ||
-      mode==="intro" && now-stamp>=Battle.intro)) {
-    if (mode==="intro") stamp=now-Battle.intro;
+      mode==="intro" && now-stamp>=Battle.loadHold)) {
+    if (mode==="intro") stamp=now-Battle.loadHold;
     if (MotionAssets.error && Festival.watching) change("home");
   } else if (mode === "fight") {
     const step = was === mode ? dt : 0;

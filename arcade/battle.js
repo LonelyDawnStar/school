@@ -2,7 +2,7 @@
 // Render functions only read these values. Time is measured on the combat clock.
 const Battle = (() => {
   "use strict";
-  const introMs=2500, windowSec=.150, rearmSec=.60, bonus=8;
+  const introMs=6800, portraitMs=700, windowSec=.150, rearmSec=.60, bonus=8;
   const rows=()=>[0,1].map(()=>({max:0,damage:0,casts:0,guards:0}));
   let stats=rows(), seconds=0, first=true, ended=false, finish=[], rounds=0;
   // Includes the opening meter. This is a per-fighter, per-round budget,
@@ -81,8 +81,10 @@ const Battle = (() => {
   function onChange(m,now){
     // Freeze a partially shown VS across disconnects. Once ROUND has
     // started, reconnection restarts the two signals without another VS.
-    if(m==="pause" && intro && now-stamp<intro){
-      introOffset=Math.max(0,now-stamp);
+    // Disconnects are sampled before the frame's loading hold. Even a
+    // stalled frame cannot advance a still-loading guide during that pause.
+    if(m==="pause" && intro && (MotionAssets.waiting || now-stamp<intro)){
+      introOffset=clamp(now-stamp,0,MotionAssets.waiting?portraitMs:intro);
     }else if(m!=="intro"){
       intro=0;
       introOffset=0;
@@ -101,6 +103,16 @@ const Battle = (() => {
       if(!practice && winner>=0 && score[winner]>=Festival.goal)Festival.record();
       tone(480,954,.36);tone(330,650,.52);
     }
+  }
+  // Skip only the demonstration. ROUND and FIGHT, including their input
+  // quarantine, always use the normal countdown on both seats.
+  const canSkip=elapsed=>mode==="intro" && elapsed>=600 && elapsed<intro && !MotionAssets.waiting;
+  function skip(now=performance.now()){
+    if(!canSkip(now-stamp))return;
+    stamp=now-intro;
+    buttons=[];
+    hover=-1;
+    canvas.style.cursor="default";
   }
   function soundIntro(age){
     if(!finalSound && age>=intro && deciding()){
@@ -192,6 +204,8 @@ const Battle = (() => {
     perfect(p){return p.guard && p.justUntil>=seconds-1e-8 && mode==="fight";},
     cast,ultState,charged,deciding,
     get meterBudget(){return practice || exhibition ? Infinity : roundMeter;},
+    guideMs:introMs,canSkip,skip,
+    get loadHold(){return intro?portraitMs:0;},
     get intro(){return intro},get introOffset(){return introOffset},
     get stats(){return stats},get seconds(){return seconds},get finish(){return finish}};
 })();
