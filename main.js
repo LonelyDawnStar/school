@@ -34,7 +34,7 @@ const Title = {
     {label:"패드 테스트",fn:()=>location.assign("test/index.html")},
     {get label(){return Title.muted()?"소리 켜기":sound?"소리 켜짐":"소리 꺼짐";},
       fn:()=>{if(Title.muted()){audio(true);Cinema.volume();}else toggleSound();},booth:true},
-    {get label(){return document.fullscreenElement?"화면 축소":"전체 화면";},fn:fullScreen,booth:true},
+    {get label(){return screenLabel();},fn:fullScreen,booth:true},
     {label:"돌아가기",fn:()=>Title.toggle(),booth:true}
   ],
   // Navigation, labels and pointer targets must agree on the visible rows.
@@ -122,7 +122,12 @@ function toggleSound() {
   if (sound) audio(true);
   Cinema.volume();
 }
+function screenLabel() {
+  const active = globalThis.ClassClashWindow?.isFullScreen() ?? document.fullscreenElement;
+  return active ? "화면 축소" : "전체 화면";
+}
 function fullScreen() {
+  if (globalThis.ClassClashWindow) return ClassClashWindow.toggle();
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   else document.documentElement.requestFullscreen?.().catch(() => {});
 }

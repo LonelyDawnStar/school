@@ -179,8 +179,8 @@ const Visual07 = (() => {
     circle(86.5,56.5,1.6,dark);
     say("태블릿 모드",159,57,24,snow);
     modeSwitch();
-    if(document.fullscreenEnabled && document.documentElement?.requestFullscreen)
-      tabletOption(document.fullscreenElement?"화면 축소":"전체 화면",1015,56,137,60,fullScreen);
+    if(globalThis.ClassClashWindow || document.fullscreenEnabled && document.documentElement?.requestFullscreen)
+      tabletOption(screenLabel(),1015,56,137,60,fullScreen);
     tabletOption(sound?"소리 켜짐":"소리 꺼짐",1165,56,158,60,toggleSound);
     badge(384,311,514,104,rose,28,5);
     badge(378,303,514,104,dark,28,5);
