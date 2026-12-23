@@ -55,63 +55,132 @@ const Feedback=(()=>{
     circle(0,0,69+6*u,"transparent",2.5,"#fff7a9");
     g.restore();
   }
-  // Persistent mechanics are painted in the arena's coordinates. Climate
-  // boundaries must remain visible after the contact sheet has finished.
+  // Ground warnings use the simulation's pinned origins and radii. Travelling
+  // effects are already painted by MotionFX and must never leave a second trail.
+  function fieldRing(r,h,c,fill){
+    g.beginPath();g.ellipse(0,0,r,h,0,0,Math.PI*2);
+    if(fill){g.fillStyle=fill;g.fill();}
+    g.strokeStyle=ink;g.lineWidth=6;g.stroke();
+    g.strokeStyle=c;g.lineWidth=3;g.stroke();
+  }
   function fields(){
     if(mode==="end"||mode==="intro")return;
     const t=still()?0:world;
-    for(const field of HeritageCombat.zones||[]){
-      const {x,radius:r,left,duration,kind,owner}=field;
-      const ice=kind==="ice", c=ice?"#9bf9ff":"#ff98c1", s=colors[owner];
-      const k=players[owner].k, glyph=art["skill"+k+"_"+(ice?0:1)];
+    for(const {x,radius:r,left,duration,kind,owner} of HeritageCombat.zones){
+      if(!r)continue;
+      const terrain=kind==="fault", vote=kind==="vote", u=clamp(left/duration);
+      const c=terrain?"#4cffe2":vote?"#ffde35":"#ff82bf";
       g.save();g.translate(x,ground);
-      g.globalAlpha*=clamp(left/.15);
-      const rad=ice?14:22;
-      g.beginPath();g.ellipse(0,0,r,rad,0,0,Math.PI*2);
-      g.fillStyle=ice?"#38caff98":"#0a384499";g.fill();
-      g.strokeStyle=ink;g.lineWidth=6;g.stroke();
-      g.strokeStyle=c;g.lineWidth=3;g.stroke();
-      if(ice){
-        // The edge marks the exact start and end of the slide.
-        for(const dir of [-1,1]){
-          g.save();g.scale(dir,1);
-          for(let i=0;i<6;i++){
-            const dx=r*(.13+.14*i),dy=-2-3*Math.sin(i*3.1+t*4);
-            poly([[dx-10,dy-4],[dx+17,dy-4],[dx+4,dy+2],[dx-21,dy+2]],"#d5fcff92");
+      if(terrain)g.globalAlpha*=clamp(left/.18);
+      fieldRing(r,17,c,vote?"#08493ccc":"#170931cb");
+      if(!terrain)fieldRing(r*(1-u),15*(1-u),paper);
+      for(const d of [-1,1]){
+        g.save();g.scale(d,1);
+        if(vote){
+          // Notches close in towards the seal, like the votes in the cut.
+          for(let j=0;j<7;j++){
+            const a=j*.21;
+            const dx=r*Math.sin(a),y=17*Math.cos(a);
+            poly([[dx-6,y-5],[dx+4,y-5],[dx+6,y+4],[dx-3,y+4]],u<1-j/7?c:ink,1.5);
           }
-          g.drawImage(glyph,r-45,-44,49,49);g.restore();
+        }else{
+          // Branching offset fault with an inset luminous vein.
+          poly([[0,-5],[r*.28,1],[r*.51,-9],[r*.47,-2],[r*.71,-5],[r,0],[r*.7,2],[r*.32,7],[r*.19,1],[0,4]],"#ff3a8b",2);
+          poly([[0,-4],[r*.28,4],[r*.44,-2],[r*.41,2],[r,0],[r*.28,6]],paper);
         }
-      }else{
-        for(let j=0;j<4;j++){
-          const u=(.57*t+j*.25)%1,w=r*(.45+u*.53),h=158*u;
-          g.beginPath();g.ellipse(0,-h,w,17,-.16,u*11,u*11+4.95);
-          g.strokeStyle=j%2?"#85ffe3b0":"#ffb7dca6";g.lineWidth=5*(1-u)+2;g.stroke();
+        const y=-23+(terrain?2*Math.sin(8*t):-28*(1-u));
+        poly([[r-8,y-10],[r+8,y-10],[r,y+5]],c,3);
+        poly([[r-3,1],[r-1,y+10],[r+2,1]],paper,2);
+        if(!terrain){
+          const h=152*(1-u);
+          poly([[r-9,0],[r-2,-h],[r,0]],vote?"#ffe57299":"#ff7fcdaa");
+          poly([[r-21,0],[r-16,-h*.65],[r-15,0]],"#fffdce90");
         }
-        g.drawImage(glyph,-62,-136,124,124);
+        g.restore();
       }
-      const width=Math.min(88,r*1.34), py=owner?7:-7;
-      badge(-width/2,py-4,width,8,ink,3,1);
-      badge(-width/2,py-3,width*clamp(left/duration),6,s,2,0);
+      // Time and team identity remain separate in a mirror match.
+      const y=owner?7:-7;
+      badge(-39,y-4,78,8,ink,2,1);
+      if(u>.03)badge(-38,y-3,76*u,6,colors[owner],2,0);
       g.restore();
     }
+  }
+  function flower(x,y,size){
+    g.save();g.translate(x,y);g.scale(size,size);
+    for(let i=0;i<8;i++){
+      g.rotate(Math.PI/4);
+      g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(-.44,-.75,0,-1);
+      g.quadraticCurveTo(.44,-.75,0,0);g.closePath();
+      g.strokeStyle=ink;g.lineWidth=.106;g.stroke();
+      g.fillStyle=yellow;g.fill();
+      poly([[0,-.82],[-.14,-.55],[0,-.26]],paper);
+      poly([[0,-.19],[.14,-.43],[0,-.57]],i%2?"#ff505a":"#1d70f5");
+    }
+    circle(0,0,.23,paper,.1,ink);
+    g.restore();
+  }
+  // The lantern must stay readable over the fighter who invoked it.
+  function cues(){
+    if(mode==="end"||mode==="intro")return;
+    const pulse=still()?0:Math.sin(9*world);
+    for(const {x,owner,kind,dir,left,duration} of HeritageCombat.zones){
+      if(kind!=="wolf")continue;
+      const u=clamp(left/duration),c=colors[owner];
+      g.save();g.translate(x,ground);g.scale(dir,1);
+      const y=-46+2*pulse;
+      g.drawImage(art.lantern,-54,y-32,108,58);
+      spark(0,y+6,8+2*pulse,paper);
+      badge(-39,-20,78,9,ink,4,2);
+      if(u>.05)badge(-38,-19,76*u,7,u>.23?c:yellow,3,0);
+      // The direction is fixed on cast, even when the owner crosses over.
+      for(let n=0;n<2;n++){
+        const dx=47+n*19;
+        poly([[dx,-21],[dx+10,-21],[dx+19,-31],[dx+10,-41],[dx,-41],[dx+8,-31]],n?c:yellow,3);
+      }
+      g.restore();
+    }
+  }
+  function bloom(p,tip){
+    if(!tip || mode==="end" || mode==="intro" || !HeritageCombat.balanced(p))return;
+    const [px,py]=Roster[p.k].pack.pivot;
+    flower(p.x+p.dir*(tip[0]-px)*SCALE,ground-p.y+(tip[1]-py)*SCALE,
+      still()?18:18+2*Math.sin(9*world));
   }
   function subjectGauge(p){
     switch(Roster[p.k].id){
       case "world-history":return {plate:"era",label:["이집트","로마","조선"][p.era||0],value:p.era||0,max:3};
-      case "economics":return {plate:"coins",label:"자본",value:p.coins||0,max:5};
-      case "theater":return {plate:"applause",label:"갈채",value:p.applause||0,max:2};
+      case "economics":{
+        const state=HeritageCombat.deposit(p), max=HeritageCombat.profiles.economics.shot.maturity;
+        return {plate:"deposit",label:["예금 없음","예금","만기"][state],state,max,
+          value:state===0?0:state===2?max:clamp(max-(p.deposit-world),0,max)};
+      }
+      case "ethics":{
+        const gap=Math.abs(players[1-p.i].x-p.x),{min,max}=HeritageCombat.profiles.ethics.shot;
+        return {plate:"mean",label:HeritageCombat.balanced(p)?"중용 강화":gap<min?"거리 벌리기":"다가가기",
+          value:clamp(gap,0,max+min),max:max+min,minRange:min,maxRange:max};
+      }
       case "politics":
-        if(p.cast?.kind==="politics1" && p.cast.counterReady)
-          return {label:"반격",value:1,max:1};
-        break;
       case "geography":{
-        const field=HeritageCombat.zones?.find(a=>a.owner===p.i);
-        if(field)return {label:field.kind==="ice"?"빙판":"태풍",value:field.left,max:field.duration};
+        const zone=HeritageCombat.field(p,"wolf")||HeritageCombat.field(p,"fault");
+        if(zone)return {label:zone.kind==="wolf"?"발의":"단층",value:zone.left,max:zone.duration};
+        break;
       }
     }
     return null;
   }
-  function inventory(p,{label,plate,value,max}){
+  // One receipt, with a barcode that turns gold as the deposit matures.
+  function receipt(state){
+    g.save();g.translate(77,0);g.rotate(.13);
+    const mature=state===2;
+    const stock=mature?yellow:state?paper:"#615975";
+    poly([[-9,-10],[8,-10],[8,10],[4,7],[1,10],[-2,7],[-5,10],[-9,7]],stock,1.6);
+    box(-6,-7,11,2,state?"#007571":ink);
+    box(-6,-3,7,1.5,ink);
+    for(const dx of [-6,-3,-1,2,5])box(dx,0,dx%2?1:2,5,ink);
+    if(mature)spark(8,-5,5,paper);
+    g.restore();
+  }
+  function inventory(p,{label,plate,value,max,minRange,maxRange,state}){
     const c=colors[p.i];
     g.save();g.translate(p.i?W-462:462,100);
     badge(-106,-14,212,28,ink,8,2);
@@ -121,63 +190,22 @@ const Feedback=(()=>{
         if(i===value)badge(x-32,-11,64,22,yellow,7,0);
         say(name,x,2,16,i===value?ink:"#c6bfd8");
       }
+    }else if(plate==="mean"){
+      const active=value>=minRange && value<=maxRange;
+      const x=-4+92*clamp(value/max);
+      badge(-4,-4,92,8,"#585072",2,0);
+      badge(-4+92*minRange/max,-7,92*(maxRange-minRange)/max,14,yellow,2,0);
+      if(active)flower(x,0,13);
+      else circle(x,0,5,c,1.5,paper);
+      say(label,-90,2,16,active?yellow:paper,"left");
     }else{
-      say(label,-86,1,17,paper,"left");
-      if(plate==="coins"){
-        for(let i=0;i<max;i++){
-          const x=-25+22*i, active=i<value;
-          circle(x,0,8,active?"#ffac23":"#3d3455",1.5,active?"#fff090":"#786f90");
-          if(active){
-            circle(x,0,5,yellow,1,"#d76600");
-            poly([[x,-4],[x+3,0],[x,4],[x-3,0]],"#ae4202");
-          }
-        }
-      }else{
-        for(let i=0;i<max;i++){
-          const x=-33+54*i,active=i<value;
-          badge(x-23,-9,46,18,active?c:"#413959",5,1.5,active?paper:"#675f80");
-          spark(x,0,11,active?yellow:"#978eac");
-        }
-      }
-      say(value,86,1,17,value===max?yellow:paper);
+      const mature=state===2;
+      say(label,-88,2,17,mature?yellow:paper,"left");
+      badge(-10,-5,70,10,"#4b4365",3,0);
+      if(value>.03)badge(-10,-5,70*value/max,10,mature?yellow:"#3de4cb",Math.min(3,70*value/max),0);
+      receipt(state);
     }
     g.restore();
-  }
-  // Each simultaneous performance has its own total. The lower middle is
-  // reserved for the 500 ms lock and demo controls while those are visible.
-  function playbill(locked){
-    const acts=players.filter(p=>p.show?.left>0);
-    const narrow=compactBill(locked);
-    for(const [i,p] of acts.entries()){
-      const state=p.show;
-      const c=colors[p.i], gold="#ffdf79", timer=(Math.ceil(10*state.left)/10).toFixed(1);
-      const damage=Math.round(state.damage);
-      g.save();
-      if(narrow){
-        g.translate(p.i?W-443:443,100);
-        badge(-128,-14,256,28,ink,7,2);
-        say("무대 "+timer+"초",-114,1,16,gold,"left");
-        say("누적 "+damage,111,1,17,paper,"right");
-      }else{
-        const y=(Festival.watching?624:644)+(acts.length>1?(i-.5)*60:0);
-        g.translate(W/2,y);
-        badge(-211,-25,422,52,ink,13,3,ink);
-        badge(-208,-25,416,49,"#261531",12,2,gold);
-        badge(-207,-22,64,43,c,11,2);
-        say(ArcadeAI.tag(p.i),-175,1,23,ink);
-        say("대단원",-100,-1,23,gold);
-        say(timer+"초",-15,-1,24,state.left<1?yellow:paper);
-        say("누적 피해",77,-1,19,"#fff1d2");
-        say(damage,178,-1,26,yellow,"right");
-        badge(-143,14,327,6,"#65506e",2,0);
-        const w=327*clamp(state.left/5);
-        if(w>2)badge(-143,14,w,6,c,2,0);
-      }
-      g.restore();
-    }
-  }
-  function compactBill(locked){
-    return locked || mode==="demo" || (Festival.watching && players.every(p=>p.show));
   }
 
   function status(p){
@@ -193,8 +221,7 @@ const Feedback=(()=>{
   }
   function meter(p,item=status(p)){
     if(!item||item.plate==="reagent"||mode==="end")return;
-    if(compactBill(mode==="fight"&&Combat12.skillsLocked) && p.show)return;
-    if(["era","coins","applause"].includes(item.plate))return inventory(p,item);
+    if(["era","mean","deposit"].includes(item.plate))return inventory(p,item);
     const t=clamp(item.value/item.max), x=p.i?W-501:501;
     const y=99;
     g.save();g.translate(x,y);
@@ -257,5 +284,5 @@ const Feedback=(()=>{
       g.restore();
     }
   }
-  return {health,critical,ready,glow,status,meter,zoom,contact,fields,playbill};
+  return {health,critical,ready,glow,status,meter,zoom,contact,fields,cues,bloom};
 })();

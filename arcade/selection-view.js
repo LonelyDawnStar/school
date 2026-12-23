@@ -20,9 +20,9 @@ const SelectionView=(()=>{
     "physical-education": [4,4,3,2, 101,.76, 4,2,3],
     "world-history":      [4,4,4,1, 126,.78, 4,3,3],
     geography:            [3,3,4,2, 121,.76, 3,3,5],
-    politics:             [5,2,2,2, 132,.77, 3,5,2],
-    economics:            [4,4,3,2, 130,.78, 4,2,3],
-    theater:              [4,3,4,2, 130,.77, 4,3,4]
+    politics:             [4,2,3,1, 120,.77, 3,4,4],
+    economics:            [4,3,3,2, 130,.78, 4,2,3],
+    ethics:               [4,4,3,1, 120,.76, 4,3,3]
   });
   const config=k=>cards[Roster[k].id]||[3,3,3,1,146,.78,3,3,3];
   const smooth=t=>{const x=clamp(t);return x*x*(3-2*x)};

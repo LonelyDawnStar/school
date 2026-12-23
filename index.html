@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>교과대전 v0.26.3 EYE CATCH</title>
+<title>교과대전 v0.27.0 CROSSROADS</title>
 <style>
 @font-face {font-family:Pop;src:url("assets/font/BlackHan.woff2") format("woff2")}
 @font-face {font-family:ImpactCC;src:url("assets/font/Barlow.woff2") format("woff2")}
@@ -15,7 +15,7 @@ canvas{width:min(100vw,177.77778vh);width:min(100vw,177.77778dvh);aspect-ratio:1
 <link rel="stylesheet" href="tablet.css?v=60a8df351161">
 </head>
 <body>
-<canvas width="1280" height="720" aria-label="교과대전. 패드 없이 WASD 이동과 점프 및 방어, J 평타, K와 L 스킬, U 궁극기, 메뉴 J 확인 L 취소. 타이틀 설정은 E 또는 다훈 7번, Xbox RB로 엽니다. 과목 선택 시간은 E 또는 다훈 7번, Xbox RB로 변경합니다. AI 대전은 패드 한 대로 내 과목, AI 상대, 난이도를 차례로 선택한 후 시작합니다. 다훈 DHU-4500D 또는 Xbox 패드를 연결하세요. 메뉴에서 1번 또는 Xbox A로 확인합니다. 전투 중에는 다훈 1번으로 대시하고 레버를 위로 밀어 점프합니다. 방향 입력 없이 1번을 누르면 상대 쪽으로 대시합니다. Xbox A는 점프입니다. 좌우로 밀면 달리기, 같은 방향으로 빠르게 두 번 밀면 대시. 다훈 5번 평타를 세 번 누르면 3단 공격. 평타가 맞으면 스킬로 이어갈 수 있습니다. 6번 스킬 1, 7번 스킬 2, 4번 궁극기. 컷인이 끝나면 양쪽 모두 0.5초 동안 스킬과 궁극기만 잠깁니다. 과목 선택 화면에서 좌우로 미적분, 확률과 통계, 문학, 화법과 언어, 영어, 일본어, 정보, 물리학, 화학, 생명과학, 미술, 음악, 체육, 세계사, 지리, 정치, 경제, 연극 또는 무작위를 고릅니다. 방어를 공격 직전 0.15초 안에 시작하면 퍼펙트 가드가 됩니다. 설정 메뉴에서 축제 설정을 엽니다. 축제 모드에서는 PC로 2인 대전과 AI 대전만 할 수 있습니다. 일반 모드의 기술 연습에서 과목 변경은 다훈 3번, Xbox LB입니다."></canvas>
+<canvas width="1280" height="720" aria-label="교과대전. 패드 없이 WASD 이동과 점프 및 방어, J 평타, K와 L 스킬, U 궁극기, 메뉴 J 확인 L 취소. 타이틀 설정은 E 또는 다훈 7번, Xbox RB로 엽니다. 과목 선택 시간은 E 또는 다훈 7번, Xbox RB로 변경합니다. AI 대전은 패드 한 대로 내 과목, AI 상대, 난이도를 차례로 선택한 후 시작합니다. 다훈 DHU-4500D 또는 Xbox 패드를 연결하세요. 메뉴에서 1번 또는 Xbox A로 확인합니다. 전투 중에는 다훈 1번으로 대시하고 레버를 위로 밀어 점프합니다. 방향 입력 없이 1번을 누르면 상대 쪽으로 대시합니다. Xbox A는 점프입니다. 좌우로 밀면 달리기, 같은 방향으로 빠르게 두 번 밀면 대시. 다훈 5번 평타를 세 번 누르면 3단 공격. 평타가 맞으면 스킬로 이어갈 수 있습니다. 6번 스킬 1, 7번 스킬 2, 4번 궁극기. 컷인이 끝나면 양쪽 모두 0.5초 동안 스킬과 궁극기만 잠깁니다. 과목 선택 화면에서 좌우로 미적분, 확률과 통계, 문학, 화법과 언어, 영어, 일본어, 정보, 물리학, 화학, 생명과학, 미술, 음악, 체육, 세계사, 지리, 정치, 경제, 윤리 또는 무작위를 고릅니다. 방어를 공격 직전 0.15초 안에 시작하면 퍼펙트 가드가 됩니다. 설정 메뉴에서 축제 설정을 엽니다. 축제 모드에서는 PC로 2인 대전과 AI 대전만 할 수 있습니다. 일반 모드의 기술 연습에서 과목 변경은 다훈 3번, Xbox LB입니다."></canvas>
 <section id="touch-deck" aria-label="1인 AI 대전 터치 조작" hidden>
   <div class="stick-zone">
     <div data-control="stick" role="group" aria-label="조이스틱. 좌우 이동, 위로 점프, 아래로 방어, 같은 방향으로 두 번 밀면 대시">
@@ -76,48 +76,47 @@ canvas{width:min(100vw,177.77778vh);width:min(100vw,177.77778dvh);aspect-ratio:1
 <script src="assets/characters/art/manifest.js?v=568b53fd57e7"></script>
 <script src="assets/characters/music/manifest.js?v=dd5401b7709c"></script>
 <script src="assets/characters/physical-education/manifest.js?v=0c86df5989ea"></script>
-<script src="render/heritage-cut.js?v=9dcf69f98a61"></script>
+<script src="render/heritage-cut.js?v=13d73282ed58"></script>
 <script src="assets/characters/world-history/manifest.js?v=db0a8a19ebbe"></script>
-<script src="assets/characters/geography/manifest.js?v=5d602fd154d4"></script>
-<script src="assets/characters/politics/manifest.js?v=316eccd7124c"></script>
-<script src="assets/characters/economics/manifest.js?v=e2ecdd31011e"></script>
-<script src="assets/characters/theater/manifest.js?v=bdb4368b1aec"></script>
-<script src="roster.js?v=0c307801490f"></script>
+<script src="assets/characters/geography/manifest.js?v=66b20e14dfdb"></script>
+<script src="assets/characters/politics/manifest.js?v=f5c84bd7356c"></script>
+<script src="assets/characters/economics/manifest.js?v=33677f2e982d"></script>
+<script src="assets/characters/ethics/manifest.js?v=d1f3d15a268a"></script>
+<script src="roster.js?v=f0f58c659372"></script>
 <script src="motion-assets.js?v=0e274d034819"></script>
-<script src="stage.js?v=6b9532520322"></script>
-<script src="combat12.js?v=a14f10825088"></script>
-<script src="core.js?v=71c3d0f743e3"></script>
+<script src="stage.js?v=3c63bbc9de18"></script>
+<script src="combat12.js?v=f8d1fb1a05ab"></script>
+<script src="core.js?v=e1c4690e11f6"></script>
 <script src="korean-combat.js?v=5174d393e273"></script>
 <script src="subjects.js?v=52c9036ea2f3"></script>
 <script src="science-combat.js?v=c84e469254d8"></script>
 <script src="showtime-audio.js?v=3cf5a70f911f"></script>
 <script src="showtime-combat.js?v=6ef3d9b99b97"></script>
-<script src="heritage-combat.js?v=59f2b5ef3c3e"></script>
-<script src="impact.js?v=df0e1d423252"></script>
-<script src="arcade/book.js?v=3dfa7558ab55"></script>
-<script src="arcade/links.js?v=b62c12523caf"></script>
-<script src="arcade/opponent.js?v=8fb7085b3969"></script>
-<script src="motion-fighter.js?v=cd44c587d019"></script>
+<script src="heritage-combat.js?v=bd691b51bdbe"></script>
+<script src="impact.js?v=89957e2edbd1"></script>
+<script src="arcade/book.js?v=b351e923b52a"></script>
+<script src="arcade/links.js?v=cbdf607ff556"></script>
+<script src="arcade/opponent.js?v=15f224b1e1f8"></script>
+<script src="motion-fighter.js?v=09aacaf0acfa"></script>
 <script src="render/science-contact.js?v=0.17.3"></script>
 <script src="motion-fx.js?v=d751d5592d3e"></script>
 <script src="cine-player.js?v=8c7d7027e9a3"></script>
 <script src="arcade/knockout.js?v=0.14.1"></script>
 <script src="arcade/type.js?v=0936eb2bed1e"></script>
-<script src="render/framing.js?v=a86091dba346"></script>
-<script src="render/curtain-call.js?v=87856af6a856"></script>
-<script src="render/feedback.js?v=46fcca017d9c"></script>
-<script src="arcade/selection-view.js?v=c7345f24de53"></script>
-<script src="render/visual.js?v=503d0a8364fe"></script>
+<script src="render/framing.js?v=a8b9f863a50e"></script>
+<script src="render/feedback.js?v=8740631104fa"></script>
+<script src="arcade/selection-view.js?v=adddc9082a0c"></script>
+<script src="render/visual.js?v=36a83835346f"></script>
 <script src="render/science-view.js?v=a96822637a05"></script>
-<script src="ui.js?v=891dae63f198"></script>
+<script src="ui.js?v=38215815a9d4"></script>
 <script src="arcade/festival.js?v=5e745f452fd4"></script>
-<script src="tablet.js?v=bbae2b8a072c"></script>
-<script src="gamepad.js?v=6e477a494531"></script>
-<script src="guide.js?v=9835a3b4b742"></script>
-<script src="demo.js?v=5c51c244497f"></script>
-<script src="arcade/battle.js?v=71bd97356fee"></script>
+<script src="tablet.js?v=d39363324f1c"></script>
+<script src="gamepad.js?v=0ba2bbdf34f4"></script>
+<script src="guide.js?v=d1a50e05c502"></script>
+<script src="demo.js?v=3ed62d13d602"></script>
+<script src="arcade/battle.js?v=78ddd94e5d9d"></script>
 <script src="arcade/pick.js?v=53e06b516827"></script>
-<script src="arcade/move-guide.js?v=f5a56e6242b0"></script>
-<script src="arcade/presentation.js?v=c239574b26e0"></script>
-<script src="main.js?v=6047fb6aee48"></script>
+<script src="arcade/move-guide.js?v=e6452915e82a"></script>
+<script src="arcade/presentation.js?v=ba012d8b17da"></script>
+<script src="main.js?v=1d0db2aff78c"></script>
 </body></html>

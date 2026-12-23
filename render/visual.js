@@ -502,37 +502,15 @@ const Visual07 = (() => {
       say(gauge.label,cx,y+25,19,"#eeb4ff");
     }
   }
-  function performanceClock(p,left){
-    const fraction=clamp(left/5),gold=left<=1?"#ff6848":"#ffda61";
-    const start=-Math.PI/2;
-    g.save();
-    g.translate(side(p.i,82),632);
-    circle(0,0,60,ink,4);
-    circle(0,0,51,"#30132e",10,"#633048");
-    g.beginPath();
-    g.arc(0,0,51,start,start+fraction*2*Math.PI);
-    g.strokeStyle=gold;g.lineWidth=10;g.stroke();
-    for(let i=0;i<5;i++){
-      box(-1.5,-57,3,12,ink);
-      g.rotate(Math.PI*2/5);
-    }
-    say("남은 시간",0,-19,15,"#ffeac2","center",0,0);
-    say((Math.ceil(left*10-1e-7)/10).toFixed(1)+"초",0,10,35,paper,"center",3);
-    badge(-53,43,106,28,"#6f152c",8,3,gold);
-    say("대단원",0,58,19,gold);
-    g.restore();
-  }
   function ultimate(p,locked){
     const state=Battle.ultState(p);
-    if(state==="show")return performanceClock(p,p.show?.left || 0);
-    const {i,k}=p,x=side(i,82),y=632,ready=state==="ready",sealed=state==="sealed";
+    const {i,k}=p,x=side(i,82),y=632,ready=state==="ready";
     const exhausted=p.meterEarned>=Battle.meterBudget;
     const c=ready?yellow:exhausted?"#a299b9":colors[i];
     g.save();g.translate(x,y);
     if(ready && !locked)Feedback.glow();
     if(ready)burst(0,0,67,66,yellow,14);
     circle(0,0,58,ink,5);
-    // A full ring stays filled even while the stage suppresses its MAX glow.
     const full=p.meter>=100;
     circle(0,0,52,navy,full?8:7,full?c:"#494260");
     if(!full && p.meter>0){
@@ -542,11 +520,11 @@ const Visual07 = (() => {
     g.translate(0,-12);glyph(p,2,c);g.translate(0,12);
     say(ready?"MAX":Math.floor(p.meter)+"%",0,23,27,ready?yellow:paper,"center",6);
     const name=Roster[k].pack.heritage?.eraUltimates?.[p.era] || Roster[k].ultimate;
-    const label=sealed?"궁극기 봉인":exhausted?"충전 종료":name;
-    badge(-53,43,106,28,ready?yellow:sealed?"#6f152c":ink,8,3,sealed?"#ffda61":ink);
-    say(label,0,58,Math.min(19,95/label.length),ready?ink:sealed?"#ffda61":snow);
+    const label=exhausted?"충전 종료":name;
+    badge(-53,43,106,28,ready?yellow:ink,8,3,ink);
+    say(label,0,58,Math.min(19,95/label.length),ready?ink:snow);
     if(showBinding(i))padKey(Pad.key("RT",i,"fight"),i?39:-39,-41,35);
-    if(locked || sealed || exhausted)lockMark(i?-36:36,-32);
+    if(locked || exhausted)lockMark(i?-36:36,-32);
     else if(ready)spark(i?-36:36,-32,lowMotion.matches?10:11+2*Math.cos(world*5),snow);
     g.restore();
   }
@@ -559,7 +537,6 @@ const Visual07 = (() => {
       Feedback.meter(p,gauge);
     }
     if(locked)skillLockCue();
-    Feedback.playbill(locked);
     clock();
   }
   function pause(){

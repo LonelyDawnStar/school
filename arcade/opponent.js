@@ -34,7 +34,8 @@ const ArcadeAI=(()=>{
     return typeof NewClass==="undefined" ? [] : NewClass.hazards;
   }
   function incoming(p,o,d) {
-    if(typeof HeritageCombat!=="undefined" && HeritageCombat.incoming(p))return true;
+    if(typeof HeritageCombat!=="undefined" && HeritageCombat.incoming(p) &&
+        !HeritageCombat.field(o,"pangaea") && !HeritageCombat.field(o,"vote"))return true;
     if(ShowtimeCombat.incoming(p))return true;
     const ranged=o.lab || Roster[o.k].id==="biology" || Roster[o.k].id==="music";
     if(o.pending && d<(ranged?270:STRINGS[o.k][o.chain-1].range+26) && Math.abs(o.y-p.y)<165) return true;
@@ -64,6 +65,7 @@ const ArcadeAI=(()=>{
     const [,delay,block,skills,dash,idle,limit,finish]=profiles[level];
     const keys=controls[i], top=level===5;
     let wait=delay, move=0, guard=false, sequence=null, retreat=0, bait=0;
+    let warning=null, response=1;
     const chance=rate=>random()<rate;
     const press=key=>taps.add(keys[key]);
     function hold(){
@@ -130,26 +132,43 @@ const ArcadeAI=(()=>{
         // Advance over a telegraphed low projectile instead of trading into it.
         move=dir;press("jump");return;
       }
-      // Read the animation once it commits. A grab beats guard, a counter
-      // becomes vulnerable after the parry window. Never consult a rival queue.
-      if(level>=2 && !p.y && !p.blockTime && !p.root &&
-        o.cast?.kind==="politics2" && !o.cast.fired &&
-        d<=HeritageCombat.range(o,1) && chance(block)){
-        press("jump");return;
+      // These boundaries are visible after a cut-in, including copied attacks.
+      // Jump over the unguardable seal, dash out of the fixed fault line.
+      if(level>=2 && !p.y && !p.blockTime && !p.root && typeof HeritageCombat!=="undefined"){
+        const vote=HeritageCombat.field(o,"vote"), boundary=HeritageCombat.field(o,"pangaea");
+        // Decide once per cue. Re-rolling on every think tick would make even
+        // mid-level opponents avoid almost every clearly telegraphed attack.
+        const cue=vote||boundary;
+        if(cue && cue!==warning){warning=cue;response=random();}
+        const dodge=response<block*dash;
+        if(dodge && vote && Math.abs(p.x-vote.x)<=vote.radius){
+          press("jump");return;
+        }
+        if(level>=3 && dodge && boundary){
+          // Once outside, don't run back across the line before it erupts.
+          if(Math.abs(p.x-boundary.x)>boundary.radius)return;
+          const away=boundary.x<100+boundary.radius?1:boundary.x>1180-boundary.radius?-1:-dir;
+          if(boundary.left>.16 && (away!==dir || d>boundary.radius+118)){
+            move=away;
+            if(!p.stepTime)press("step");
+            return;
+          }
+        }
+        if(response<block && boundary && Math.abs(p.x-boundary.x)<=boundary.radius){guard=true;return;}
+        if(p.guard && o.cast?.kind==="politics2" && !o.cast.fired &&
+          d<=HeritageCombat.range(o,1) && chance(block)){
+          press("jump");return;
+        }
       }
       if(!p.y && incoming(p,o,d) && chance(block)){
         if(id==="speech-language" && usable(1) && !p.blockTime && d<=298 && !p.wake && chance(skills))
           press("skill2");
-        else if(id==="politics" && usable(0) && !p.blockTime && d<=HeritageCombat.range(p,0) &&
-          o.pending && STRINGS[o.k][o.chain-1].start-(o.duration-o.remain)>.054 && chance(skills))
-          press("skill1");
         else guard=true;
         return;
       }
       if(p.blockTime || chance(idle))return;
       const invulnerable=o.wake>0 || o.recover>0;
-      if(invulnerable || level>=3 && (o.cast?.kind==="listen" ||
-        o.cast?.kind==="politics1" && !o.cast.fired && o.duration-o.remain<.25)){
+      if(invulnerable || level>=3 && o.cast?.kind==="listen"){
         if(d>reach-28)move=dir;
         else if(d<reach-65)move=-dir;
         return;
@@ -168,30 +187,40 @@ const ArcadeAI=(()=>{
           const first=HeritageCombat.range(p,0), second=HeritageCombat.range(p,1);
           const gap=Math.max(118,d-(closing ? 60 : 0));
           if(id==="politics"){
-            // Do not spend the parry as a projectile. Grapple a planted guard
-            // or catch a standing opponent at the end of their recovery.
-            if(!o.y && usable(1) && !p.root && gap<=second &&
-               (o.guard || o.lock || o.blockTime || d>=reach)){
+            // Keep the wolf in play unless a grounded defender commits to guard.
+            const armed=HeritageCombat.field(p,"wolf");
+            if(armed && o.guard && !o.y && usable(1) && gap<=second){press("skill2");return;}
+            if(!armed && usable(0) && gap<=first && (d>reach+105 || o.guard || o.lock)){
+              press("skill1");return;
+            }
+            if(!armed && usable(1) && d>=reach && gap<=second && !closing){press("skill2");return;}
+          }else if(id==="ethics"){
+            if(usable(0) && HeritageCombat.balanced(p)){press("skill1");return;}
+            if(usable(1) && !p.root && gap<=second && (d>heritage.shot.max || d<heritage.shot.min)){
               press("skill2");return;
             }
-          }else if(id==="theater"){
-            if(usable(1) && gap<=second && (p.applause || !usable(0))){press("skill2");return;}
-            if(usable(0) && gap<=first){press("skill1");return;}
+            if(usable(0) && gap<=first && d>reach){press("skill1");return;}
           }else if(id==="economics"){
-            // Bank the third normal or the advancing uppercut for capital.
-            // Cash in when the enlarged hitbox reaches, or before a knockout.
-            if(usable(1) && p.coins && gap<=second && (p.coins>=2 || o.hp<=90 || !usable(0) && d>reach)){
+            // Early withdrawal is valuable while the receipt is on cooldown.
+            // Hold near-mature savings unless an immediate strike can finish.
+            const state=HeritageCombat.deposit(p);
+            if(usable(1) && gap<=second && (state===2 || state===1 &&
+              (o.hp<=heritage.slam.early || d>=reach && p.cd[0]>heritage.slam.refund+2))){
               press("skill2");return;
             }
-            if(usable(0) && !p.root && d>reach && gap<=first){press("skill1");return;}
+            if(usable(0) && gap<=first && d>=reach){press("skill1");return;}
           }else if(id==="world-history"){
             if(d>=reach && usable(0) && gap<=first && !(p.era===1 && p.root)){
               press("skill1");return;
             }
             if(usable(1) && d>=reach && gap<=second){press("skill2");return;}
-          }else if(id==="geography" && d>=reach){
-            if(usable(0) && gap<=first){press("skill1");return;}
-            if(usable(1) && gap<=second){press("skill2");return;}
+          }else if(id==="geography"){
+            const fault=HeritageCombat.field(p,"fault");
+            if(usable(1) && fault && Math.abs(o.x-fault.x)<=fault.radius){press("skill2");return;}
+            if(usable(0) && d>=reach && gap<=first && o.y<=heritage.shot.height && (!closing || d>reach+95)){
+              press("skill1");return;
+            }
+            if(usable(1) && !fault && d>=reach && gap<=second && !closing){press("skill2");return;}
           }
         }
         if(id==="art" && chance(skills)) {
@@ -270,12 +299,14 @@ const ArcadeAI=(()=>{
             route=limit===2?"56":"556";
         }
         if(heritage && useSkills){
-          // Earn capital before investing, and abandon grounded movement
-          // cancels while rooted.
-          const build=id==="economics" && !p.coins && !usable(0);
-          const rush=(id==="world-history" && p.era===1 || id==="economics") && route.includes("6");
-          const grab=id==="politics" && route.includes("7");
-          if(build || (p.root && (rush || grab)))route=Links.best(p,o,false);
+          // Training starts on bare ground. A placed fault redirects L, and
+          // a waiting wolf should not be canceled by a normal hit confirm.
+          const placed=route.includes("7") && (id==="geography" && HeritageCombat.field(p,"fault") ||
+            id==="politics" && HeritageCombat.field(p,"wolf"));
+          const movement=id==="world-history" && p.era===1 && route.includes("6") ||
+            id==="ethics" && route.includes("7");
+          const save=id==="economics" && route.includes("7") && !HeritageCombat.deposit(p);
+          if(placed || save || movement && p.root)route=Links.best(p,o,false);
         }
         if(o.guard && level>=2 && !p.y){
           // Defended moves do chip damage but cannot start a true combo.

@@ -1,9 +1,9 @@
 (globalThis.CharacterPacks ??= []).push({
   "id": "geography",
   "style": "heritage",
-  "version": "0.22.0",
+  "version": "0.27.0",
   "color": "#2fe4be",
-  "tip": "얼음 위에 태풍으로 끌어당기기",
+  "tip": "단층선 위의 상대에게 지각 융기",
   "placement": [
     0.7225,
     0.385,
@@ -23,12 +23,12 @@
   "menu": {
     "geography": {
       "name": "지리",
-      "role": "기후 조율사",
+      "role": "지형 설계자",
       "labels": [
         "편서풍",
-        "한랭전선",
-        "열대저기압",
-        "대기 대순환"
+        "단층선",
+        "지각 융기",
+        "판게아"
       ],
       "model": "menu/model.webp",
       "splash": "menu/splash.webp",
@@ -47,11 +47,11 @@
     "count": 192,
     "subjects": {
       "geography": {
-        "name": "대기 대순환",
-        "video": "cut/encore.mp4",
-        "fallbackSound": "cut/encore.mp3",
+        "name": "판게아",
+        "video": "cut/cross.mp4",
+        "fallbackSound": "cut/cross.mp3",
         "layers": [
-          "cut/stage.webp",
+          "cut/scenes.webp",
           "cut/actor-0.webp",
           "cut/actor-1.webp",
           "cut/motifs.webp"
@@ -70,14 +70,13 @@
         ],
         "beats": [
           5,
-          18,
           45,
           66,
-          87,
-          100,
-          115,
-          140,
-          168
+          83,
+          98,
+          121,
+          145,
+          158
         ]
       }
     }
@@ -1163,7 +1162,7 @@
         ]
       },
       "skill1": {
-        "label": "한랭전선",
+        "label": "단층선",
         "ms": 480,
         "repeat": "once",
         "file": "motion/skill1.webp",
@@ -1266,7 +1265,7 @@
         ]
       },
       "skill2": {
-        "label": "열대저기압",
+        "label": "지각 융기",
         "ms": 560,
         "repeat": "once",
         "file": "motion/skill2.webp",
@@ -1369,7 +1368,7 @@
         ]
       },
       "ultimate": {
-        "label": "대기 대순환",
+        "label": "판게아",
         "ms": 550,
         "repeat": "once",
         "file": "motion/ultimate.webp",
@@ -1377,13 +1376,13 @@
         "count": 8,
         "edges": [
           0,
-          45,
-          99,
-          155,
+          96,
           211,
-          280,
-          368,
-          456,
+          331,
+          450,
+          470,
+          496,
+          522,
           550
         ],
         "events": [
@@ -1392,7 +1391,7 @@
             "tag": "resolve"
           },
           {
-            "ms": 211,
+            "ms": 450,
             "tag": "active"
           }
         ],
@@ -1404,7 +1403,7 @@
               384,
               384
             ],
-            "ms": 45
+            "ms": 96
           },
           {
             "rect": [
@@ -1413,7 +1412,7 @@
               384,
               384
             ],
-            "ms": 54
+            "ms": 115
           },
           {
             "rect": [
@@ -1422,7 +1421,7 @@
               384,
               384
             ],
-            "ms": 56
+            "ms": 120
           },
           {
             "rect": [
@@ -1431,7 +1430,7 @@
               384,
               384
             ],
-            "ms": 56
+            "ms": 119
           },
           {
             "rect": [
@@ -1440,7 +1439,7 @@
               384,
               384
             ],
-            "ms": 69,
+            "ms": 20,
             "grip": [
               272,
               60
@@ -1453,7 +1452,7 @@
               384,
               384
             ],
-            "ms": 88
+            "ms": 26
           },
           {
             "rect": [
@@ -1462,7 +1461,7 @@
               384,
               384
             ],
-            "ms": 88
+            "ms": 26
           },
           {
             "rect": [
@@ -1471,7 +1470,7 @@
               384,
               384
             ],
-            "ms": 94
+            "ms": 28
           }
         ]
       },
@@ -1862,14 +1861,14 @@
       "file": "fx/skill1.webp",
       "character": "geography",
       "action": "skill1",
-      "label": "한랭전선",
+      "label": "단층선",
       "size": [
-        336,
-        128
+        224,
+        120
       ],
       "pivot": [
-        168,
-        106
+        207,
+        97
       ],
       "cols": 4,
       "count": 16,
@@ -1904,7 +1903,7 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "한랭전선 · 발동 지점에 나타나는 효과",
+      "cue": "단층선 · 발동 지점에 나타나는 효과",
       "origin": "ground",
       "fps": 40
     },
@@ -1912,16 +1911,16 @@
       "file": "fx/skill2.webp",
       "character": "geography",
       "action": "skill2",
-      "label": "열대저기압",
+      "label": "지각 융기",
       "size": [
-        344,
-        272
+        304,
+        312
       ],
       "pivot": [
-        168,
-        232
+        151,
+        264
       ],
-      "cols": 4,
+      "cols": 5,
       "count": 20,
       "ms": 500,
       "edges": [
@@ -1958,23 +1957,24 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "열대저기압 · 지면 기준 동작",
+      "cue": "지각 융기 · 지면 기준 동작",
       "origin": "ground",
       "fps": 40,
-      "impactMs": 100
+      "variants": 2,
+      "impactMs": 0
     },
     "ultimate": {
       "file": "fx/ultimate.webp",
       "character": "geography",
       "action": "ultimate",
-      "label": "대기 대순환",
+      "label": "판게아",
       "size": [
-        400,
-        384
+        544,
+        456
       ],
       "pivot": [
-        201,
-        193
+        272,
+        211
       ],
       "cols": 4,
       "count": 24,
@@ -2017,12 +2017,12 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "대기 대순환 · 적중점에서 펼쳐지는 문양",
+      "cue": "판게아 · 적중점에서 펼쳐지는 문양",
       "origin": "opponent chest",
       "fps": 36
     }
   },
-  "fxRevision": "40ec2b9c60ff",
+  "fxRevision": "1c88d8bb4162",
   "heritage": {
     "origins": {
       "normal1": {
@@ -2067,7 +2067,7 @@
       },
       "ultimate": {
         "frame": 4,
-        "ms": 211,
+        "ms": 450,
         "grip": [
           272,
           60
@@ -2117,6 +2117,14 @@
           ]
         }
       ]
+    },
+    "audioRevision": {
+      "basic": "c4dd32fab042",
+      "basic2": "31df1dec04e5",
+      "basic3": "405b2b38d8b4",
+      "skill1": "6f8fe0143fa4",
+      "skill2": "db9f657bbbbb",
+      "ultimate": "d8e43e420280"
     }
   }
 });

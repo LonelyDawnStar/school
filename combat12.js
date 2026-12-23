@@ -16,7 +16,7 @@ const Combat12 = (() => {
     last=now;
   }
   function onChange(next,now) {
-    if (next==="pause" || next==="encore") last=null;
+    if (next==="pause") last=null;
     else if (next==="fight" && remaining) last=now;
     else if (next!=="fight") reset();
   }

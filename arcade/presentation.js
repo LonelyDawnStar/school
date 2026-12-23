@@ -24,7 +24,7 @@ const Presentation=(()=>{
     geography:[1.31,1.24,-6],
     politics:[1.31,1.24,-4],
     economics:[1.31,1.24,0],
-    theater:[1.30,1.22,17],
+    ethics:[1.31,1.23,0],
   };
   function logo(img,fallback,x,y,width){
     if(!img)return say(fallback,x,y,width/(fallback.length*.58),yellow,"center",18,-.2);
@@ -281,9 +281,10 @@ const Presentation=(()=>{
     music:"멀리서 견제하고 상대가 붙으면 글리산도",
     "physical-education":"슬라이딩 토스로 띄운 뒤 스파이크",
     "world-history":"시대를 전환하면 문명의 유산을 바로 재사용",
-    politics:"공격은 거부권으로 반격, 방어는 불신임으로 잡기",
-    economics:"수익 창출로 코인을 모아 대규모 투자 강화",
-    theater:"스포트라이트로 당긴 뒤 대역 돌진"
+    geography:"단층선을 한 번 더 눌러 멈춘 뒤 지각 융기",
+    politics:"발의 후 상대가 막으면 불신임으로 잡기",
+    economics:"조기 인출은 예금 대기 단축, 만기엔 피해 증가",
+    ethics:"성찰로 거리 조절, 금빛 꽃이 피면 중용"
   };
   function introTip(k){
     const subject=Roster[k];
@@ -333,12 +334,12 @@ const Presentation=(()=>{
     say(tip,117,672,Math.min(24,469/tip.replaceAll(" ","").length),ink,"left",0,-.04);
     g.restore();
   }
-  function demonstrations(step,elapsed,slide){
+  function demonstrations(step,slide){
     for(const i of [0,1]){
       const k=players[i].k,subject=Roster[k],c=colors[i];
       g.save();
       g.translate(i?slide:-slide,0);
-      MoveGuide.draw(i,k,step,elapsed);
+      MoveGuide.draw(i,k,step);
       const x=i?W-480:0, label=step.slot===0?"평타 3연타":subject.pack.menu[subject.id].labels[step.slot];
       badge(x-10,-6,500,64,ink,16,0);
       badge(x+10,7,117,41,step.slot===3?yellow:c,10,0);
@@ -370,7 +371,7 @@ const Presentation=(()=>{
       const w=enter<1?1-enter:out;
       poly([[563+100*w,0],[737+90*w,0],[532,720],[497,720]],yellow);
     }
-    if(step)demonstrations(step,elapsed,slide);
+    if(step)demonstrations(step,slide);
     else faceOff(t,enter,slide);
     for(const i of [0,1])introCard(i,slide,step);
     if(!out)skipButton(elapsed);

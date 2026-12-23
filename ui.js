@@ -160,7 +160,7 @@ function shakeArena() {
   g.translate(W/2,H/2);
   g.scale(1+r/540,1+r/540);
   g.translate(-W/2,-H/2);
-  drawStage(g,art,world,players);
+  drawStage(g,art,world);
   g.restore();
 }
 // Draw the actual earlier pose at its previous position in either direction.
@@ -206,7 +206,7 @@ function arena(elapsed=0) {
   g.save();
   if (Knockout.active()) Knockout.shake(elapsed);
   if (kick && !lowMotion.matches) shakeArena();
-  else drawStage(g, art, world, players);
+  else drawStage(g, art, world);
   Presentation.shade();
   // Keep body, hands, particles and collision space under one camera.
   // The upper HUD stays fixed as both fighters come into view at jump height.
@@ -267,6 +267,7 @@ function arena(elapsed=0) {
   combatAccents();
   Presentation.contact();
   Feedback.contact();
+  Feedback.cues();
   // The flash and guard rings otherwise cover the success label.
   for (const p of players) if (p.guard || p.blockTime)
     say(p.blockTime?"방어 성공":"방어",p.x,ground-p.y-94,28,p.blockTime?yellow:paper,"center",6);
@@ -526,8 +527,18 @@ function heritageGallery(track,behind,ms,x,y,dir,zoom,compact=false) {
   const sheet=subject.pack.fx[sample.key];
   if((sheet.layer==="behind")!==behind)return;
   let {dx,dy}=sample, scale=zoom*SCALE;
+  // Let the short, noninteractive samples show the enhanced version. The
+  // gallery uses the ordinary version and the arena reads actual combat state.
+  const variant=(compact || track.guide) && subject.id!=="world-history" && sheet.variants ?
+    sheet.variants-1 : sample.variant;
   if(compact){
-    if(move==="skill1"){
+    if(subject.id==="ethics" && move==="skill1"){
+      dx=120;scale*=.53;
+    }else if(subject.id==="politics" && move==="skill1"){
+      dx=85+151*clamp((dx-50)/220);scale*=.72;
+    }else if(subject.id==="economics" && move==="skill2"){
+      dx*=.58;scale*=.62;
+    }else if(move==="skill1"){
       // Keep the grip fixed, then compress the path to the card's inner margin.
       const from=subject.pack.heritage.origins[move].grip;
       const grip=(from[0]-subject.pack.pivot[0])*SCALE;
@@ -538,7 +549,7 @@ function heritageGallery(track,behind,ms,x,y,dir,zoom,compact=false) {
       scale*=.73;
     }
   }
-  ShowtimeFX.draw(g,subject,sample.key,sample.ms,x+dir*dx*zoom,y+dy*zoom,dir,scale,undefined,sample.variant);
+  ShowtimeFX.draw(g,subject,sample.key,sample.ms,x+dir*dx*zoom,y+dy*zoom,dir,scale,undefined,variant);
 }
 function galleryTrack(k,id,action,reaction) {
   const key=reaction??action;
@@ -939,12 +950,6 @@ function draw(now) {
     return;
   }
   if (mode==="result") return Visual07.overlay(elapsed);
-  if(mode==="encore"){
-    // The curtain is screen-space foreground, above both players and HUD.
-    if(!CurtainCall.covered(elapsed))arena(elapsed);
-    CurtainCall.draw(elapsed);
-    return;
-  }
   arena(elapsed);
   if (mode!=="fight" && mode!=="demo") Visual07.overlay(elapsed-Battle.intro);
   if(mode==="end")Presentation.finisher(elapsed);

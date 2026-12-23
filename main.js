@@ -72,7 +72,7 @@ function at(e) {
 canvas.onpointermove = (e) => {
   if(globalThis.Tablet?.enabled)return;
   if(mode==="result" || mode==="home")Festival.touch();
-  if (mode === "cut" || mode === "encore") return;
+  if (mode === "cut") return;
   if(mode==="home")Title.mouse=true;
   const previous=hover;
   hover = at(e);
@@ -90,7 +90,7 @@ canvas.onpointerleave = () => {
 function activateMenu(e) {
   Festival.touch();
   if(Festival.watching)return change("home");
-  if (mode === "cut" || mode === "encore") return;
+  if (mode === "cut") return;
   if(mode==="home")Title.mouse=true;
   audio(true);
   if (mode==="home" || mode==="cpu") Pad.useKeyboard();
@@ -237,9 +237,6 @@ function loop(now) {
       resolve(now);
       Pad.canContinue();
     }
-  } else if (mode === "encore") {
-    HeritageCombat.advanceEncore(now);
-    if(mode==="fight")Pad.canContinue();
   } else if (mode === "end") {
     // Cross each sound cue once on the same clock as the letters, even
     // during hit stop. Skip stale beats after a suspended tab resumes.
@@ -349,7 +346,6 @@ function loadArtwork(name) {
   return job;
 }
 async function preloadBattles(progress) {
-  // The playhouse is also a cut-in layer, so start after shared art is ready.
   let sheets=0, movies=0;
   await Promise.all([
     MotionAssets.preload(value=>{sheets=value;progress((sheets+movies)/2);}),

@@ -141,7 +141,7 @@ function audio(gesture = false) {
   if (gesture && ctx?.state === "suspended") ctx.resume().catch(() => {});
 }
 function change(m) {
-  if(globalThis.Tablet?.enabled && !["home","cpu","intro","fight","cut","encore","pause","end","result"].includes(m))m="home";
+  if(globalThis.Tablet?.enabled && !["home","cpu","intro","fight","cut","pause","end","result"].includes(m))m="home";
   if(Festival.settings?.enabled && ["help","gallery","demo"].includes(m))m="home";
   if (mode === "cut" || mode === "gallery") Cinema.stop();
   if (m!=="fight" && m!=="demo") players.forEach(clearCommands);
@@ -340,8 +340,8 @@ function effect(kind, p, dur, extras = {}) {
   if (kind==="showtime" && event.audio) globalThis.ShowtimeAudio?.play(event.k,event.audio);
   return event;
 }
-// Charge only what fits in the visible bar. Overflow, a full bar and a
-// performance never spend the remaining budget. Keep sub-percent accuracy.
+// Charge only what fits in the visible bar. Overflow and a full bar
+// never spend the remaining budget. Keep sub-percent accuracy.
 function gainMeter(p,amount) {
   if (Battle.ultState(p)!=="charging") return;
   const credit=Math.min(amount,100-p.meter,Battle.meterBudget-p.meterEarned);
@@ -364,8 +364,6 @@ function hit(p, damage, push, options = {}) {
   if (armored) options={...options, armored};
   const strength=registerHit(p,o,Math.min(o.hp,power),options);
   Battle.contact(p,o,Math.min(o.hp,power),options,perfect);
-  if(perfect && o.coins!=null)HeritageCombat.earn(o);
-  if(p.show)HeritageCombat.credit(p,Math.min(o.hp,power));
   const air = o.y>0 || p.y>0;
   const contactX = o.x, direction = options.dir || Math.sign(o.x - p.x) || p.dir;
   o.hp = Math.max(0, o.hp - power);
@@ -412,7 +410,7 @@ function hit(p, damage, push, options = {}) {
   return !o.guard;
 }
 function ultimate(i) {
-  if (!Battle.cast(i)) return;
+  Battle.cast(i);
   for (const p of players) p.stepTime = 0;
   cutOwner = i;
   players[i].targetX = players[1-i].x;
@@ -426,7 +424,7 @@ function resolve(now=performance.now()) {
   if (mode !== "cut") return;
   const p = players[cutOwner], o = players[1 - cutOwner];
   Combat[p.k].resolve(p, o, (o.x - p.x) * p.dir);
-  if (practice && !p.show) p.meter = 100;
+  if (practice) p.meter = 100;
   // Resolve the existing impact exactly once, including a pre-cut guard.
   change("fight");
   Combat12.start(now);
@@ -460,7 +458,6 @@ function stepOffset(progress) {
 }
 function advanceRunner(p, o, key, dt, free) {
   const move = free ? Number(held.has(key.right)) - Number(held.has(key.left)) : 0;
-  if(typeof HeritageCombat!=="undefined" && (HeritageCombat.zones.length || p.slide))HeritageCombat.slide(p,move,dt,free);
   const cancel = !free || p.y > 0 || taps.has(key.jump) || taps.has(key.hit) ||
     taps.has(key.skill1) || taps.has(key.skill2);
   if (cancel) p.stepTime = 0;
@@ -746,5 +743,5 @@ function fightTick(dt) {
   for (const profile of Combat) profile.tick?.(dt);
   for (const p of players) HitFeel.refresh(p,dt);
   taps.clear();
-  if(mode!=="encore")finish();
+  finish();
 }

@@ -5,9 +5,7 @@ const sources = {
   vTitle: "assets/shared/title.webp",
   vStage: "assets/shared/arena.webp",
   crowd: "assets/shared/crowd.webp",
-  playhouse: "assets/characters/theater/cut/stage.webp",
-  curtainScore: "assets/characters/theater/curtain-score.webp",
-  stageCurtain: "assets/characters/theater/curtain.webp",
+  lantern: "assets/characters/politics/fx/lantern.webp",
 };
 const Roster = (() => {
   const renderers = new Map([

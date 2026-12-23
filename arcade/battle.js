@@ -26,10 +26,10 @@ const Battle = (() => {
     music:["원거리 견제",3,523,784,"triangle"],
     "physical-education":["토스 · 스파이크",2,211,570,"square"],
     "world-history":["문명 교체 · 변칙",4,391,784,"triangle"],
-    geography:["빙판 · 태풍 제어",3,783,1175,"sine"],
-    politics:["반격 · 잡기",4,294,147,"square"],
-    economics:["코인 축적 · 강화",3,659,1318,"triangle"],
-    theater:["조명 · 대역 연계",3,493,739,"sine"],
+    geography:["지형 설계",3,783,1175,"sine"],
+    politics:["심리전",4,294,147,"square"],
+    economics:["시간과 자원",3,659,1318,"triangle"],
+    ethics:["거리 조절",3,493,739,"sine"],
   };
   function profile(k){return profiles[Roster[k].id]||["균형형",3,550,280,"triangle"];}
   function chime(k,select=false){
@@ -40,22 +40,13 @@ const Battle = (() => {
   function start(){
     stats=rows();seconds=rounds=0;ended=false;
   }
-  // A copied performance also owns the stage, regardless of the caster's ID.
-  function ultState(p){
-    if(p.show || p.encore)return "show";
-    const rival=players[1-p.i];
-    if(rival?.show || rival?.encore)return "sealed";
-    return p.meter>=100?"ready":"charging";
-  }
+  function ultState(p){return p.meter>=100?"ready":"charging";}
   function cast(i){
-    const state=ultState(players[i]);
-    if(state==="sealed" || state==="show")return false;
     waitingTone[i]=false;
     stats[i].casts++;
-    return true;
   }
   // Only actual charge crossings (including perfect-guard credit) arm the
-  // melody. Repainting MAX or unsealing an already full meter does not.
+  // melody. Repainting MAX does not.
   function charged(p){
     if(practice || exhibition || ArcadeAI.cpu(p.i))return;
     waitingTone[p.i]=true;
@@ -89,7 +80,7 @@ const Battle = (() => {
       intro=0;
       introOffset=0;
     }
-    if(m==="cut" || m==="encore" || m==="pause"){
+    if(m==="cut" || m==="pause"){
       for(const p of players){
         // Pad filters buttons held across the transition. Forget the sampled
         // edge so a release during the lock can be followed by a fresh press.

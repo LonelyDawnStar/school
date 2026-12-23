@@ -167,7 +167,7 @@ globalThis.Tablet=(()=>{
     clear();
     // Reserve the deck through the entire round, including cinematic frames.
     // Keep the arena stationary when controls are locked or paused.
-    deck.hidden=!["intro","fight","cut","encore","pause","end"].includes(m);
+    deck.hidden=!["intro","fight","cut","pause","end"].includes(m);
     document.documentElement.classList.toggle("tablet-match",!deck.hidden);
     refresh();
   }

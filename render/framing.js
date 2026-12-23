@@ -22,7 +22,7 @@ const FaceFrame=(()=>{
     geography:             [289,154,239],
     politics:              [285,159,255],
     economics:             [293,159,261],
-    theater:               [290,129,221]
+    ethics:                [283,164,253]
   });
   function layout(k,w,h,large=false){
     const m=marks[Roster[k].id], img=art["portrait"+k];

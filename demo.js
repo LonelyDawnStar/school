@@ -30,10 +30,10 @@ const SHOWCASE = [
   {id:"physical-education",rival:"art",x:[404,739],title:"슬라이딩 토스 · 스파이크",keys:[6,7],cues:[.35,.68]},
   // The Egyptian pull spends slot 1. Changing eras readies Rome's shield rush.
   {id:"world-history",rival:"geography",x:[450,803],title:"이집트 · 시대 전환 · 로마",keys:[6,7,6],cues:[.35,1.18,1.95],duration:3.2},
-  {id:"geography",rival:"politics",x:[465,815],title:"한랭전선 · 열대저기압",keys:[6,7],cues:[.35,1.05]},
-  {id:"politics",rival:"economics",x:[555,725],title:"거부권 · 불신임",keys:[6,7],cues:[.37,1.16],rivalHitAt:.41},
-  {id:"economics",rival:"theater",x:[476,804],title:"수익 창출 · 대규모 투자",keys:[6,7],cues:[.35,1.18]},
-  {id:"theater",rival:"world-history",x:[490,790],title:"스포트라이트 · 대역 돌진",keys:[6,7],cues:[.35,1.12],duration:2.95},
+  {id:"geography",rival:"politics",x:[465,815],title:"단층선 · 지각 융기",keys:[6,7],cues:[.35,1.05]},
+  {id:"politics",rival:"economics",x:[555,725],title:"발의 · 불신임",keys:[6,7],cues:[.37,1.16],rivalGuardAt:.63},
+  {id:"economics",rival:"ethics",x:[500,780],title:"정기 예금 · 만기 인출",keys:[6,7],cues:[.35,2.95],duration:4.25},
+  {id:"ethics",rival:"world-history",x:[435,845],title:"성찰의 한 걸음 · 중용",keys:[7,6],cues:[.35,1.12],duration:2.95},
 ].filter(({id,rival})=>subjectIndex(id)>=0 && subjectIndex(rival)>=0);
 let reel=null;
 function firstDemoFor(id) {
@@ -43,11 +43,11 @@ function startDemo(page=0) {
   if(Festival.settings.enabled)return;
   const before=reel?.before || {selected,practice,score};
   const index=(page%SHOWCASE.length+SHOWCASE.length)%SHOWCASE.length;
-  const {id,rival,x,title,keys,cues=[.40,.62,.845,1.16],rivalHitAt,
+  const {id,rival,x,title,keys,cues=[.40,.62,.845,1.16],rivalHitAt,rivalGuardAt,
     duration=keys.length===4?3.05:2.65}=SHOWCASE[index];
   const k=subjectIndex(id);
   const movement=typeof keys[0]==="string";
-  reel={before,index,k,title,keys,paused:false,age:0,played:0,movement,cues,rivalHitAt,duration};
+  reel={before,index,k,title,keys,paused:false,age:0,played:0,movement,cues,rivalHitAt,rivalGuardAt,duration};
   selected=[k,subjectIndex(rival)];
   score=[0,0];
   practice=true;
@@ -67,7 +67,8 @@ function demoTick(dt) {
   r.age+=dt;
   if (r.age>=r.duration) return startDemo(r.index+1);
   held.clear();
-  // The counter needs a real incoming strike. Only 1P's keys go on the panel.
+  // Use real defender inputs to trigger counters and the waiting wolf grab.
+  if (r.rivalGuardAt && r.age>=r.rivalGuardAt)held.add(controls[1].guard);
   if (r.rivalHitAt && r.age>=r.rivalHitAt) {
     taps.add(controls[1].hit);
     r.rivalHitAt=null;

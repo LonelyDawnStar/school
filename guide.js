@@ -438,7 +438,7 @@ function guideTabs(){
     say(label,x+w/2+21,70,24,ink);
     Visual07.point(x,43,w,52,()=>guidePage(page));
   }
-  tab("heritage",guideHeritage?"조작법":"사회·연극 기술표","LB",60,270,colors[0]);
+  tab("heritage",guideHeritage?"조작법":"사회·윤리 기술표","LB",60,270,colors[0]);
   tab("science",guideScience?"조작법":"과학 기술표","RB",980,240,yellow);
 }
 function guideFooter(label,id){
@@ -455,7 +455,7 @@ function guideFooter(label,id){
 function heritageGuide(){
   striped();
   badge(449,28,382,66,yellow,18,4);
-  say("사회·연극 기술표",640,63,40,ink);
+  say("사회·윤리 기술표",640,63,40,ink);
   guideTabs();
   const left=259, step=244;
   badge(42,116,1196,49,ink,12,2);
@@ -495,7 +495,7 @@ function heritageGuide(){
     });
     Visual07.point(42,y-39,1196,81,()=>startDemo(firstDemoFor(id)));
   });
-  guideFooter("사회·연극 시범","world-history");
+  guideFooter("사회·윤리 시범","world-history");
 }
 function scienceGuide(){
   striped();

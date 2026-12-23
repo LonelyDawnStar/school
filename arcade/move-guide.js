@@ -50,18 +50,13 @@ const MoveGuide=(()=>{
     }
     return frames;
   }
-  function draw(i,k,step,elapsed){
+  function draw(i,k,step){
     const dir=i?-1:1, center=i?968:312;
-    const stage=step.slot===3 && Roster[k].id==="theater";
-    const time=lowMotion.matches?0:elapsed/1000;
     g.save();
     g.beginPath();g.rect(i?656:0,0,624,400);g.clip();
     g.translate(center,0);g.scale(.6,.6);g.translate(-640,0);
-    if(stage)drawStage(g,art,time,[{show:{left:5}}]);
-    else {
-      g.drawImage(art.vStage,0,0,W,H);
-      box(0,0,W,H,i?"#521e505c":"#1227684d");
-    }
+    g.drawImage(art.vStage,0,0,W,H);
+    box(0,0,W,H,i?"#521e505c":"#1227684d");
     g.restore();
     g.save();
     g.beginPath();g.rect(i?656:0,0,624,400);g.clip();

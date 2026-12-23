@@ -143,33 +143,8 @@
     }
   }
 
-  // Switch scenery under the fully closed curtain. A second performance
-  // can keep the playhouse active independently of the first one's finale.
-  function playhouse(g,art,t,actors){
-    if(!actors.some(p=>p.show?.left>0 || (p.encore && !p.encore.paid)))return false;
-    const reduce=lowMotion.matches;
-    g.drawImage(art.playhouse,0,0,width,height);
-    const shade=g.createLinearGradient(0,54,0,675);
-    shade.addColorStop(0,"#17032615");shade.addColorStop(.53,"#22072e63");
-    shade.addColorStop(1,"#0d05147f");
-    g.fillStyle=shade;g.fillRect(0,0,width,height);
-    const beat=reduce?0:Math.sin(1.62*t);
-    for(const side of [1,-1]){
-      const x=640+side*(246+89*beat),y=545,source=640+side*465;
-      const light=g.createLinearGradient(source,185,x,y);
-      light.addColorStop(0,"#fffbd786");light.addColorStop(1,"#ffdd792d");
-      g.beginPath();g.moveTo(source-11,170);g.lineTo(source+11,170);
-      g.lineTo(x+154,y);g.lineTo(x-154,y);g.closePath();
-      g.fillStyle=light;g.fill();
-      g.beginPath();g.ellipse(x,y,154,19,0,0,tau);
-      g.fillStyle="#ffed9c50";g.fill();
-    }
-    if(!reduce)drawPaper(g,t);
-    return true;
-  }
-  window.drawStage = function drawStage(g, art, t, actors) {
+  window.drawStage = function drawStage(g, art, t) {
     g.save();
-    if(actors && playhouse(g,art,t,actors)){g.restore();return;}
     g.drawImage(art.vStage,0,0,width,height);
     // The new skyline stays fixed. Thin inked clouds drift above the roof.
     g.save();

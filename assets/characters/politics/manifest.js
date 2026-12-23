@@ -1,9 +1,9 @@
 (globalThis.CharacterPacks ??= []).push({
   "id": "politics",
   "style": "heritage",
-  "version": "0.22.0",
+  "version": "0.27.0",
   "color": "#43cf86",
-  "tip": "공격에는 반격, 방어에는 잡기",
+  "tip": "발의 후 방어하는 상대에게 불신임",
   "placement": [
     0.7125,
     0.3975,
@@ -26,9 +26,9 @@
       "role": "원탁의 전략가",
       "labels": [
         "원탁 강타",
-        "거부권",
+        "발의",
         "불신임",
-        "권력 이양"
+        "만장일치"
       ],
       "model": "menu/model.webp",
       "splash": "menu/splash.webp",
@@ -47,11 +47,11 @@
     "count": 192,
     "subjects": {
       "politics": {
-        "name": "권력 이양",
-        "video": "cut/encore.mp4",
-        "fallbackSound": "cut/encore.mp3",
+        "name": "만장일치",
+        "video": "cut/cross.mp4",
+        "fallbackSound": "cut/cross.mp3",
         "layers": [
-          "cut/stage.webp",
+          "cut/scenes.webp",
           "cut/actor-0.webp",
           "cut/actor-1.webp",
           "cut/motifs.webp"
@@ -70,14 +70,14 @@
         ],
         "beats": [
           5,
-          18,
           45,
           66,
-          87,
-          100,
-          115,
-          140,
-          168
+          103,
+          111,
+          119,
+          127,
+          135,
+          156
         ]
       }
     }
@@ -1163,7 +1163,7 @@
         ]
       },
       "skill1": {
-        "label": "거부권",
+        "label": "발의",
         "ms": 480,
         "repeat": "once",
         "file": "motion/skill1.webp",
@@ -1369,7 +1369,7 @@
         ]
       },
       "ultimate": {
-        "label": "권력 이양",
+        "label": "만장일치",
         "ms": 550,
         "repeat": "once",
         "file": "motion/ultimate.webp",
@@ -1377,13 +1377,13 @@
         "count": 8,
         "edges": [
           0,
-          45,
-          99,
-          155,
-          211,
-          280,
-          368,
-          456,
+          90,
+          197,
+          309,
+          420,
+          446,
+          480,
+          514,
           550
         ],
         "events": [
@@ -1392,7 +1392,7 @@
             "tag": "resolve"
           },
           {
-            "ms": 211,
+            "ms": 420,
             "tag": "active"
           }
         ],
@@ -1404,7 +1404,7 @@
               384,
               384
             ],
-            "ms": 45
+            "ms": 90
           },
           {
             "rect": [
@@ -1413,7 +1413,7 @@
               384,
               384
             ],
-            "ms": 54
+            "ms": 107
           },
           {
             "rect": [
@@ -1422,7 +1422,7 @@
               384,
               384
             ],
-            "ms": 56
+            "ms": 112
           },
           {
             "rect": [
@@ -1431,7 +1431,7 @@
               384,
               384
             ],
-            "ms": 56
+            "ms": 111
           },
           {
             "rect": [
@@ -1440,7 +1440,7 @@
               384,
               384
             ],
-            "ms": 69,
+            "ms": 26,
             "grip": [
               332,
               134
@@ -1453,7 +1453,7 @@
               384,
               384
             ],
-            "ms": 88
+            "ms": 34
           },
           {
             "rect": [
@@ -1462,7 +1462,7 @@
               384,
               384
             ],
-            "ms": 88
+            "ms": 34
           },
           {
             "rect": [
@@ -1471,7 +1471,7 @@
               384,
               384
             ],
-            "ms": 94
+            "ms": 36
           }
         ]
       },
@@ -1862,36 +1862,36 @@
       "file": "fx/skill1.webp",
       "character": "politics",
       "action": "skill1",
-      "label": "거부권",
+      "label": "발의",
       "size": [
-        232,
-        192
+        288,
+        184
       ],
       "pivot": [
-        108,
-        96
+        275,
+        170
       ],
       "cols": 4,
       "count": 16,
-      "ms": 400,
+      "ms": 340,
       "edges": [
         0,
-        25,
-        50,
-        75,
-        100,
-        125,
-        150,
-        175,
-        200,
-        225,
-        250,
-        275,
-        300,
-        325,
-        350,
-        375,
-        400
+        21,
+        43,
+        64,
+        85,
+        106,
+        128,
+        149,
+        170,
+        191,
+        213,
+        234,
+        255,
+        276,
+        298,
+        319,
+        340
       ],
       "repeat": "once",
       "anchor": "point",
@@ -1904,9 +1904,9 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "거부권 · 발동 지점에 나타나는 효과",
-      "origin": "chest",
-      "fps": 40
+      "cue": "발의 · 발동 지점에 나타나는 효과",
+      "origin": "ground",
+      "fps": 47
     },
     "skill2": {
       "file": "fx/skill2.webp",
@@ -1914,14 +1914,14 @@
       "action": "skill2",
       "label": "불신임",
       "size": [
-        328,
-        320
+        360,
+        272
       ],
       "pivot": [
-        165,
-        280
+        178,
+        233
       ],
-      "cols": 4,
+      "cols": 5,
       "count": 20,
       "ms": 500,
       "edges": [
@@ -1961,20 +1961,21 @@
       "cue": "불신임 · 지면 기준 동작",
       "origin": "ground",
       "fps": 40,
-      "impactMs": 125
+      "variants": 2,
+      "impactMs": 0
     },
     "ultimate": {
       "file": "fx/ultimate.webp",
       "character": "politics",
       "action": "ultimate",
-      "label": "권력 이양",
+      "label": "만장일치",
       "size": [
-        416,
-        376
+        512,
+        424
       ],
       "pivot": [
-        203,
-        186
+        250,
+        202
       ],
       "cols": 4,
       "count": 24,
@@ -2017,12 +2018,12 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "권력 이양 · 적중점에서 펼쳐지는 문양",
+      "cue": "만장일치 · 적중점에서 펼쳐지는 문양",
       "origin": "opponent chest",
       "fps": 36
     }
   },
-  "fxRevision": "e3f877587f4d",
+  "fxRevision": "2de28f4a19e8",
   "heritage": {
     "origins": {
       "normal1": {
@@ -2067,7 +2068,7 @@
       },
       "ultimate": {
         "frame": 4,
-        "ms": 211,
+        "ms": 420,
         "grip": [
           332,
           134
@@ -2117,6 +2118,14 @@
           ]
         }
       ]
+    },
+    "audioRevision": {
+      "basic": "bcfc97244184",
+      "basic2": "4a21152c033a",
+      "basic3": "863c38815096",
+      "skill1": "3b001baef403",
+      "skill2": "6863fa75a5bf",
+      "ultimate": "ea55700609f1"
     }
   }
 });

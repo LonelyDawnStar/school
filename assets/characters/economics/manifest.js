@@ -1,9 +1,9 @@
 (globalThis.CharacterPacks ??= []).push({
   "id": "economics",
   "style": "heritage",
-  "version": "0.22.0",
+  "version": "0.27.0",
   "color": "#ffde21",
-  "tip": "코인을 모아 투자 강화",
+  "tip": "만기까지 기다렸다가 인출",
   "placement": [
     0.7325,
     0.3975,
@@ -26,9 +26,9 @@
       "role": "시장 분석가",
       "labels": [
         "결제 완료",
-        "수익 창출",
-        "대규모 투자",
-        "경제 대호황"
+        "정기 예금",
+        "인출",
+        "총결산"
       ],
       "model": "menu/model.webp",
       "splash": "menu/splash.webp",
@@ -47,14 +47,14 @@
     "count": 192,
     "subjects": {
       "economics": {
-        "name": "경제 대호황",
-        "video": "cut/encore.mp4",
-        "fallbackSound": "cut/encore.mp3",
+        "name": "총결산",
+        "video": "cut/cross.mp4",
+        "fallbackSound": "cut/cross.mp3",
         "layers": [
-          "cut/stage.webp",
+          "cut/scenes.webp",
           "cut/actor-0.webp",
           "cut/actor-1.webp",
-          "cut/motifs.webp"
+          "cut/market.webp"
         ],
         "opening": [
           0,
@@ -70,14 +70,13 @@
         ],
         "beats": [
           5,
-          18,
           45,
-          66,
-          87,
-          100,
-          115,
-          140,
-          168
+          64,
+          78,
+          103,
+          123,
+          136,
+          154
         ]
       }
     }
@@ -1163,7 +1162,7 @@
         ]
       },
       "skill1": {
-        "label": "수익 창출",
+        "label": "정기 예금",
         "ms": 480,
         "repeat": "once",
         "file": "motion/skill1.webp",
@@ -1266,7 +1265,7 @@
         ]
       },
       "skill2": {
-        "label": "대규모 투자",
+        "label": "인출",
         "ms": 560,
         "repeat": "once",
         "file": "motion/skill2.webp",
@@ -1369,7 +1368,7 @@
         ]
       },
       "ultimate": {
-        "label": "경제 대호황",
+        "label": "총결산",
         "ms": 550,
         "repeat": "once",
         "file": "motion/ultimate.webp",
@@ -1862,36 +1861,36 @@
       "file": "fx/skill1.webp",
       "character": "economics",
       "action": "skill1",
-      "label": "수익 창출",
+      "label": "정기 예금",
       "size": [
-        232,
-        232
+        264,
+        176
       ],
       "pivot": [
-        106,
-        114
+        249,
+        98
       ],
       "cols": 4,
       "count": 16,
-      "ms": 400,
+      "ms": 300,
       "edges": [
         0,
-        25,
-        50,
+        19,
+        38,
+        56,
         75,
-        100,
-        125,
+        94,
+        113,
+        131,
         150,
-        175,
-        200,
+        169,
+        188,
+        206,
         225,
-        250,
-        275,
-        300,
-        325,
-        350,
-        375,
-        400
+        244,
+        263,
+        281,
+        300
       ],
       "repeat": "once",
       "anchor": "point",
@@ -1904,24 +1903,24 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "수익 창출 · 발동 지점에 나타나는 효과",
+      "cue": "정기 예금 · 발동 지점에 나타나는 효과",
       "origin": "chest",
-      "fps": 40
+      "fps": 53
     },
     "skill2": {
       "file": "fx/skill2.webp",
       "character": "economics",
       "action": "skill2",
-      "label": "대규모 투자",
+      "label": "인출",
       "size": [
-        304,
-        336
+        432,
+        264
       ],
       "pivot": [
-        149,
-        302
+        215,
+        225
       ],
-      "cols": 10,
+      "cols": 5,
       "count": 20,
       "ms": 500,
       "edges": [
@@ -1958,24 +1957,24 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "대규모 투자 · 지면 기준 동작",
+      "cue": "인출 · 지면 기준 동작",
       "origin": "ground",
       "fps": 40,
-      "variants": 4,
-      "impactMs": 120
+      "variants": 3,
+      "impactMs": 0
     },
     "ultimate": {
       "file": "fx/ultimate.webp",
       "character": "economics",
       "action": "ultimate",
-      "label": "경제 대호황",
+      "label": "총결산",
       "size": [
-        424,
-        360
+        512,
+        568
       ],
       "pivot": [
-        216,
-        184
+        256,
+        261
       ],
       "cols": 4,
       "count": 24,
@@ -2018,12 +2017,12 @@
       "startOn": "firstActiveFrame",
       "layer": "front",
       "recommendedScale": 1,
-      "cue": "경제 대호황 · 적중점에서 펼쳐지는 문양",
+      "cue": "총결산 · 적중점에서 펼쳐지는 문양",
       "origin": "opponent chest",
       "fps": 36
     }
   },
-  "fxRevision": "466bcc5e0f7e",
+  "fxRevision": "8e73c6da2748",
   "heritage": {
     "origins": {
       "normal1": {
@@ -2118,6 +2117,14 @@
           ]
         }
       ]
+    },
+    "audioRevision": {
+      "basic": "77be2f27aceb",
+      "basic2": "3d8cf38b205c",
+      "basic3": "c5b05233c836",
+      "skill1": "4f96805eca4e",
+      "skill2": "11bc35c395b4",
+      "ultimate": "fb652315afc2"
     }
   }
 });

@@ -39,7 +39,7 @@ function collectInputs() {
     const name = commands.find(a=>taps.has(key[a]) && !(blocked && blocked.includes(a)) &&
       (a!=="ult" || Battle.ultState(p)==="ready"));
     if (!name) continue;
-    if (ShowtimeCombat.capture(p,name)) continue;
+    if (ShowtimeCombat.capture(p,name) || HeritageCombat.capture(p,name)) continue;
     // Do not cash in a fourth mash as an automatic new chain.
     if (name==="hit" && p.action===32 && p.chain===3 && p.remain>BUFFER) continue;
     if (name.startsWith("skill") && p.lab && !p.lab.stock) continue;
