@@ -387,7 +387,8 @@ const Pad = (() => {
       Pick.cycleTime();
     }
     if (mode === "fight") {
-      if (actions.some((a) => a.has("Menu"))) {
+      // Only the DHU maps SELECT to Menu. Keep other inputs from the same frame.
+      if (actions.some((a, i) => a.has("Menu") && !(Festival.settings.enabled && slots[i]?.stick))) {
         interrupt();
         return;
       }
